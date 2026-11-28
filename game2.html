@@ -75,7 +75,6 @@ const THEME_CONFIG = {
     },
     leaderModes: {
       strict: 'Strict',
-      kind: 'Kind',
       recruit: 'Recruit',
       off: 'Off',
     },
@@ -285,7 +284,7 @@ const VOID_MOTES = Array.from({ length: 42 }, (_, i) => ({
 }));
 
 // ============================================================================
-// BUILDINGS & COMMUNITY JOB DEFINITIONS (FROM THEME_CONFIG)
+// BUILDINGS & 1683 COMMUNITY JOB DEFINITIONS
 // ============================================================================
 const BUILDINGS = [
   { key: 'TENT',     name: THEME_CONFIG.titles.buildings.tent.name,       w: 1, h: 1 },
@@ -304,7 +303,7 @@ const COMMUNITY_JOBS = [
 ];
 
 // ============================================================================
-// GLOBAL STATE
+// GLOBAL STATE (VERSAILLES OVERRIDES: DEFAULT STRICT, TAX EVERY 2 EARNED -> 1 POOL)
 // ============================================================================
 const state = {
   lastTime: performance.now(),
@@ -322,11 +321,12 @@ const state = {
     rawPts: 1,
     supplyCostPts: 1,
     foodCostPts: 1,
-    taxEveryX: 5,
+    taxEveryX: 2,           // Every 2 earned -> 1 pt to community pool
     earnedCounter: 0
   },
 
-  leaderType: 'OFF',
+  // Leader Type Preset: 'STRICT' | 'RECRUIT' | 'OFF' (Default is 'STRICT')
+  leaderType: 'STRICT',
   strictHouseCursor: 0,
 
   activeTool: 'TENT',
@@ -856,7 +856,7 @@ function releaseHerdAnimalToWild(animalId) {
 
 function updateHerdAnimals(dt) {
   const wanderers = state.units.filter(u => u.mode === 'WANDERER');
-  const cooks = state.squads.filter(sq => sq.job === 'COOK' && !sq.escortingAnimalId);
+  const cooks = state.squads.filter(sq => sq.job === 'COOK' && !sq.escortingAnimalId && !sq.recruitingUnitId);
 
   state.herdAnimals.forEach(animal => {
     animal.grazeTimer = (animal.grazeTimer || 0) + dt;
@@ -993,6 +993,15 @@ function getJobMaxCap(jobKey) {
   return countBldgs(def.capKey);
 }
 
+function getBuildingRawCost(key) {
+  if (key === 'TENT') return state.tentsPlacedEver === 0 ? 0 : 4;
+  if (key === 'HALL') return 20;
+  // Cathédrale (DINING) is 0 raw material cost once the Atelier (WORKSHOP) is built!
+  if (key === 'DINING' && hasBldg('WORKSHOP')) return 0;
+  if (['WORKSHOP', 'MARKET', 'DINING'].includes(key)) return 10;
+  return 0;
+}
+
 function deductRawFromWanderers(amount, trackHallContrib = false) {
   let rem = amount;
   while (rem > 0) {
@@ -1043,8 +1052,10 @@ function canAffordBuilding(key) {
   if (key === 'TENT') return state.tentsPlacedEver === 0 || getTotalTentRaw() >= 4 || state.hallRaw >= 4;
   if (key === 'HALL') return (getTotalTentRaw() + state.hallRaw) >= 20;
   if (['WORKSHOP', 'MARKET', 'DINING'].includes(key)) {
+    const rawCost = getBuildingRawCost(key);
+    if (rawCost === 0) return true;
     return state.payMode === 'RAW'
-      ? state.hallRaw >= 10
+      ? state.hallRaw >= rawCost
       : (state.poolPts + getTotalCommWalletPts()) >= 20;
   }
   return false;
@@ -1261,8 +1272,11 @@ function handleWorldClick(gx, gy) {
     deductRawFromWanderers(fromWanderers, true);
     state.hallRaw -= (20 - fromWanderers);
   } else {
-    if (state.payMode === 'RAW') state.hallRaw -= 10;
-    else spendCommunityPts(20);
+    const rawCost = getBuildingRawCost(def.key);
+    if (rawCost > 0) {
+      if (state.payMode === 'RAW') state.hallRaw -= rawCost;
+      else spendCommunityPts(20);
+    }
   }
 
   const bldg = {
@@ -1372,7 +1386,7 @@ function foundCommunityAndElectLeader(hallBldg) {
   state.poolPts += 6;
 
   if (firstCommunityEver) {
-    state.economy.taxEveryX = 5;
+    state.economy.taxEveryX = 2; // Every 2 earned -> 1 pt to community pot
     state.economy.earnedCounter = 0;
     resetEconomyToOneToOne();
   }
@@ -1412,7 +1426,7 @@ function foundCommunityAndElectLeader(hallBldg) {
     top.task = 'AT_HALL_FRONT';
     top.carryingRaw = 0;
     state.leaderUnit = top;
-    state.leaderType = 'OFF';
+    state.leaderType = 'STRICT'; // Default leadership mode is Strict
   }
 
   wanderers.forEach(u => {
@@ -1476,6 +1490,7 @@ function transferWandererToCommunity(unitId, forceUnlock = false) {
     rawHeld: u.carryingRaw,
     supHeld: 0,
     escortingAnimalId: null,
+    recruitingUnitId: null,
     job: 'UNASSIGNED',
     state: 'IDLE',
     timer: 18,
@@ -1500,6 +1515,7 @@ function transferSquadToWanderers(squadId, requiresRecruit = false) {
     releaseHerdAnimalToWild(sq.escortingAnimalId);
     sq.escortingAnimalId = null;
   }
+  sq.recruitingUnitId = null;
 
   const count = sq.members.length;
   const baseShare = Math.floor(sq.pts / count);
@@ -1607,6 +1623,9 @@ function assignSquadToJob(squadId, jobKey) {
     releaseHerdAnimalToWild(sq.escortingAnimalId);
     sq.escortingAnimalId = null;
   }
+  if (jobKey !== 'COOK') {
+    sq.recruitingUnitId = null;
+  }
 
   if (jobKey === 'TO_WANDERER') {
     transferSquadToWanderers(squadId, false);
@@ -1655,6 +1674,7 @@ function mergeCommunitySquads(srcId, dstId) {
     releaseHerdAnimalToWild(src.escortingAnimalId);
     src.escortingAnimalId = null;
   }
+  src.recruitingUnitId = null;
 
   dst.members.push(...src.members);
   if (dst.job !== 'UNASSIGNED') {
@@ -1682,6 +1702,7 @@ function splitCommunitySquad(squadId) {
     rawHeld: 0,
     supHeld: 0,
     escortingAnimalId: null,
+    recruitingUnitId: null,
     job: 'UNASSIGNED',
     state: 'IDLE',
     timer: 15,
@@ -1707,6 +1728,7 @@ function checkFamishedAutoUnassign(sq) {
       releaseHerdAnimalToWild(sq.escortingAnimalId);
       sq.escortingAnimalId = null;
     }
+    sq.recruitingUnitId = null;
     sq.members[0].unassignedByHunger = true;
     sq.members[0].hungerUnassignedTimer = 0;
     sq.job = 'UNASSIGNED';
@@ -1727,6 +1749,7 @@ function checkFamishedAutoUnassign(sq) {
       rawHeld: 0,
       supHeld: 0,
       escortingAnimalId: null,
+      recruitingUnitId: null,
       job: 'UNASSIGNED',
       state: 'IDLE',
       timer: 8,
@@ -1916,19 +1939,21 @@ function updateWanderers(dt) {
   });
 }
 
+// LOUIS XIV LEADER: 'STRICT' (Default), 'RECRUIT' (Delegated to R.C. Priest Cook), or 'OFF'
 function updateLeader() {
   const hall = getBldg('HALL');
   const ldr = state.leaderUnit;
   if (!hall || !ldr) return;
 
+  if (ldr.path && ldr.path.length > 0) {
+    if (!stepActor(ldr)) return;
+  }
+
+  // 1. OFF MODE: Louis XIV stands in front of Versailles pointing directions
   if (state.leaderType === 'OFF') {
     if (ldr.carryingRaw > 0) {
       state.hallRaw += ldr.carryingRaw;
       ldr.carryingRaw = 0;
-    }
-    if (ldr.path && ldr.path.length > 0) {
-      stepActor(ldr);
-      return;
     }
     const front = getHallFrontTile(hall);
     const curG = posToGrid(ldr.x, ldr.y);
@@ -1945,84 +1970,19 @@ function updateLeader() {
     return;
   }
 
+  // 2. RECRUIT MODE: King holds court at Versailles while R.C. Priest (Cook) performs recruitment on the map!
   if (state.leaderType === 'RECRUIT') {
-    if (ldr.task === 'RECRUIT_CHASING') {
-      const targetW = ldr.targetNode;
-      if (!targetW || targetW.mode !== 'WANDERER' || targetW.canJoinCommunity) {
-        ldr.path = [];
-        ldr.task = 'RECRUIT_RETURN_HALL';
-        routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h);
-        return;
-      }
-      const distPx = Math.hypot(targetW.x - ldr.x, targetW.y - ldr.y);
-      if (distPx <= TILE_W * 1.15) {
-        targetW.canJoinCommunity = true;
-        ldr.path = [];
-        ldr.timer = 28;
-        ldr.task = 'RECRUIT_TALKING';
-        return;
-      }
-      if (!ldr.path || ldr.path.length === 0 || state.tick % 35 === 0) {
-        const wg = posToGrid(targetW.x, targetW.y);
-        routeActorToFootprint(ldr, wg.gx, wg.gy, 1, 1, true);
-      }
-      stepActor(ldr);
-      return;
-    }
-
-    if (ldr.path && ldr.path.length > 0) {
-      if (!stepActor(ldr)) return;
-    }
-
-    if (ldr.task === 'RECRUIT_TALKING') {
-      ldr.timer--;
-      if (ldr.timer <= 0) {
-        const front = getHallFrontTile(hall);
-        if (front) routeActorToTile(ldr, front.gx, front.gy);
-        else routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h);
-        ldr.task = 'RECRUIT_RETURN_HALL';
-      }
-      return;
-    }
-
-    if (ldr.task === 'RECRUIT_RETURN_HALL') {
-      ldr.task = 'IDLE';
-      ldr.timer = 20;
-      return;
-    }
-
-    ldr.timer = (ldr.timer || 20) - 1;
-    if (ldr.timer > 0) return;
-
-    const unrecruited = state.units.filter(u => u.mode === 'WANDERER' && !u.canJoinCommunity);
-    if (unrecruited.length > 0) {
-      let chosenW = null;
-      for (const cand of unrecruited) {
-        const wg = posToGrid(cand.x, cand.y);
-        if (routeActorToFootprint(ldr, wg.gx, wg.gy, 1, 1, true)) {
-          chosenW = cand;
-          break;
-        }
-      }
-      if (chosenW) {
-        ldr.targetNode = chosenW;
-        ldr.task = 'RECRUIT_CHASING';
-        return;
-      }
-    }
     const front = getHallFrontTile(hall);
     const curG = posToGrid(ldr.x, ldr.y);
     if (front && (curG.gx !== front.gx || curG.gy !== front.gy)) {
       routeActorToTile(ldr, front.gx, front.gy);
     }
-    ldr.timer = 45;
+    ldr.task = 'AT_HALL_FRONT';
+    if (state.tick % 110 === 0) ldr.facing = -ldr.facing;
     return;
   }
 
-  if (ldr.path && ldr.path.length > 0) {
-    if (!stepActor(ldr)) return;
-  }
-
+  // 3. STRICT MODE (Default): Patrols from Versailles to each Parisian Château, seizes 1/2 personal raw -> Versailles
   if (state.leaderType === 'STRICT') {
     const commHomes = state.buildings.filter(b => b.key === 'HOME_FRAME' && b !== ldr.home);
 
@@ -2061,50 +2021,6 @@ function updateLeader() {
       }
       ldr.task = 'IDLE';
       ldr.timer = 22;
-    } else {
-      ldr.task = 'IDLE';
-    }
-    return;
-  }
-
-  if (state.leaderType === 'KIND') {
-    if (ldr.task === 'IDLE' || ldr.task === 'AT_HALL_FRONT') {
-      ldr.timer = (ldr.timer || 20) - 1;
-      if (ldr.timer > 0) return;
-
-      if (ldr.carryingRaw > 0) {
-        if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) ldr.task = 'KIND_DROP_HALL';
-        return;
-      }
-
-      const hc = tileCenter(hall.gx, hall.gy);
-      const node = routeActorToNearestHarvestable(ldr, hc.x, hc.y, false);
-      if (node) {
-        ldr.targetNode = node;
-        ldr.task = 'KIND_TO_NODE';
-      } else {
-        ldr.timer = 45;
-      }
-    } else if (ldr.task === 'KIND_TO_NODE') {
-      if (!ldr.targetNode || !state.nature.includes(ldr.targetNode)) { ldr.task = 'IDLE'; return; }
-      ldr.timer = 72;
-      ldr.task = 'KIND_HARVESTING';
-    } else if (ldr.task === 'KIND_HARVESTING') {
-      ldr.timer--; ldr.walkPhase += 0.15;
-      if (ldr.timer <= 0) {
-        const res = completeNodeHarvest(ldr.targetNode);
-        if (res.logs > 0) {
-          ldr.carryingRaw += res.logs;
-          state.poolPts += res.bonusPts;
-        }
-        if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) ldr.task = 'KIND_DROP_HALL';
-        else ldr.task = 'IDLE';
-      }
-    } else if (ldr.task === 'KIND_DROP_HALL') {
-      state.hallRaw += ldr.carryingRaw;
-      ldr.carryingRaw = 0;
-      ldr.task = 'IDLE';
-      ldr.timer = 20;
     } else {
       ldr.task = 'IDLE';
     }
@@ -2234,7 +2150,7 @@ function updateCommunitySquads(dt) {
       return;
     }
 
-    if (!sq.escortingAnimalId) {
+    if (!sq.escortingAnimalId && !sq.recruitingUnitId) {
       const totalMealCost = N * foodCost;
       if (sq.state === 'IDLE' && sq.members.some(m => m.hunger <= 2) && din && din.stock >= N && sq.pts >= totalMealCost) {
         if (routeActorToFootprint(sq, din.gx, din.gy, din.w, din.h)) {
@@ -2405,7 +2321,36 @@ function updateCommunitySquads(dt) {
       return;
     }
 
+    // R.C. PRIEST (COOK):
+    // 1. When King's mode is 'RECRUIT', the Priest walks to unrecruited Serfs to recruit them!
+    // 2. Escorts captured Cattle Oxen back to Cathédrale to build Cattle Shelter (2 Raw)
+    // 3. Stocks Cathédrale from Hall Supplies
     if (sq.job === 'COOK' && din) {
+      // Recruitment walk to unrecruited Serf
+      if (sq.state === 'COOK_RECRUIT_WALK') {
+        const wUnit = sq.targetRef;
+        if (state.leaderType !== 'RECRUIT' || !wUnit || wUnit.mode !== 'WANDERER' || wUnit.canJoinCommunity) {
+          sq.recruitingUnitId = null;
+          sq.path = [];
+          sq.state = 'IDLE';
+          sq.timer = 15;
+          return;
+        }
+        if (Math.hypot(wUnit.x - sq.x, wUnit.y - sq.y) <= TILE_W * 1.15) {
+          wUnit.canJoinCommunity = true;
+          sq.recruitingUnitId = null;
+          sq.path = [];
+          sq.timer = 22;
+          sq.state = 'IDLE';
+          return;
+        }
+        if (!sq.path || sq.path.length === 0 || state.tick % 35 === 0) {
+          const wg = posToGrid(wUnit.x, wUnit.y);
+          routeActorToFootprint(sq, wg.gx, wg.gy, 1, 1, true);
+        }
+        return;
+      }
+
       if (sq.state === 'COOK_ESCORT_HERD') {
         const destDin = sq.targetRef;
         const anim = state.herdAnimals.find(a => a.id === sq.escortingAnimalId);
@@ -2442,6 +2387,9 @@ function updateCommunitySquads(dt) {
       const targetDin = [...state.buildings.filter(b => b.key === 'DINING')].sort((a, b) => a.stock - b.stock)[0];
       const unupgradedDins = state.buildings.filter(b => b.key === 'DINING' && !b.hasShelter);
       const wildHerds = state.herdAnimals.filter(a => a.state === 'WILD');
+      const unrecruitedSerfs = state.leaderType === 'RECRUIT'
+        ? state.units.filter(u => u.mode === 'WANDERER' && !u.canJoinCommunity)
+        : [];
 
       if (sq.state === 'IDLE') {
         sq.timer--; if (sq.timer > 0) return;
@@ -2449,6 +2397,19 @@ function updateCommunitySquads(dt) {
         if (sq.supHeld > 0 && routeActorToFootprint(sq, targetDin.gx, targetDin.gy, targetDin.w, targetDin.h)) {
           sq.targetRef = targetDin; sq.state = 'DIN_DROP';
           return;
+        }
+
+        // Priest recruitment duty when King selects 'Recruit'
+        if (unrecruitedSerfs.length > 0) {
+          for (const serf of unrecruitedSerfs) {
+            const sg = posToGrid(serf.x, serf.y);
+            if (routeActorToFootprint(sq, sg.gx, sg.gy, 1, 1, true)) {
+              sq.recruitingUnitId = serf.id;
+              sq.targetRef = serf;
+              sq.state = 'COOK_RECRUIT_WALK';
+              return;
+            }
+          }
         }
 
         if (unupgradedDins.length > 0 && wildHerds.length > 0 && (state.hallRaw + (sq.rawHeld || 0)) >= SHELTER_UPGRADE_RAW_COST) {
@@ -2493,7 +2454,7 @@ function updateCommunitySquads(dt) {
 }
 
 // ============================================================================
-// HUD PIXEL ICONS (FROM THEME_CONFIG.hudIcons)
+// HUD PIXEL ICONS
 // ============================================================================
 function drawHudIcon(type, x, y) {
   const IC = THEME_CONFIG.hudIcons;
@@ -3097,9 +3058,6 @@ function drawBuilding25D(key, px, py, bw, bh, mirrored = false, rawStock = 0, ha
   }
 }
 
-// ============================================================================
-// VERSAILLES 1683 CHARACTER SPRITES (LOUIS XIV, SERFS, PARISIAN ELITE & JOBS)
-// ============================================================================
 function drawCharacter25D(sx, sy, opts) {
   const {
     base, hi, shade, walkPhase = 0, facing = 1,
@@ -3110,18 +3068,15 @@ function drawCharacter25D(sx, sy, opts) {
   const swing = isPointing ? 0 : Math.sin(walkPhase) * 2.2;
   const bob = isPointing ? (Math.floor(state.tick / 22) % 2) : Math.abs(Math.sin(walkPhase)) * 1.1;
 
-  // Ground shadow
   ctx.fillStyle = 'rgba(6, 10, 18, 0.45)';
   ctx.fillRect(sx - 5, sy - 1, 10, 3);
 
-  // Legs
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(sx - 3 - Math.round(swing * 0.5), sy - 7, 3, 7);
   ctx.fillRect(sx + 1 + Math.round(swing * 0.5), sy - 7, 3, 7);
   ctx.fillStyle = shade; ctx.fillRect(sx - 2 - Math.round(swing * 0.5), sy - 6, 2, 6);
   ctx.fillStyle = base;  ctx.fillRect(sx + 1 + Math.round(swing * 0.5), sy - 6, 2, 6);
 
-  // Torso (Stout Royal Mantle for Louis XIV; 3D Tunic/Coat for Citizens & Serfs)
   const ty = Math.round(sy - 15 - bob + (famished ? 2 : 0));
   const torsoHalfW = isLeader ? 6 : 4;
   ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - torsoHalfW - 1, ty - 1, torsoHalfW * 2 + 2, 9);
@@ -3131,7 +3086,6 @@ function drawCharacter25D(sx, sy, opts) {
   ctx.fillRect(sx - torsoHalfW, ty, torsoHalfW * 2 - 2, 8);
 
   if (isLeader) {
-    // Royal Sunburst gold trim & ermine collar on Louis XIV
     ctx.fillStyle = C.leader.goldTrim;
     ctx.fillRect(sx - torsoHalfW, ty + 6, torsoHalfW * 2, 2);
     ctx.fillStyle = C.leader.ermine;
@@ -3140,11 +3094,9 @@ function drawCharacter25D(sx, sy, opts) {
     ctx.fillStyle = C.wanderer.accent;
     ctx.fillRect(sx - 4, ty + 5, 8, 2);
   } else if (jobKey === 'COOK') {
-    // R.C. Priest white clerical collar
     ctx.fillStyle = C.jobs.cookCollar;
     ctx.fillRect(sx - 2, ty, 4, 2);
   } else if (jobKey === 'UNASSIGNED') {
-    // Parisian Elite gold lapel accent
     ctx.fillStyle = C.citizen.accent;
     ctx.fillRect(sx - 1, ty + 1, 2, 5);
   } else {
@@ -3152,7 +3104,6 @@ function drawCharacter25D(sx, sy, opts) {
     ctx.fillRect(sx - 3, ty + 1, 2, 6);
   }
 
-  // Arms
   if (isPointing) {
     const waveY = (Math.floor(state.tick / 16) % 2 === 0) ? 0 : -1;
     const armCol = isLeader ? C.leader.mantle : hi;
@@ -3170,10 +3121,8 @@ function drawCharacter25D(sx, sy, opts) {
     ctx.fillStyle = hi;    ctx.fillRect(sx + torsoHalfW, ty + 1 + Math.round(swing * 0.4), 2, 6);
   }
 
-  // Head & Wig/Hat
   const hy = ty - 8;
   if (isLeader) {
-    // Towering powdered & curled baroque wig + Sun King crown
     ctx.fillStyle = C.leader.wigShade; ctx.fillRect(sx - 6, hy - 2, 12, 9);
     ctx.fillStyle = C.leader.wig; ctx.fillRect(sx - 5, hy - 4, 10, 8);
     ctx.fillStyle = C.leader.skin; ctx.fillRect(sx - 2, hy + 1, 4, 4);
@@ -3194,7 +3143,7 @@ function drawCharacter25D(sx, sy, opts) {
 }
 
 // ============================================================================
-// LEFT DOCK — PRODUCTION HUD
+// LEFT DOCK — PRODUCTION HUD (WITH 0 RAW CATHÉDRALE COST AFTER ATELIER)
 // ============================================================================
 let uiLeftRects = [];
 let uiSquadCards = [];
@@ -3305,9 +3254,16 @@ function drawLeftProductionDock() {
         ctx.fillStyle = afford ? '#fcd34d' : '#f87171';
         ctx.fillText('x20', bx + 61, by + 37);
       } else {
-        drawHudIcon(state.payMode === 'RAW' ? 'RAW' : 'PT', bx + 46, by + 28);
-        ctx.fillStyle = afford ? '#fde047' : '#f87171';
-        ctx.fillText(state.payMode === 'RAW' ? 'x10' : 'x20', bx + 61, by + 37);
+        const rawCost = getBuildingRawCost(b.key);
+        if (rawCost === 0) {
+          drawHudIcon('RAW', bx + 46, by + 28);
+          ctx.fillStyle = '#4ade80';
+          ctx.fillText('x0', bx + 61, by + 37);
+        } else {
+          drawHudIcon(state.payMode === 'RAW' ? 'RAW' : 'PT', bx + 46, by + 28);
+          ctx.fillStyle = afford ? '#fde047' : '#f87171';
+          ctx.fillText(state.payMode === 'RAW' ? `x${rawCost}` : 'x20', bx + 61, by + 37);
+        }
       }
 
       if (unlocked) {
@@ -3497,7 +3453,7 @@ function drawLeftProductionDock() {
 }
 
 // ============================================================================
-// RIGHT DOCK — CENSUS HUD (SERFS & LOUIS XIV)
+// RIGHT DOCK — CENSUS HUD (STRICT, RECRUIT, OFF — NO KIND)
 // ============================================================================
 let uiRightRects = [];
 
@@ -3652,7 +3608,7 @@ function drawRightCensusDock() {
         ctx.fillRect(jRect.x, jRect.y, jRect.w, jRect.h);
         ctx.fillStyle = unlockedJoin ? '#bfdbfe' : '#64748b';
         ctx.font = 'bold 8.5px monospace';
-        ctx.fillText(unlockedJoin ? '→ Join Court' : '🔒 King Recruit', jRect.x + 28, jRect.y + 13);
+        ctx.fillText(unlockedJoin ? '→ Join Court' : '🔒 Priest Recruit', jRect.x + 28, jRect.y + 13);
         if (unlockedJoin) {
           uiRightRects.push({
             x: jRect.x + xPos, y: jRect.y, w: jRect.w, h: jRect.h,
@@ -3760,7 +3716,7 @@ function drawRightCensusDock() {
   ctx.fillStyle = X === 0 ? '#7f1d1d' : '#263449';
   ctx.fillRect(txOff.x, txOff.y, txOff.w, txOff.h);
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 8px monospace';
-  ctx.fillText(X === 0 ? 'SET X=5' : 'TAX OFF', txOff.x + 11, txOff.y + 12);
+  ctx.fillText(X === 0 ? 'SET X=2' : 'TAX OFF', txOff.x + 11, txOff.y + 12);
 
   uiRightRects.push({
     x: txMinus.x + xPos, y: txMinus.y, w: txMinus.w, h: txMinus.h,
@@ -3768,11 +3724,11 @@ function drawRightCensusDock() {
   });
   uiRightRects.push({
     x: txPlus.x + xPos, y: txPlus.y, w: txPlus.w, h: txPlus.h,
-    fn: () => { state.economy.taxEveryX = state.economy.taxEveryX === 0 ? 5 : Math.min(12, state.economy.taxEveryX + 1); }
+    fn: () => { state.economy.taxEveryX = state.economy.taxEveryX === 0 ? 2 : Math.min(12, state.economy.taxEveryX + 1); }
   });
   uiRightRects.push({
     x: txOff.x + xPos, y: txOff.y, w: txOff.w, h: txOff.h,
-    fn: () => { state.economy.taxEveryX = state.economy.taxEveryX === 0 ? 5 : 0; state.economy.earnedCounter = 0; }
+    fn: () => { state.economy.taxEveryX = state.economy.taxEveryX === 0 ? 2 : 0; state.economy.earnedCounter = 0; }
   });
   ly += 57;
 
@@ -3826,6 +3782,7 @@ function drawRightCensusDock() {
   }
   ly += 111;
 
+  // KING PRESET CARD: Strict (Default), Recruit, Off (No Kind)
   ctx.fillStyle = '#162030';
   ctx.fillRect(8, ly, DOCK_W - 16, 78);
   ctx.strokeStyle = '#eab308';
@@ -3836,16 +3793,13 @@ function drawRightCensusDock() {
 
   const presets = [
     { key: 'STRICT',  label: THEME_CONFIG.titles.leaderModes.strict,  col: '#7f1d1d' },
-    { key: 'KIND',    label: THEME_CONFIG.titles.leaderModes.kind,    col: '#065f46' },
     { key: 'RECRUIT', label: THEME_CONFIG.titles.leaderModes.recruit, col: '#1e3a8a' },
     { key: 'OFF',     label: THEME_CONFIG.titles.leaderModes.off,     col: '#3730a3' }
   ];
   presets.forEach((p, idx) => {
-    const colIdx = idx % 2;
-    const rowIdx = Math.floor(idx / 2);
-    const bx = 13 + colIdx * 95;
-    const by = ly + 19 + rowIdx * 27;
-    const bw = 91, bh = 24;
+    const bx = 13 + idx * 63;
+    const by = ly + 22;
+    const bw = 60, bh = 44;
     const active = state.leaderType === p.key;
 
     ctx.fillStyle = active ? p.col : '#243146';
@@ -3854,7 +3808,7 @@ function drawRightCensusDock() {
     ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9px monospace';
     const textX = bx + Math.floor((bw - p.label.length * 5.6) * 0.5);
-    ctx.fillText(p.label, textX, by + 15);
+    ctx.fillText(p.label, textX, by + 25);
     uiRightRects.push({ x: bx + xPos, y: by, w: bw, h: bh, fn: () => setLeaderPreset(p.key) });
   });
   ly += 84;
