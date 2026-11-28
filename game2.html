@@ -43,48 +43,199 @@
 // VERSAILLES, 1683 THEME CONFIGURATION
 // ============================================================================
 const THEME_CONFIG = {
+  id: 'versailles_1683',
+  meta: {
+    pageTitle: 'Tiny Hearths — Versailles, 1683',
+    themeName: 'Versailles, 1683',
+    eraSubtitle: 'The Sun King’s Domain',
+  },
+
+  // 1. Identity & Titles
   titles: {
-    wandererPlural: 'SERFS',
-    tent: 'Peasant Hut',
-    hall: 'Versailles',
-    workshop: 'Atelier',
-    market: 'Royal Port',
-    dining: 'Cathedral',
+    wanderers: 'Serfs',
+    wandererSingular: 'Serf',
+    citizens: 'Parisian Elite',
+    leader: 'Louis XIV — The Sun King',
+    herdAnimal: 'Cattle Ox',
+    buildings: {
+      tent: { name: 'Peasant Hut', footprint: '1x1', desc: 'Low-class French serf dwelling with thatched/timber roof.' },
+      framedHome: { name: 'Parisian Château', footprint: '1x1', desc: 'Timber-and-stone Parisian elite residence.' },
+      hall: { name: 'Château de Versailles', footprint: '2x2', desc: 'Grand Baroque palace facade with mansard roof and royal courtyard.' },
+      workshop: { name: "Atelier d'Art", footprint: '2x1', desc: 'Parisian artist studio & craft hall for artisans.' },
+      market: { name: 'Port Royal', footprint: '2x1', desc: 'River-port trading quai with striped merchant awnings.' },
+      dining: { name: 'Cathédrale', footprint: '1x1', desc: 'Gothic spire-and-buttress cathedral tended by an R.C. Priest.' },
+      shelter: { name: 'Cattle Shelter', footprint: '1x1', costRaw: 2, desc: 'Attached shelter built when a Priest leads a Cattle Ox to the Cathédrale.' },
+    },
     jobs: {
-      unassigned: 'Unassigned',
-      harvester: 'Forager',
+      unassigned: 'Serf',
+      harvester: 'Harvester',
       crafter: 'Artisan',
-      shopkeeper: 'Merchant',
-      cook: 'R.C. Priest'
+      shopKeeper: 'Merchant Elite',
+      cook: 'R.C. Priest',
     },
     leaderModes: {
       strict: 'Strict',
       kind: 'Kind',
       recruit: 'Recruit',
-      off: 'Off'
-    }
+      off: 'Off',
+    },
+    resources: {
+      raw: 'Timber & Stone',
+      supplies: 'Artisan Tools',
+      food: 'Provisions',
+      points: "Louis d'Or",
+      packedTent: 'Packed Hut',
+    },
   },
+
+  // 2. Ground & Soil Stages (drawIslandSurface)
   terrain: {
-    lushA: '#467d38',
-    lushB: '#3e7231',
-    lushHi: '#5f9c4b',
-    lushShade: '#2e5924',
-    patchRimShadow: '#5e4426',
-    sandBaseA: '#c49d62',
-    sandBaseB: '#b58e54',
-    sandRippleHi: '#dbb87e',
-    sandPocketDark: '#94703c',
-    pebbleLight: '#e2d7c3',
-    pebbleDark: '#6b5741'
+    stage0Lush: {
+      base: '#3B7A47',
+      shade: '#265330',
+      highlight: '#58A65C',
+    },
+    stage1Patchy: {
+      patch: '#7A8446',
+      underRim: '#54422E',
+    },
+    stage2Depleted: {
+      base: '#D8CCA8',
+      ripple: '#B8AA84',
+      pebble: '#968866',
+    },
   },
+
+  // 3. Floating Diorama & Backdrop (drawVoidAndFloatingCrust, drawFence25D)
+  backdrop: {
+    voidSkyTop: '#24344D',
+    voidSkyBottom: '#6D89A8',
+    ambientDust: '#F7E396',
+    islandCrust: {
+      turfLip: '#4D8C57',
+      soil: '#5C4028',
+      bedrock: '#B5AFA2',
+    },
+    roads: {
+      fill: '#8E8D8A',
+      border: '#5E5D5A',
+      highlight: '#B5B3AE',
+    },
+    fences: {
+      post: '#2B2D2F',
+      rail: '#3D4043',
+      finial: '#D4AF37',
+    },
+  },
+
+  // 4. Buildings & Nature Props (drawBuilding25D, drawNature25D)
+  buildings: {
+    tent: {
+      walls: '#B8A68E',
+      timber: '#5C4028',
+      roof: '#C29B57',
+      roofShade: '#8F6F38',
+    },
+    framedHome: {
+      stone: '#D6CEBE',
+      timber: '#4A3321',
+      roof: '#4A5568',
+      accent: '#D4AF37',
+    },
+    hall: {
+      facade: '#EFE6D5',
+      mansardRoof: '#3B4454',
+      goldTrim: '#D4AF37',
+      courtyard: '#C9BA9B',
+      windowGlass: '#7FA8C9',
+    },
+    workshop: {
+      stone: '#C7BFA8',
+      roof: '#8C4A32',
+      skylight: '#9CC4E4',
+      trim: '#5C4028',
+    },
+    market: {
+      dockWood: '#6E4E32',
+      awningPrimary: '#244B8A',
+      awningSecondary: '#F4F1EA',
+      crate: '#A87C4F',
+    },
+    dining: {
+      stone: '#BDB6A8',
+      spireRoof: '#3E4652',
+      roseWindow: '#D9534F',
+      goldCross: '#D4AF37',
+    },
+    shelter: {
+      timber: '#5C4028',
+      thatch: '#B58E4C',
+      hay: '#E3C565',
+    },
+  },
+
+  nature: {
+    tree1: { foliage: '#2E6938', shade: '#1D4724', trunk: '#593E26' },
+    tree2: { foliage: '#4C8C4A', shade: '#336331', trunk: '#6E5034' },
+    shrub: { foliage: '#3B7A42', highlight: '#5CA364' },
+    rock: { base: '#C9C4B8', shade: '#999488', highlight: '#EAE6DC' },
+    grass: { blade: '#58A65C', tip: '#82C97E' },
+    ruins: { stone: '#8F918A', moss: '#4E7844', water: '#5B8FA8' },
+  },
+
+  // 5. Characters & Herd Animal (drawCharacter25D, COMMUNITY_JOBS, drawHerdAnimal25D)
+  characters: {
+    leader: {
+      wig: '#EAE6DA',
+      wigShade: '#C7C1B2',
+      mantle: '#1B3B73',
+      ermine: '#F7F5F0',
+      goldTrim: '#D4AF37',
+      skin: '#F2C9AC',
+    },
+    wanderer: {
+      outfit: '#9E8360',
+      accent: '#6E563B',
+      skin: '#E8BC9C',
+    },
+    citizen: {
+      outfit: '#6A3E75',
+      accent: '#D4AF37',
+      skin: '#F2C9AC',
+    },
+    jobs: {
+      unassigned: '#9E8360',
+      harvester: '#3D6B35',
+      crafter: '#823B49',
+      shopKeeper: '#C88A2E',
+      cook: '#232326',
+      cookCollar: '#F5F3EB',
+    },
+  },
+
   herdAnimal: {
-    coatDark: '#3b2416',
-    coatMid: '#5c3922',
-    coatHi: '#8a5937',
-    mane: '#24140a',
-    horn: '#e6dec8'
-  }
+    species: 'Cattle Ox',
+    coat: '#8C583A',
+    coatShade: '#633B24',
+    mane: '#4A2E1E',
+    horns: '#E3D9C6',
+    snout: '#D49B8A',
+    packKit: '#C29B57',
+    speedBonusMultiplier: 1.75,
+  },
+
+  // 6. HUD Icons Palette (drawHudIcon)
+  hudIcons: {
+    raw: { primary: '#8C6239', secondary: '#C9C4B8' },
+    supplies: { primary: '#823B49', secondary: '#B0B5BA' },
+    food: { primary: '#D9A760', secondary: '#8C4A32' },
+    points: { primary: '#D4AF37', secondary: '#FFF099' },
+    packedTent: { primary: '#C29B57', secondary: '#5C4028' },
+    herd: { primary: '#8C583A', secondary: '#E3D9C6' },
+  },
 };
+
+document.title = THEME_CONFIG.meta.pageTitle;
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -116,7 +267,7 @@ const REGEN_SECONDS = 75;
 const SOIL_RESTORE_SECONDS = 300;
 const HERD_SPAWN_INTERVAL = 300;
 const WANDERER_MAX_RAW = 5;
-const SHELTER_UPGRADE_RAW_COST = 2;
+const SHELTER_UPGRADE_RAW_COST = THEME_CONFIG.titles.buildings.shelter.costRaw || 2;
 const SHELTER_PRODUCE_SECONDS = 28;
 const ROAM_HUNGER_SECONDS = 18;
 const HUNGER_UNASSIGNED_GRACE = 60;
@@ -130,26 +281,26 @@ const VOID_MOTES = Array.from({ length: 42 }, (_, i) => ({
   y: (i * 61) % H,
   s: (i % 2) + 1,
   spd: 0.08 + (i % 5) * 0.03,
-  alpha: 0.12 + (i % 4) * 0.07
+  alpha: 0.16 + (i % 4) * 0.08
 }));
 
 // ============================================================================
-// BUILDINGS & 1683 COMMUNITY JOB DEFINITIONS
+// BUILDINGS & COMMUNITY JOB DEFINITIONS (FROM THEME_CONFIG)
 // ============================================================================
 const BUILDINGS = [
-  { key: 'TENT',     name: THEME_CONFIG.titles.tent,     w: 1, h: 1 },
-  { key: 'HALL',     name: THEME_CONFIG.titles.hall,     w: 2, h: 2 },
-  { key: 'WORKSHOP', name: THEME_CONFIG.titles.workshop, w: 2, h: 1 },
-  { key: 'MARKET',   name: THEME_CONFIG.titles.market,   w: 2, h: 1 },
-  { key: 'DINING',   name: THEME_CONFIG.titles.dining,   w: 1, h: 1 }
+  { key: 'TENT',     name: THEME_CONFIG.titles.buildings.tent.name,       w: 1, h: 1 },
+  { key: 'HALL',     name: THEME_CONFIG.titles.buildings.hall.name,       w: 2, h: 2 },
+  { key: 'WORKSHOP', name: THEME_CONFIG.titles.buildings.workshop.name,   w: 2, h: 1 },
+  { key: 'MARKET',   name: THEME_CONFIG.titles.buildings.market.name,     w: 2, h: 1 },
+  { key: 'DINING',   name: THEME_CONFIG.titles.buildings.dining.name,     w: 1, h: 1 }
 ];
 
 const COMMUNITY_JOBS = [
-  { key: 'UNASSIGNED', label: THEME_CONFIG.titles.jobs.unassigned, col: '#64748b', req: 'HALL',   capKey: null },
-  { key: 'HARVESTER',  label: THEME_CONFIG.titles.jobs.harvester,  col: '#10b981', req: 'HALL',   capKey: null },
-  { key: 'CRAFTER',    label: THEME_CONFIG.titles.jobs.crafter,    col: '#a855f7', req: 'HALL',   capKey: null },
-  { key: 'SHOPKEEPER', label: THEME_CONFIG.titles.jobs.shopkeeper, col: '#22c55e', req: 'MARKET', capKey: 'MARKET' },
-  { key: 'COOK',       label: THEME_CONFIG.titles.jobs.cook,       col: '#f97316', req: 'DINING', capKey: 'DINING' }
+  { key: 'UNASSIGNED', label: THEME_CONFIG.titles.jobs.unassigned, col: THEME_CONFIG.characters.citizen.outfit, req: 'HALL',   capKey: null },
+  { key: 'HARVESTER',  label: THEME_CONFIG.titles.jobs.harvester,  col: THEME_CONFIG.characters.jobs.harvester,   req: 'HALL',   capKey: null },
+  { key: 'CRAFTER',    label: THEME_CONFIG.titles.jobs.crafter,    col: THEME_CONFIG.characters.jobs.crafter,     req: 'HALL',   capKey: null },
+  { key: 'SHOPKEEPER', label: THEME_CONFIG.titles.jobs.shopKeeper, col: THEME_CONFIG.characters.jobs.shopKeeper, req: 'MARKET', capKey: 'MARKET' },
+  { key: 'COOK',       label: THEME_CONFIG.titles.jobs.cook,       col: THEME_CONFIG.characters.jobs.cook,       req: 'DINING', capKey: 'DINING' }
 ];
 
 // ============================================================================
@@ -290,7 +441,7 @@ function awardRelicBonusPts(squad, bonusPts) {
 }
 
 // ============================================================================
-// WORLD INITIALIZATION (ROYAL HUNTING FORESTS + 1 INITIAL CATTLE OX)
+// WORLD INITIALIZATION (1 INITIAL CATTLE OX + 1 EVERY 5 MINUTES)
 // ============================================================================
 function initWorld() {
   const isClearingOrTrail = (x, y) =>
@@ -678,7 +829,7 @@ function stepActor(actor, customOffroadSpeed = null) {
 }
 
 // ============================================================================
-// CATTLE OX AI: WANDERER BOND (75% SPEED) & COOK CAPTURE -> CATHÉDRALE SHELTER
+// CATTLE OX AI: SERF BOND (75% SPEED) & PRIEST ESCORT -> CATHÉDRALE SHELTER
 // ============================================================================
 function findUnupgradedCathedralForCook(cookSquad) {
   const unupgraded = state.buildings.filter(b => b.key === 'DINING' && !b.hasShelter);
@@ -762,7 +913,6 @@ function updateHerdAnimals(dt) {
       return;
     }
 
-    // WILD UNASSIGNED CATTLE OX: Contact with Serf (Wanderer) OR R.C. Priest (Cook)
     for (const w of wanderers) {
       if (w.companionAnimalId) continue;
       if (Math.hypot(w.x - animal.x, w.y - animal.y) <= TILE_W * 0.72) {
@@ -805,7 +955,7 @@ function updateHerdAnimals(dt) {
 }
 
 // ============================================================================
-// ECONOMY, WANDERER STOCKPILE & UNLOCK HELPERS
+// ECONOMY, SERF STOCKPILE & UNLOCK HELPERS
 // ============================================================================
 function countBldgs(key) {
   return state.buildings.filter(b => b.key === key).length;
@@ -912,7 +1062,7 @@ function isFootprintClear(gx, gy, w, h) {
 }
 
 // ============================================================================
-// PACKING & UNPACKING PEASANT HUT (MAX 5 RAW STOCKPILE RULE)
+// PACKING & UNPACKING PEASANT HUT
 // ============================================================================
 function packUpWandererTent(u) {
   if (!u || !u.home) return;
@@ -1149,7 +1299,7 @@ function handleWorldClick(gx, gy) {
 }
 
 // ============================================================================
-// CITIZEN LIFECYCLE, RECRUITMENT LOCK & DESERTION TO SERF/WANDERER
+// CITIZEN LIFECYCLE, RECRUITMENT LOCK & DESERTION TO SERF
 // ============================================================================
 function spawnWandererForTent(tent) {
   const perim = getPerimeterWalkableTiles(tent.gx, tent.gy, 1, 1);
@@ -1159,7 +1309,7 @@ function spawnWandererForTent(tent) {
 
   const u = {
     id: 'u_' + Math.random().toString(36).slice(2),
-    name: `S${idx}`,
+    name: `${THEME_CONFIG.titles.wandererSingular[0]}${idx}`,
     mode: 'WANDERER',
     home: tent,
     companionAnimalId: null,
@@ -1625,7 +1775,7 @@ function completeNodeHarvest(node) {
 }
 
 // ============================================================================
-// SIMULATION LOOPS (SERFS/WANDERERS, LOUIS XIV LEADER, COMMUNITY & PRIEST COOK)
+// SIMULATION LOOPS
 // ============================================================================
 function updateWanderers(dt) {
   const mkt = getBldg('MARKET');
@@ -2255,7 +2405,6 @@ function updateCommunitySquads(dt) {
       return;
     }
 
-    // R.C. PRIEST (COOK): Walks captured Cattle Ox back to Cathédrale to upgrade with Animal Shelter (2 Raw)!
     if (sq.job === 'COOK' && din) {
       if (sq.state === 'COOK_ESCORT_HERD') {
         const destDin = sq.targetRef;
@@ -2344,25 +2493,21 @@ function updateCommunitySquads(dt) {
 }
 
 // ============================================================================
-// HUD PIXEL ICONS
+// HUD PIXEL ICONS (FROM THEME_CONFIG.hudIcons)
 // ============================================================================
 function drawHudIcon(type, x, y) {
+  const IC = THEME_CONFIG.hudIcons;
   if (type === 'RAW') {
-    ctx.fillStyle = '#451a03'; ctx.fillRect(x, y + 2, 12, 7);
-    ctx.fillStyle = '#78350f'; ctx.fillRect(x + 1, y + 2, 8, 6);
-    ctx.fillStyle = '#a16207'; ctx.fillRect(x + 1, y + 3, 7, 2);
-    ctx.fillStyle = '#fde68a'; ctx.fillRect(x + 9, y + 3, 2, 5);
-    ctx.fillStyle = '#b45309'; ctx.fillRect(x + 10, y + 5, 1, 1);
+    ctx.fillStyle = '#3b2614'; ctx.fillRect(x, y + 2, 12, 7);
+    ctx.fillStyle = IC.raw.primary; ctx.fillRect(x + 1, y + 2, 8, 6);
+    ctx.fillStyle = IC.raw.secondary; ctx.fillRect(x + 9, y + 3, 2, 5);
   } else if (type === 'SUP') {
-    ctx.fillStyle = '#451a03'; ctx.fillRect(x + 3, y, 6, 3);
+    ctx.fillStyle = '#3b2614'; ctx.fillRect(x + 3, y, 6, 3);
     ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 4, y + 1, 4, 2);
-    ctx.fillStyle = '#78350f'; ctx.fillRect(x, y + 3, 12, 7);
-    ctx.fillStyle = '#b45309'; ctx.fillRect(x + 1, y + 4, 10, 5);
-    ctx.fillStyle = '#d97706'; ctx.fillRect(x + 1, y + 4, 10, 2);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(x + 5, y + 5, 2, 2);
-    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(x + 8, y + 2, 2, 1);
+    ctx.fillStyle = IC.supplies.primary; ctx.fillRect(x, y + 3, 12, 7);
+    ctx.fillStyle = IC.supplies.secondary; ctx.fillRect(x + 2, y + 5, 8, 3);
   } else if (type === 'FOOD') {
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = IC.food.secondary;
     ctx.fillRect(x + 9, y + 1, 2, 2);
     ctx.fillRect(x + 10, y, 2, 2);
     ctx.fillStyle = '#1e293b';
@@ -2371,31 +2516,26 @@ function drawHudIcon(type, x, y) {
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(x + 1, y + 5, 9, 2);
     ctx.fillRect(x + 3, y + 7, 5, 2);
-    ctx.fillStyle = '#ea580c';
+    ctx.fillStyle = IC.food.primary;
     ctx.fillRect(x + 1, y + 3, 9, 2);
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = '#fde68a';
     ctx.fillRect(x + 2, y + 3, 5, 1);
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(x + 6, y + 4, 1, 1);
   } else if (type === 'PT') {
-    ctx.fillStyle = '#a16207'; ctx.fillRect(x + 1, y + 1, 9, 9);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(x + 2, y + 2, 7, 7);
-    ctx.fillStyle = '#fef9c3'; ctx.fillRect(x + 3, y + 3, 2, 2);
+    ctx.fillStyle = '#8f6f38'; ctx.fillRect(x + 1, y + 1, 9, 9);
+    ctx.fillStyle = IC.points.primary; ctx.fillRect(x + 2, y + 2, 7, 7);
+    ctx.fillStyle = IC.points.secondary; ctx.fillRect(x + 3, y + 3, 2, 2);
   } else if (type === 'PACKED_TENT') {
-    ctx.fillStyle = '#78350f';
+    ctx.fillStyle = IC.packedTent.secondary;
     ctx.fillRect(x - 1, y + 3, 14, 2);
-    ctx.fillStyle = '#92400e';
+    ctx.fillStyle = IC.packedTent.primary;
     ctx.fillRect(x + 1, y + 1, 10, 7);
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(x + 2, y + 2, 8, 4);
-    ctx.fillStyle = '#b91c1c';
-    ctx.fillRect(x + 4, y + 1, 1, 7);
-    ctx.fillRect(x + 8, y + 1, 1, 7);
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(x + 2, y + 2, 8, 3);
   } else if (type === 'HERD') {
-    ctx.fillStyle = '#3b2516'; ctx.fillRect(x + 1, y + 3, 10, 6);
-    ctx.fillStyle = '#8a5a36'; ctx.fillRect(x + 2, y + 2, 6, 4);
-    ctx.fillStyle = '#e6dec8'; ctx.fillRect(x + 9, y + 1, 2, 2);
-    ctx.fillStyle = '#24150b';
+    ctx.fillStyle = '#3b2416'; ctx.fillRect(x + 1, y + 3, 10, 6);
+    ctx.fillStyle = IC.herd.primary; ctx.fillRect(x + 2, y + 2, 6, 4);
+    ctx.fillStyle = IC.herd.secondary; ctx.fillRect(x + 9, y + 1, 2, 2);
+    ctx.fillStyle = '#24140a';
     ctx.fillRect(x + 2, y + 8, 2, 2);
     ctx.fillRect(x + 8, y + 8, 2, 2);
   }
@@ -2436,13 +2576,14 @@ function drawTopLeftPauseButton() {
 }
 
 // ============================================================================
-// FLOATING DIORAMA & VERSAILLES 1683 SPRITES
+// VERSAILLES 1683 DIORAMA, TERRAIN, BUILDINGS, CATTLE OX & CHARACTERS
 // ============================================================================
 function drawVoidAndFloatingCrust() {
+  const B = THEME_CONFIG.backdrop;
   const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#050811');
-  grad.addColorStop(0.55, '#0b1220');
-  grad.addColorStop(1, '#04060c');
+  grad.addColorStop(0, B.voidSkyTop);
+  grad.addColorStop(0.58, B.voidSkyBottom);
+  grad.addColorStop(1, '#162236');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
@@ -2451,24 +2592,26 @@ function drawVoidAndFloatingCrust() {
       m.y -= m.spd;
       if (m.y < 0) m.y = H;
     }
-    ctx.fillStyle = `rgba(148, 163, 184, ${m.alpha})`;
+    ctx.fillStyle = B.ambientDust;
+    ctx.globalAlpha = m.alpha;
     ctx.fillRect(Math.round(m.x), Math.round(m.y), m.s, m.s);
   });
+  ctx.globalAlpha = 1;
 
   const boardW = COLS * TILE_W;
   const boardH = ROWS * TILE_H;
   const bx = GRID_X, by = GRID_Y;
   const bottomY = by + boardH;
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+  ctx.fillStyle = 'rgba(5, 10, 20, 0.52)';
   ctx.fillRect(bx + 16, bottomY + 18, boardW - 32, 20);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.fillStyle = 'rgba(5, 10, 20, 0.25)';
   ctx.fillRect(bx + 4, bottomY + 12, boardW - 8, 28);
 
-  ctx.fillStyle = '#3f2713'; ctx.fillRect(bx - 5, by + 2, 5, boardH + 6);
-  ctx.fillStyle = '#1e2430'; ctx.fillRect(bx - 4, by + 8, 4, boardH + 8);
-  ctx.fillStyle = '#2d1b0d'; ctx.fillRect(bx + boardW, by + 2, 5, boardH + 6);
-  ctx.fillStyle = '#141821'; ctx.fillRect(bx + boardW, by + 8, 4, boardH + 8);
+  ctx.fillStyle = B.islandCrust.soil; ctx.fillRect(bx - 5, by + 2, 5, boardH + 6);
+  ctx.fillStyle = B.islandCrust.bedrock; ctx.fillRect(bx - 4, by + 8, 4, boardH + 8);
+  ctx.fillStyle = B.islandCrust.soil; ctx.fillRect(bx + boardW, by + 2, 5, boardH + 6);
+  ctx.fillStyle = B.islandCrust.bedrock; ctx.fillRect(bx + boardW, by + 8, 4, boardH + 8);
 
   const segW = 6;
   state.crustProfile.forEach((seg, i) => {
@@ -2477,28 +2620,23 @@ function drawVoidAndFloatingCrust() {
     const taper = edgeDist < 4 ? (4 - edgeDist) * 3 : 0;
     const h = Math.max(8, seg.drop - taper);
 
-    ctx.fillStyle = seg.shade === 0 ? '#272e3d' : (seg.shade === 1 ? '#1e2430' : '#323b4d');
+    ctx.fillStyle = seg.shade === 0 ? B.islandCrust.bedrock : (seg.shade === 1 ? '#9E988B' : '#C7C1B4');
     ctx.fillRect(sx, bottomY + 7, segW, h);
-    ctx.fillStyle = '#141821';
+    ctx.fillStyle = '#7A756A';
     ctx.fillRect(sx + 2, bottomY + 7 + h - 4, segW - 2, 4);
 
     const soilH = 7 + (i % 3);
-    ctx.fillStyle = i % 2 === 0 ? '#5c3a1e' : '#4a2e16';
+    ctx.fillStyle = i % 2 === 0 ? B.islandCrust.soil : '#47311E';
     ctx.fillRect(sx, bottomY + 2, segW, soilH);
-    ctx.fillStyle = '#784d2a';
-    ctx.fillRect(sx + 1, bottomY + 3, 3, 3);
 
-    ctx.fillStyle = '#2f6323'; ctx.fillRect(sx, bottomY - 1, segW, 4);
-    ctx.fillStyle = '#478a36'; ctx.fillRect(sx, bottomY - 1, segW - 1, 2);
-    if (i % 9 === 0) {
-      ctx.fillStyle = '#3b5e2b';
-      ctx.fillRect(sx + 2, bottomY + 3, 2, 5);
-    }
+    ctx.fillStyle = B.islandCrust.turfLip;
+    ctx.fillRect(sx, bottomY - 1, segW, 4);
   });
 }
 
 function drawIslandSurface() {
   const T = THEME_CONFIG.terrain;
+  const R = THEME_CONFIG.backdrop.roads;
 
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
@@ -2509,20 +2647,18 @@ function drawIslandSurface() {
       const variant = (x * 7 + y * 13) % 3;
 
       if (cell.soilDepletion === 0) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? T.lushA : T.lushB;
+        ctx.fillStyle = (x + y) % 2 === 0 ? T.stage0Lush.base : T.stage1Patchy.patch;
         ctx.fillRect(px, py, TILE_W, TILE_H);
-        ctx.fillStyle = T.lushShade;
+        ctx.fillStyle = T.stage0Lush.shade;
         ctx.fillRect(px + 3 + (v % 9), py + 17, 10, 4);
         ctx.fillRect(px + 20, py + 6 + (v % 7), 8, 3);
-        ctx.fillStyle = T.lushHi;
+        ctx.fillStyle = T.stage0Lush.highlight;
         ctx.fillRect(px + 4 + (v % 12), py + 4 + (v % 6), 7, 3);
         ctx.fillRect(px + 17 + (v % 8), py + 14, 6, 3);
       } else if (cell.soilDepletion === 1) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? T.sandBaseB : T.sandPocketDark;
+        ctx.fillStyle = (x + y) % 2 === 0 ? T.stage2Depleted.base : T.stage2Depleted.ripple;
         ctx.fillRect(px, py, TILE_W, TILE_H);
-        ctx.fillStyle = T.sandBaseA;
-        ctx.fillRect(px + 2, py + 11, TILE_W - 4, 5);
-        ctx.fillStyle = T.pebbleDark;
+        ctx.fillStyle = T.stage2Depleted.pebble;
         ctx.fillRect(px + 16 + (v % 6), py + 13, 3, 2);
 
         const patches = variant === 0
@@ -2532,22 +2668,21 @@ function drawIslandSurface() {
               : [{ ox: 2, oy: 2, w: 13, h: 9 }, { ox: 19, oy: 3, w: 12, h: 8 }, { ox: 9, oy: 15, w: 16, h: 8 }]);
 
         patches.forEach(p => {
-          ctx.fillStyle = T.patchRimShadow;
+          ctx.fillStyle = T.stage1Patchy.underRim;
           ctx.fillRect(px + p.ox, py + p.oy + 2, p.w, p.h);
-          ctx.fillStyle = T.lushB;
+          ctx.fillStyle = T.stage1Patchy.patch;
           ctx.fillRect(px + p.ox, py + p.oy, p.w, p.h);
-          ctx.fillStyle = T.lushHi;
+          ctx.fillStyle = T.stage0Lush.highlight;
           ctx.fillRect(px + p.ox + 2, py + p.oy + 1, Math.max(4, p.w - 6), 3);
         });
       } else {
-        ctx.fillStyle = (x + y) % 2 === 0 ? T.sandBaseA : T.sandBaseB;
+        ctx.fillStyle = (x + y) % 2 === 0 ? T.stage2Depleted.base : T.stage2Depleted.ripple;
         ctx.fillRect(px, py, TILE_W, TILE_H);
-        ctx.fillStyle = T.sandPocketDark;
+        ctx.fillStyle = T.stage2Depleted.pebble;
         ctx.fillRect(px + 3, py + 6 + (variant * 2), 18, 4);
         ctx.fillRect(px + 12, py + 17, 19, 4);
-        ctx.fillStyle = T.sandRippleHi;
+        ctx.fillStyle = T.stage2Depleted.ripple;
         ctx.fillRect(px + 3, py + 4 + (variant * 2), 16, 2);
-        ctx.fillRect(px + 13, py + 15, 17, 2);
 
         const px1 = px + 7 + (v % 8), py1 = py + 11;
         const px2 = px + 24 - (v % 5), py2 = py + 7;
@@ -2567,28 +2702,28 @@ function drawIslandSurface() {
         const prog = 1 - (cell.stump.timer / REGEN_SECONDS);
         ctx.fillStyle = 'rgba(10,16,12,0.28)';
         ctx.fillRect(px + 11, py + 16, 12, 4);
-        ctx.fillStyle = '#5c3a21';
+        ctx.fillStyle = '#5c4028';
         ctx.fillRect(px + 13, py + 13, 8, 5);
         ctx.fillStyle = '#b07d52';
         ctx.fillRect(px + 14, py + 12, 6, 2);
         if (prog > 0.5) {
-          ctx.fillStyle = '#4ade80';
+          ctx.fillStyle = T.stage0Lush.highlight;
           ctx.fillRect(px + 16, py + 9, 3, 3);
         }
       }
 
       if (cell.roadQueued) {
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+        ctx.fillStyle = 'rgba(212, 175, 55, 0.18)';
         ctx.fillRect(px + 4, py + 3, TILE_W - 8, TILE_H - 6);
-        ctx.fillStyle = '#d97706';
+        ctx.fillStyle = '#D4AF37';
         ctx.fillRect(px + 6, py + 4, 3, 6);
         ctx.fillRect(px + TILE_W - 9, py + TILE_H - 10, 3, 6);
       }
 
       if (cell.fenceQueued) {
-        ctx.fillStyle = 'rgba(168, 85, 247, 0.18)';
+        ctx.fillStyle = 'rgba(212, 175, 55, 0.16)';
         ctx.fillRect(px + 5, py + 4, TILE_W - 10, TILE_H - 8);
-        ctx.fillStyle = '#92400e';
+        ctx.fillStyle = '#D4AF37';
         ctx.fillRect(px + 7, py + 8, 4, 8);
         ctx.fillRect(px + TILE_W - 11, py + 8, 4, 8);
       }
@@ -2602,9 +2737,9 @@ function drawIslandSurface() {
         const rx = px + pW, ry = py + pN;
         const rw = TILE_W - pW - pE, rh = TILE_H - pN - pS;
 
-        ctx.fillStyle = '#475569'; ctx.fillRect(rx, ry, rw, rh);
-        ctx.fillStyle = '#94a3b8'; ctx.fillRect(rx + 1, ry + 1, rw - 2, rh - 3);
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = R.border; ctx.fillRect(rx, ry, rw, rh);
+        ctx.fillStyle = R.fill; ctx.fillRect(rx + 1, ry + 1, rw - 2, rh - 3);
+        ctx.fillStyle = R.highlight;
         ctx.fillRect(rx + 3, ry + 3, 6, 4);
         ctx.fillRect(rx + 14, ry + 8, 7, 4);
         ctx.fillRect(rx + 6, ry + 14, 6, 4);
@@ -2645,6 +2780,7 @@ function drawBoxlessBottomHUD() {
 function drawFence25D(gx, gy) {
   const px = GRID_X + gx * TILE_W;
   const py = GRID_Y + gy * TILE_H;
+  const F = THEME_CONFIG.backdrop.fences;
   const wConn = state.grid[gy]?.[gx - 1]?.fence;
   const eConn = state.grid[gy]?.[gx + 1]?.fence;
   const nConn = state.grid[gy - 1]?.[gx]?.fence;
@@ -2655,25 +2791,19 @@ function drawFence25D(gx, gy) {
 
   const x1 = wConn ? px : px + 4;
   const x2 = eConn ? px + TILE_W : px + TILE_W - 4;
-  ctx.fillStyle = '#5c3a1e';
-  ctx.fillRect(x1, py + 5, x2 - x1, 4);
-  ctx.fillRect(x1, py + 12, x2 - x1, 4);
-  ctx.fillStyle = '#9a6538';
-  ctx.fillRect(x1, py + 5, x2 - x1, 2);
-  ctx.fillRect(x1, py + 12, x2 - x1, 2);
+  ctx.fillStyle = F.rail;
+  ctx.fillRect(x1, py + 5, x2 - x1, 3);
+  ctx.fillRect(x1, py + 12, x2 - x1, 3);
 
-  if (nConn) { ctx.fillStyle = '#6f4524'; ctx.fillRect(px + 14, py - 6, 6, 16); }
-  if (sConn) { ctx.fillStyle = '#6f4524'; ctx.fillRect(px + 14, py + 10, 6, 16); }
+  if (nConn) { ctx.fillStyle = F.rail; ctx.fillRect(px + 14, py - 6, 4, 16); }
+  if (sConn) { ctx.fillStyle = F.rail; ctx.fillRect(px + 14, py + 10, 4, 16); }
 
   [px + 4, px + 15, px + TILE_W - 8].forEach(postX => {
-    ctx.fillStyle = '#475569'; ctx.fillRect(postX - 1, py + 16, 6, 4);
-    ctx.fillStyle = '#4a2c14'; ctx.fillRect(postX, py + 2, 4, 15);
-    ctx.fillStyle = '#b07d4f'; ctx.fillRect(postX, py + 2, 2, 13);
-    ctx.fillStyle = '#d6a87c'; ctx.fillRect(postX, py + 1, 4, 2);
+    ctx.fillStyle = F.post; ctx.fillRect(postX, py + 2, 3, 15);
+    ctx.fillStyle = F.finial; ctx.fillRect(postX, py, 3, 2);
   });
 }
 
-// CATTLE OX RENDERER (WILD, WANDERER PACK COMPANION, OR COOK ESCORT ROPE)
 function drawHerdAnimal25D(animal) {
   if (animal.state === 'SHELTERED') return;
 
@@ -2696,7 +2826,7 @@ function drawHerdAnimal25D(animal) {
   if (captorCook) {
     const cookSx = Math.round(GRID_X + captorCook.x);
     const cookSy = Math.round(GRID_Y + captorCook.y - 10);
-    ctx.strokeStyle = '#e6dec8';
+    ctx.strokeStyle = P.horns;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(cookSx, cookSy);
@@ -2724,41 +2854,26 @@ function drawHerdAnimal25D(animal) {
   const by = -13 - bob;
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(-9, by - 1, 17, 9);
-  ctx.fillStyle = P.coatDark;
+  ctx.fillStyle = P.coatShade;
   ctx.fillRect(-8, by, 15, 8);
-  ctx.fillStyle = P.coatMid;
+  ctx.fillStyle = P.coat;
   ctx.fillRect(-7, by, 13, 6);
-  ctx.fillStyle = P.coatHi;
+  ctx.fillStyle = '#a86e4c';
   ctx.fillRect(-5, by + 1, 9, 3);
-  ctx.fillStyle = P.coatMid;
-  ctx.fillRect(1, by - 2, 6, 3);
-  ctx.fillStyle = P.coatHi;
-  ctx.fillRect(2, by - 2, 4, 2);
 
   const hy = by + 1 + grazeDip;
-  ctx.fillStyle = P.mane;
-  ctx.fillRect(6, hy - 1, 6, 7);
-  ctx.fillStyle = P.coatDark;
-  ctx.fillRect(7, hy, 5, 5);
-  ctx.fillStyle = P.horn;
-  ctx.fillRect(8, hy - 2, 2, 2);
-  ctx.fillRect(9, hy - 3, 2, 2);
+  ctx.fillStyle = P.mane; ctx.fillRect(6, hy - 1, 6, 7);
+  ctx.fillStyle = P.coat; ctx.fillRect(7, hy, 5, 5);
+  ctx.fillStyle = P.snout; ctx.fillRect(9, hy + 2, 3, 3);
+  ctx.fillStyle = P.horns; ctx.fillRect(8, hy - 3, 3, 3);
 
-  ctx.fillStyle = P.mane;
-  ctx.fillRect(-10, by + 2, 2, 4);
+  ctx.fillStyle = P.mane; ctx.fillRect(-10, by + 2, 2, 4);
 
   if (carryingPack) {
-    ctx.fillStyle = '#991b1b';
-    ctx.fillRect(-2, by, 2, 8);
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-11, by - 4, 15, 3);
-    ctx.fillStyle = '#a16207';
-    ctx.fillRect(-6, by - 6, 10, 5);
-    ctx.fillStyle = '#fde68a';
-    ctx.fillRect(-5, by - 5, 6, 2);
-    ctx.fillStyle = '#991b1b';
-    ctx.fillRect(-3, by - 6, 1, 5);
-    ctx.fillRect(1, by - 6, 1, 5);
+    ctx.fillStyle = '#991b1b'; ctx.fillRect(-2, by, 2, 8);
+    ctx.fillStyle = '#5C4028'; ctx.fillRect(-11, by - 4, 15, 3);
+    ctx.fillStyle = P.packKit; ctx.fillRect(-6, by - 6, 10, 5);
+    ctx.fillStyle = '#fde68a'; ctx.fillRect(-5, by - 5, 6, 2);
   }
 
   ctx.restore();
@@ -2767,6 +2882,7 @@ function drawHerdAnimal25D(animal) {
 function drawNature25D(node) {
   const px = GRID_X + node.gx * TILE_W;
   const py = GRID_Y + node.gy * TILE_H;
+  const N = THEME_CONFIG.nature;
   const kind = node.kind;
   const cx = px + Math.floor(TILE_W * 0.5);
 
@@ -2774,12 +2890,11 @@ function drawNature25D(node) {
   ctx.fillRect(px + 7, py + TILE_H - 7, TILE_W - 11, 6);
 
   if (kind === 'TREE1') {
-    ctx.fillStyle = '#3d2314'; ctx.fillRect(cx - 3, py + TILE_H - 12, 6, 10);
-    ctx.fillStyle = '#6f4528'; ctx.fillRect(cx - 2, py + TILE_H - 12, 2, 9);
+    ctx.fillStyle = N.tree1.trunk; ctx.fillRect(cx - 3, py + TILE_H - 12, 6, 10);
     const tiers = [
-      { y: py + 4,  w: 26, d: '#12381b', m: '#1f5c2e', h: '#388e3c' },
-      { y: py - 4,  w: 20, d: '#164a24', m: '#277038', h: '#4caf50' },
-      { y: py - 11, w: 12, d: '#1f5c2e', m: '#348a45', h: '#81c784' }
+      { y: py + 4,  w: 24, d: N.tree1.shade, m: N.tree1.foliage, h: '#488f53' },
+      { y: py - 4,  w: 18, d: N.tree1.shade, m: N.tree1.foliage, h: '#58a664' },
+      { y: py - 11, w: 12, d: N.tree1.shade, m: N.tree1.foliage, h: '#72bd7d' }
     ];
     tiers.forEach(t => {
       ctx.fillStyle = t.d; ctx.fillRect(cx - t.w / 2, t.y + 3, t.w, 8);
@@ -2787,41 +2902,28 @@ function drawNature25D(node) {
       ctx.fillStyle = t.h; ctx.fillRect(cx - t.w / 2 + 2, t.y, Math.floor(t.w * 0.42), 4);
     });
   } else if (kind === 'TREE2') {
-    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(cx - 3, py + TILE_H - 14, 6, 12);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 3, py + TILE_H - 14, 3, 12);
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(cx - 2, py + TILE_H - 10, 2, 1);
-    ctx.fillRect(cx + 1, py + TILE_H - 7, 2, 1);
-    ctx.fillStyle = '#3f6212'; ctx.fillRect(px + 5, py - 2, TILE_W - 10, 15);
-    ctx.fillStyle = '#65a30d'; ctx.fillRect(px + 6, py - 6, TILE_W - 12, 15);
-    ctx.fillStyle = '#84cc16'; ctx.fillRect(px + 7, py - 8, TILE_W - 16, 11);
-    ctx.fillStyle = '#d9f99d'; ctx.fillRect(px + 8, py - 7, 7, 5);
+    ctx.fillStyle = N.tree2.trunk; ctx.fillRect(cx - 3, py + TILE_H - 14, 6, 12);
+    ctx.fillStyle = N.tree2.shade; ctx.fillRect(px + 5, py - 2, TILE_W - 10, 15);
+    ctx.fillStyle = N.tree2.foliage; ctx.fillRect(px + 6, py - 6, TILE_W - 12, 15);
+    ctx.fillStyle = '#6db36a'; ctx.fillRect(px + 8, py - 7, 7, 5);
   } else if (kind === 'SHRUB') {
-    ctx.fillStyle = '#14532d'; ctx.fillRect(px + 5, py + 8, TILE_W - 10, 12);
-    ctx.fillStyle = '#16a34a'; ctx.fillRect(px + 7, py + 5, TILE_W - 14, 12);
-    ctx.fillStyle = '#4ade80'; ctx.fillRect(px + 9, py + 6, 8, 5);
-    ctx.fillStyle = '#f43f5e';
-    ctx.fillRect(px + 10, py + 12, 3, 3);
-    ctx.fillRect(px + 20, py + 10, 3, 3);
+    ctx.fillStyle = '#265330'; ctx.fillRect(px + 5, py + 8, TILE_W - 10, 12);
+    ctx.fillStyle = N.shrub.foliage; ctx.fillRect(px + 7, py + 5, TILE_W - 14, 12);
+    ctx.fillStyle = N.shrub.highlight; ctx.fillRect(px + 9, py + 6, 8, 5);
   } else if (kind === 'ROCK') {
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(px + 5, py + 8, TILE_W - 10, 13);
-    ctx.fillStyle = '#475569'; ctx.fillRect(px + 6, py + 5, TILE_W - 13, 14);
-    ctx.fillStyle = '#94a3b8'; ctx.fillRect(px + 8, py + 4, 12, 8);
-    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px + 9, py + 5, 5, 4);
+    ctx.fillStyle = N.rock.shade; ctx.fillRect(px + 5, py + 8, TILE_W - 10, 13);
+    ctx.fillStyle = N.rock.base; ctx.fillRect(px + 6, py + 5, TILE_W - 13, 14);
+    ctx.fillStyle = N.rock.highlight; ctx.fillRect(px + 8, py + 4, 12, 7);
   } else if (kind === 'RUINS') {
-    ctx.fillStyle = '#475569'; ctx.fillRect(px + 4, py + 13, TILE_W - 8, 8);
-    ctx.fillStyle = '#94a3b8'; ctx.fillRect(px + 7, py - 2, 7, 20);
-    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px + 7, py - 2, 3, 19);
-    ctx.fillStyle = '#64748b'; ctx.fillRect(px + 19, py + 6, 7, 13);
-    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(px + 19, py + 6, 3, 12);
-    ctx.fillStyle = '#22c55e'; ctx.fillRect(px + 8, py + 7, 4, 3);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(px + 16, py + 15, 3, 3);
+    ctx.fillStyle = N.ruins.stone; ctx.fillRect(px + 4, py + 13, TILE_W - 8, 8);
+    ctx.fillStyle = '#b8b6ae'; ctx.fillRect(px + 7, py - 2, 7, 20);
+    ctx.fillStyle = N.ruins.water; ctx.fillRect(px + 16, py + 11, 10, 7);
+    ctx.fillStyle = N.ruins.moss; ctx.fillRect(px + 8, py + 7, 5, 3);
   } else {
     for (let i = 0; i < 5; i++) {
       const gx = px + 6 + i * 5;
-      ctx.fillStyle = '#2e6f21'; ctx.fillRect(gx, py + 10, 3, 11);
-      ctx.fillStyle = '#65a30d'; ctx.fillRect(gx, py + 6 + (i % 2) * 2, 2, 9);
-      ctx.fillStyle = '#bef264'; ctx.fillRect(gx, py + 5 + (i % 2) * 2, 2, 3);
+      ctx.fillStyle = N.grass.blade; ctx.fillRect(gx, py + 7 + (i % 2) * 2, 3, 12);
+      ctx.fillStyle = N.grass.tip; ctx.fillRect(gx, py + 6 + (i % 2) * 2, 2, 3);
     }
   }
 
@@ -2836,10 +2938,8 @@ function drawNature25D(node) {
   }
 }
 
-// ============================================================================
-// VERSAILLES 1683 2.5D BUILDINGS (PEASANT HUT, CHÂTEAU, VERSAILLES, ATELIER, PORT, CATHÉDRALE + SHELTER)
-// ============================================================================
 function drawBuilding25D(key, px, py, bw, bh, mirrored = false, rawStock = 0, hasShelter = false) {
+  const B = THEME_CONFIG.buildings;
   ctx.save();
   if (mirrored) {
     ctx.translate(px + bw, py);
@@ -2854,18 +2954,14 @@ function drawBuilding25D(key, px, py, bw, bh, mirrored = false, rawStock = 0, ha
   ctx.fillStyle = 'rgba(8, 12, 22, 0.44)';
   ctx.fillRect(px + 4, py + bh - 5, bw - 2, 6);
 
-  // 1. PEASANT VILLAGE HUT (Serf dwelling: warm thatch & timber frame)
   if (key === 'TENT') {
     const cx = px + Math.floor(bw * 0.46);
-    ctx.fillStyle = '#451a03'; ctx.fillRect(px + 4, topY + 14, bw - 8, totalH - 16);
-    ctx.fillStyle = '#b8a992'; ctx.fillRect(px + 5, topY + 14, bw - 10, totalH - 17);
-    // Steep French peasant thatch roof
-    ctx.fillStyle = '#78350f'; ctx.fillRect(px + 2, topY + 4, bw - 4, 12);
-    ctx.fillStyle = '#b45309'; ctx.fillRect(px + 3, topY + 3, bw - 6, 10);
-    ctx.fillStyle = '#eab308'; ctx.fillRect(px + 4, topY + 4, bw - 9, 4);
-    // Low doorway + side wood stack
+    ctx.fillStyle = B.tent.timber; ctx.fillRect(px + 4, topY + 14, bw - 8, totalH - 16);
+    ctx.fillStyle = B.tent.walls; ctx.fillRect(px + 5, topY + 14, bw - 10, totalH - 17);
+    ctx.fillStyle = B.tent.roofShade; ctx.fillRect(px + 2, topY + 4, bw - 4, 12);
+    ctx.fillStyle = B.tent.roof; ctx.fillRect(px + 3, topY + 3, bw - 6, 10);
     ctx.fillStyle = '#29170b'; ctx.fillRect(cx - 3, py + bh - 11, 5, 8);
-    ctx.fillStyle = '#5c3a1e'; ctx.fillRect(px + bw - 8, py + bh - 11, 5, 8);
+    ctx.fillStyle = B.tent.timber; ctx.fillRect(px + bw - 8, py + bh - 11, 5, 8);
     if (rawStock > 0) {
       ctx.fillStyle = '#fcd34d'; ctx.fillRect(px + bw - 7, py + bh - 12, 3, 3);
     }
@@ -2873,30 +2969,24 @@ function drawBuilding25D(key, px, py, bw, bh, mirrored = false, rawStock = 0, ha
     return;
   }
 
-  // 2. PARISIAN ELITE CHÂTEAU (Community House: mansard slate roof, cream ashlar stone, tall windows)
   if (key === 'HOME_FRAME') {
     const sideW = Math.max(7, Math.round(bw * 0.26));
     const frontW = bw - sideW - 4;
     ctx.fillStyle = '#334155'; ctx.fillRect(px + 2, py + bh - 6, bw - 4, 4);
-    ctx.fillStyle = '#f1eadc'; ctx.fillRect(px + 3, topY + 13, frontW, totalH - 17);
-    ctx.fillStyle = '#c4baa6'; ctx.fillRect(px + 3 + frontW, topY + 11, sideW, totalH - 15);
-    // Slate mansard roof
-    ctx.fillStyle = '#1e3a8a'; ctx.fillRect(px + 2, topY + 3, frontW + 2, 11);
-    ctx.fillStyle = '#3b82f6'; ctx.fillRect(px + 3, topY + 4, frontW - 2, 3);
-    ctx.fillStyle = '#172554'; ctx.fillRect(px + 3 + frontW, topY + 3, sideW, 9);
-    // Chimney, paneled door & French windows
-    ctx.fillStyle = '#9a3412'; ctx.fillRect(px + bw - 8, topY - 1, 4, 9);
-    ctx.fillStyle = '#3d2314'; ctx.fillRect(px + 6, py + bh - 12, 5, 8);
+    ctx.fillStyle = B.framedHome.stone; ctx.fillRect(px + 3, topY + 13, frontW, totalH - 17);
+    ctx.fillStyle = '#b8ae9c'; ctx.fillRect(px + 3 + frontW, topY + 11, sideW, totalH - 15);
+    ctx.fillStyle = B.framedHome.roof; ctx.fillRect(px + 2, topY + 3, frontW + 2, 11);
+    ctx.fillStyle = B.framedHome.accent; ctx.fillRect(px + 3, topY + 12, frontW, 2);
+    ctx.fillStyle = B.framedHome.timber; ctx.fillRect(px + 6, py + bh - 12, 5, 8);
     ctx.fillStyle = '#fde047'; ctx.fillRect(px + 13, topY + 16, 5, 7);
     if (rawStock > 0) {
-      ctx.fillStyle = '#78350f'; ctx.fillRect(px + bw - 8, py + bh - 9, 5, 5);
+      ctx.fillStyle = B.framedHome.timber; ctx.fillRect(px + bw - 8, py + bh - 9, 5, 5);
       ctx.fillStyle = '#fcd34d'; ctx.fillRect(px + bw - 5, py + bh - 8, 2, 3);
     }
     ctx.restore();
     return;
   }
 
-  // 3. CHÂTEAU DE VERSAILLES (Grand Baroque Palace with Slate Mansard & Gold Sunburst Crown)
   if (key === 'HALL') {
     const sideW = Math.max(8, Math.round(bw * 0.22));
     const frontW = bw - sideW - 4;
@@ -2904,176 +2994,197 @@ function drawBuilding25D(key, px, py, bw, bh, mirrored = false, rawStock = 0, ha
     const wallY = topY + roofH;
     const wallH = totalH - roofH - 3;
 
-    ctx.fillStyle = '#475569'; ctx.fillRect(px + 2, py + bh - 6, bw - 4, 4);
-    ctx.fillStyle = '#f5efe2'; ctx.fillRect(px + 3, wallY, frontW, wallH);
+    ctx.fillStyle = B.hall.courtyard; ctx.fillRect(px + 2, py + bh - 6, bw - 4, 4);
+    ctx.fillStyle = B.hall.facade; ctx.fillRect(px + 3, wallY, frontW, wallH);
     ctx.fillStyle = '#c7bfb0'; ctx.fillRect(px + 3 + frontW, wallY - 2, sideW, wallH + 2);
-
-    // Royal blue-slate mansard roof & gold balustrade
-    ctx.fillStyle = '#1e3a8a'; ctx.fillRect(px + 1, topY + 3, frontW + 3, roofH);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(px + 2, wallY - 2, frontW + 1, 2);
-    ctx.fillStyle = '#172554'; ctx.fillRect(px + 3 + frontW, topY + 3, sideW, roofH - 1);
-
-    // Gilded Sun-King central pavilion & clock lantern
-    ctx.fillStyle = '#fef3c7'; ctx.fillRect(px + 9, topY - 8, 16, 14);
-    ctx.fillStyle = '#d4af37'; ctx.fillRect(px + 25, topY - 8, 5, 14);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(px + 7, topY - 11, 24, 4);
-    ctx.fillStyle = '#fef08a'; ctx.fillRect(px + 14, topY - 5, 6, 6);
-
-    // Arched palace windows & grand courtyard gate
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = B.hall.mansardRoof; ctx.fillRect(px + 1, topY + 3, frontW + 3, roofH);
+    ctx.fillStyle = B.hall.goldTrim; ctx.fillRect(px + 2, wallY - 2, frontW + 1, 2);
+    ctx.fillStyle = B.hall.facade; ctx.fillRect(px + 9, topY - 8, 16, 14);
+    ctx.fillStyle = B.hall.goldTrim; ctx.fillRect(px + 7, topY - 11, 24, 4);
+    ctx.fillStyle = B.hall.windowGlass;
     for (let wx = px + 6; wx < px + frontW - 4; wx += 7) {
       ctx.fillRect(wx, wallY + 4, 4, 7);
     }
-    ctx.fillStyle = '#facc15'; ctx.fillRect(px + Math.floor(frontW * 0.5) - 2, py + bh - 15, 10, 12);
+    ctx.fillStyle = B.hall.goldTrim; ctx.fillRect(px + Math.floor(frontW * 0.5) - 2, py + bh - 15, 10, 12);
     ctx.restore();
     return;
   }
 
-  // 4. CATHÉDRALE (Gothic Cathedral + Upgraded Cattle Shelter Lean-To!)
   if (key === 'DINING' && hasShelter) {
-    const P = THEME_CONFIG.herdAnimal;
+    const H_ANIM = THEME_CONFIG.herdAnimal;
+    const S_SHED = B.shelter;
     const houseW = Math.round(bw * 0.56);
     const shedX = px + houseW;
     const shedW = bw - houseW - 2;
 
     ctx.fillStyle = '#334155'; ctx.fillRect(px + 2, py + bh - 6, houseW, 4);
-    ctx.fillStyle = '#85683a'; ctx.fillRect(shedX, py + bh - 6, shedW, 4);
+    ctx.fillStyle = S_SHED.hay; ctx.fillRect(shedX, py + bh - 6, shedW, 4);
 
     const roofH = Math.round(totalH * 0.44);
     const wallY = topY + roofH;
     const wallH = totalH - roofH - 3;
-    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px + 2, wallY, houseW - 2, wallH);
-    ctx.fillStyle = '#475569'; ctx.fillRect(px + 1, topY + 2, houseW + 1, roofH);
-    ctx.fillStyle = '#94a3b8'; ctx.fillRect(px + 5, topY - 4, 6, 8); // Gothic spire
+    ctx.fillStyle = B.dining.stone; ctx.fillRect(px + 2, wallY, houseW - 2, wallH);
+    ctx.fillStyle = B.dining.spireRoof; ctx.fillRect(px + 1, topY + 2, houseW + 1, roofH);
+    ctx.fillStyle = B.dining.goldCross; ctx.fillRect(px + 6, topY - 4, 3, 6);
+    ctx.fillStyle = B.dining.roseWindow; ctx.fillRect(px + 5, wallY + 3, 4, 4);
     ctx.fillStyle = '#29170b'; ctx.fillRect(px + 10, py + bh - 12, 5, 9);
 
-    ctx.fillStyle = '#3d2314'; ctx.fillRect(shedX, wallY + 2, shedW, wallH - 2);
-    ctx.fillStyle = '#eab308'; ctx.fillRect(shedX + 2, py + bh - 8, shedW - 3, 3);
-
+    ctx.fillStyle = S_SHED.timber; ctx.fillRect(shedX, wallY + 2, shedW, wallH - 2);
     const headBob = (Math.floor(state.tick / 28) % 2 === 0) ? 0 : 1;
-    ctx.fillStyle = P.coatDark; ctx.fillRect(shedX + 2, py + bh - 14, 9, 6);
-    ctx.fillStyle = P.coatMid;  ctx.fillRect(shedX + 3, py + bh - 14, 6, 4);
-    ctx.fillStyle = P.mane;     ctx.fillRect(shedX + 7, py + bh - 14 + headBob, 5, 5);
-    ctx.fillStyle = P.horn;     ctx.fillRect(shedX + 9, py + bh - 16 + headBob, 2, 2);
+    ctx.fillStyle = H_ANIM.coatShade; ctx.fillRect(shedX + 2, py + bh - 14, 9, 6);
+    ctx.fillStyle = H_ANIM.coat; ctx.fillRect(shedX + 3, py + bh - 14, 6, 4);
+    ctx.fillStyle = H_ANIM.mane; ctx.fillRect(shedX + 7, py + bh - 14 + headBob, 5, 5);
+    ctx.fillStyle = H_ANIM.horns; ctx.fillRect(shedX + 9, py + bh - 16 + headBob, 2, 2);
 
-    ctx.fillStyle = '#5c3a1e'; ctx.fillRect(shedX - 1, wallY - 2, shedW + 2, 5);
-    ctx.fillStyle = '#9a6538'; ctx.fillRect(shedX, wallY - 1, shedW, 2);
-    ctx.fillStyle = '#4a2c14'; ctx.fillRect(shedX + shedW - 2, wallY + 2, 2, wallH);
-    ctx.fillStyle = '#b07d4f'; ctx.fillRect(shedX, py + bh - 8, shedW, 2);
-
+    ctx.fillStyle = S_SHED.thatch; ctx.fillRect(shedX - 1, wallY - 2, shedW + 2, 4);
+    ctx.fillStyle = S_SHED.timber; ctx.fillRect(shedX, py + bh - 8, shedW, 2);
     ctx.restore();
     return;
   }
 
-  // 5. ATELIER (Workshop), PORT ROYAL (Marketplace), & UN-UPGRADED CATHÉDRALE (Dining)
-  const pal = {
-    WORKSHOP: { rF: '#475569', rH: '#94a3b8', rS: '#1e293b', wF: '#ebe3d5', wS: '#b5aa96', tr: '#5c3a1e' },
-    MARKET:   { rF: '#1e3a8a', rH: '#60a5fa', rS: '#172554', wF: '#fef3c7', wS: '#d6c79c', tr: '#78350f' },
-    DINING:   { rF: '#334155', rH: '#94a3b8', rS: '#0f172a', wF: '#e2e8f0', wS: '#94a3b8', tr: '#475569' }
-  }[key];
-  if (!pal) { ctx.restore(); return; }
-
-  const sideW = Math.max(7, Math.round(bw * 0.24));
-  const frontW = bw - sideW - 4;
-  const roofH = Math.round(totalH * 0.42);
-  const wallY = topY + roofH;
-  const wallH = totalH - roofH - 3;
-
-  ctx.fillStyle = '#334155'; ctx.fillRect(px + 2, py + bh - 6, bw - 4, 4);
-  ctx.fillStyle = pal.wF; ctx.fillRect(px + 3, wallY, frontW, wallH);
-  ctx.fillStyle = pal.wS; ctx.fillRect(px + 3 + frontW, wallY - 2, sideW, wallH + 2);
-  ctx.fillStyle = pal.tr;
-  ctx.fillRect(px + 3, wallY, 2, wallH);
-  ctx.fillRect(px + 2 + frontW, wallY, 2, wallH);
-
-  ctx.fillStyle = pal.rF; ctx.fillRect(px + 1, topY + 3, frontW + 3, roofH);
-  ctx.fillStyle = pal.rH; ctx.fillRect(px + 3, topY + 4, frontW - 2, Math.max(3, Math.floor(roofH * 0.28)));
-  ctx.fillStyle = pal.rS; ctx.fillRect(px + 3 + frontW, topY + 3, sideW, roofH - 1);
-
   if (key === 'WORKSHOP') {
-    ctx.fillStyle = '#9a3412'; ctx.fillRect(px + bw - 10, topY - 4, 5, 12);
-    ctx.fillStyle = '#b45309'; ctx.fillRect(px + 6, py + bh - 10, 13, 6);
-    ctx.fillStyle = '#29170b'; ctx.fillRect(px + 25, py + bh - 13, 7, 10);
-  } else if (key === 'MARKET') {
-    for (let ax = px + 4; ax < px + frontW; ax += 6) {
-      ctx.fillStyle = ((ax >> 2) % 2 === 0) ? '#dc2626' : '#f8fafc';
-      ctx.fillRect(ax, wallY, 3, 5);
-    }
-    ctx.fillStyle = '#d97706'; ctx.fillRect(px + 6, py + bh - 10, 13, 6);
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(px + frontW - 10, py + bh - 13, 6, 10);
-  } else if (key === 'DINING') {
-    ctx.fillStyle = '#94a3b8'; ctx.fillRect(px + bw - 9, topY - 4, 6, 11);
-    ctx.fillStyle = '#fde047'; ctx.fillRect(px + 5, wallY + 3, 5, 5);
-    ctx.fillStyle = '#29170b'; ctx.fillRect(px + 13, py + bh - 12, 5, 9);
+    const sideW = Math.max(7, Math.round(bw * 0.24));
+    const frontW = bw - sideW - 4;
+    const roofH = Math.round(totalH * 0.42);
+    const wallY = topY + roofH;
+    const wallH = totalH - roofH - 3;
+
+    ctx.fillStyle = '#334155'; ctx.fillRect(px + 2, py + bh - 6, bw - 4, 4);
+    ctx.fillStyle = B.workshop.stone; ctx.fillRect(px + 3, wallY, frontW, wallH);
+    ctx.fillStyle = '#a89f8b'; ctx.fillRect(px + 3 + frontW, wallY - 2, sideW, wallH + 2);
+    ctx.fillStyle = B.workshop.trim; ctx.fillRect(px + 3, wallY, 2, wallH);
+    ctx.fillStyle = B.workshop.roof; ctx.fillRect(px + 1, topY + 3, frontW + 3, roofH);
+    ctx.fillStyle = B.workshop.skylight; ctx.fillRect(px + 9, topY + 5, 8, 4);
+    ctx.fillStyle = B.workshop.trim; ctx.fillRect(px + 25, py + bh - 13, 7, 10);
+    ctx.restore();
+    return;
   }
 
-  ctx.restore();
+  if (key === 'MARKET') {
+    const sideW = Math.max(7, Math.round(bw * 0.24));
+    const frontW = bw - sideW - 4;
+    const roofH = Math.round(totalH * 0.42);
+    const wallY = topY + roofH;
+    const wallH = totalH - roofH - 3;
+
+    ctx.fillStyle = B.market.dockWood; ctx.fillRect(px + 2, py + bh - 6, bw - 4, 4);
+    ctx.fillStyle = '#fef3c7'; ctx.fillRect(px + 3, wallY, frontW, wallH);
+    ctx.fillStyle = '#d6c79c'; ctx.fillRect(px + 3 + frontW, wallY - 2, sideW, wallH + 2);
+    for (let ax = px + 3; ax < px + frontW + 2; ax += 5) {
+      ctx.fillStyle = ((ax / 5) & 1) === 0 ? B.market.awningPrimary : B.market.awningSecondary;
+      ctx.fillRect(ax, topY + 3, 5, roofH);
+    }
+    ctx.fillStyle = B.market.crate; ctx.fillRect(px + 6, py + bh - 10, 13, 6);
+    ctx.restore();
+    return;
+  }
+
+  if (key === 'DINING') {
+    const sideW = Math.max(7, Math.round(bw * 0.24));
+    const frontW = bw - sideW - 4;
+    const roofH = Math.round(totalH * 0.42);
+    const wallY = topY + roofH;
+    const wallH = totalH - roofH - 3;
+
+    ctx.fillStyle = '#334155'; ctx.fillRect(px + 2, py + bh - 6, bw - 4, 4);
+    ctx.fillStyle = B.dining.stone; ctx.fillRect(px + 3, wallY, frontW, wallH);
+    ctx.fillStyle = '#999284'; ctx.fillRect(px + 3 + frontW, wallY - 2, sideW, wallH + 2);
+    ctx.fillStyle = B.dining.spireRoof; ctx.fillRect(px + 1, topY + 3, frontW + 3, roofH);
+    ctx.fillStyle = B.dining.goldCross; ctx.fillRect(px + 10, topY - 4, 3, 7);
+    ctx.fillStyle = B.dining.roseWindow; ctx.fillRect(px + 6, wallY + 3, 5, 5);
+    ctx.fillStyle = '#29170b'; ctx.fillRect(px + 13, py + bh - 12, 5, 9);
+    ctx.restore();
+  }
 }
 
 // ============================================================================
-// VERSAILLES 1683 CHARACTERS (LOUIS XIV SUN KING WIG, SERF, ELITE, PRIEST)
+// VERSAILLES 1683 CHARACTER SPRITES (LOUIS XIV, SERFS, PARISIAN ELITE & JOBS)
 // ============================================================================
 function drawCharacter25D(sx, sy, opts) {
   const {
     base, hi, shade, walkPhase = 0, facing = 1,
     isWanderer = false, isLeader = false, isPointing = false,
-    famished = false, carryType = null
+    famished = false, carryType = null, jobKey = null
   } = opts;
+  const C = THEME_CONFIG.characters;
   const swing = isPointing ? 0 : Math.sin(walkPhase) * 2.2;
   const bob = isPointing ? (Math.floor(state.tick / 22) % 2) : Math.abs(Math.sin(walkPhase)) * 1.1;
 
+  // Ground shadow
   ctx.fillStyle = 'rgba(6, 10, 18, 0.45)';
   ctx.fillRect(sx - 5, sy - 1, 10, 3);
 
+  // Legs
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(sx - 3 - Math.round(swing * 0.5), sy - 7, 3, 7);
   ctx.fillRect(sx + 1 + Math.round(swing * 0.5), sy - 7, 3, 7);
   ctx.fillStyle = shade; ctx.fillRect(sx - 2 - Math.round(swing * 0.5), sy - 6, 2, 6);
   ctx.fillStyle = base;  ctx.fillRect(sx + 1 + Math.round(swing * 0.5), sy - 6, 2, 6);
 
-  // Stout royal court coat for Louis XIV; cylindrical 3D torso for citizens
+  // Torso (Stout Royal Mantle for Louis XIV; 3D Tunic/Coat for Citizens & Serfs)
   const ty = Math.round(sy - 15 - bob + (famished ? 2 : 0));
-  const torsoHalfW = isLeader ? 5 : 4;
+  const torsoHalfW = isLeader ? 6 : 4;
   ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - torsoHalfW - 1, ty - 1, torsoHalfW * 2 + 2, 9);
-  ctx.fillStyle = shade;     ctx.fillRect(sx - torsoHalfW, ty, torsoHalfW * 2, 8);
-  ctx.fillStyle = base;      ctx.fillRect(sx - torsoHalfW, ty, torsoHalfW * 2 - 2, 8);
-  ctx.fillStyle = hi;        ctx.fillRect(sx - torsoHalfW + 1, ty + 1, 2, 6);
+  ctx.fillStyle = isLeader ? C.leader.mantle : shade;
+  ctx.fillRect(sx - torsoHalfW, ty, torsoHalfW * 2, 8);
+  ctx.fillStyle = isLeader ? C.leader.mantle : base;
+  ctx.fillRect(sx - torsoHalfW, ty, torsoHalfW * 2 - 2, 8);
 
-  if (isWanderer) {
-    ctx.fillStyle = '#d6c7b2';
-    ctx.fillRect(sx - 4, ty + 6, 8, 1);
+  if (isLeader) {
+    // Royal Sunburst gold trim & ermine collar on Louis XIV
+    ctx.fillStyle = C.leader.goldTrim;
+    ctx.fillRect(sx - torsoHalfW, ty + 6, torsoHalfW * 2, 2);
+    ctx.fillStyle = C.leader.ermine;
+    ctx.fillRect(sx - 3, ty, 6, 2);
+  } else if (isWanderer) {
+    ctx.fillStyle = C.wanderer.accent;
+    ctx.fillRect(sx - 4, ty + 5, 8, 2);
+  } else if (jobKey === 'COOK') {
+    // R.C. Priest white clerical collar
+    ctx.fillStyle = C.jobs.cookCollar;
+    ctx.fillRect(sx - 2, ty, 4, 2);
+  } else if (jobKey === 'UNASSIGNED') {
+    // Parisian Elite gold lapel accent
+    ctx.fillStyle = C.citizen.accent;
+    ctx.fillRect(sx - 1, ty + 1, 2, 5);
+  } else {
+    ctx.fillStyle = hi;
+    ctx.fillRect(sx - 3, ty + 1, 2, 6);
   }
 
+  // Arms
   if (isPointing) {
     const waveY = (Math.floor(state.tick / 16) % 2 === 0) ? 0 : -1;
+    const armCol = isLeader ? C.leader.mantle : hi;
     if (facing >= 0) {
       ctx.fillStyle = shade; ctx.fillRect(sx - torsoHalfW - 2, ty + 2, 2, 5);
       ctx.fillStyle = '#0f172a'; ctx.fillRect(sx + torsoHalfW, ty + waveY, 8, 4);
-      ctx.fillStyle = hi;        ctx.fillRect(sx + torsoHalfW, ty + 1 + waveY, 7, 2);
+      ctx.fillStyle = armCol; ctx.fillRect(sx + torsoHalfW, ty + 1 + waveY, 7, 2);
     } else {
-      ctx.fillStyle = hi;        ctx.fillRect(sx + torsoHalfW, ty + 2, 2, 5);
+      ctx.fillStyle = armCol; ctx.fillRect(sx + torsoHalfW, ty + 2, 2, 5);
       ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - torsoHalfW - 8, ty + waveY, 8, 4);
-      ctx.fillStyle = hi;        ctx.fillRect(sx - torsoHalfW - 7, ty + 1 + waveY, 7, 2);
+      ctx.fillStyle = armCol; ctx.fillRect(sx - torsoHalfW - 7, ty + 1 + waveY, 7, 2);
     }
   } else {
     ctx.fillStyle = shade; ctx.fillRect(sx - torsoHalfW - 2, ty + 1 - Math.round(swing * 0.4), 2, 6);
     ctx.fillStyle = hi;    ctx.fillRect(sx + torsoHalfW, ty + 1 + Math.round(swing * 0.4), 2, 6);
   }
 
+  // Head & Wig/Hat
   const hy = ty - 8;
-  // Louis XIV full baroque periwig (voluminous curled locks framing head)
   if (isLeader) {
-    ctx.fillStyle = '#451a03'; ctx.fillRect(sx - 6, hy - 1, 12, 9);
-    ctx.fillStyle = '#92400e'; ctx.fillRect(sx - 5, hy - 2, 10, 8);
-    ctx.fillStyle = '#d97706'; ctx.fillRect(sx - 5, hy - 2, 4, 7);
-    ctx.fillStyle = '#fde68a'; ctx.fillRect(sx - 2, hy + 1, 4, 5);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(sx - 4, hy - 4, 8, 2);
+    // Towering powdered & curled baroque wig + Sun King crown
+    ctx.fillStyle = C.leader.wigShade; ctx.fillRect(sx - 6, hy - 2, 12, 9);
+    ctx.fillStyle = C.leader.wig; ctx.fillRect(sx - 5, hy - 4, 10, 8);
+    ctx.fillStyle = C.leader.skin; ctx.fillRect(sx - 2, hy + 1, 4, 4);
+    ctx.fillStyle = C.leader.goldTrim; ctx.fillRect(sx - 4, hy - 6, 8, 2);
   } else {
+    const skinCol = isWanderer ? C.wanderer.skin : C.citizen.skin;
     ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - 4, hy, 8, 8);
-    ctx.fillStyle = shade;     ctx.fillRect(sx - 3, hy + 1, 6, 6);
-    ctx.fillStyle = base;      ctx.fillRect(sx - 3, hy + 1, 5, 5);
-    ctx.fillStyle = hi;        ctx.fillRect(sx - 2, hy + 1, 3, 3);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - 2, hy + 2, 1, 1);
+    ctx.fillStyle = skinCol; ctx.fillRect(sx - 3, hy + 1, 6, 6);
+    ctx.fillStyle = isWanderer ? C.wanderer.accent : base;
+    ctx.fillRect(sx - 3, hy, 6, 2);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - 2, hy + 3, 1, 1);
   }
 
   if (carryType === 'RAW') drawHudIcon('RAW', sx - 6, hy - 9);
@@ -3266,7 +3377,7 @@ function drawLeftProductionDock() {
   let jy = DOCK_TOP_Y + 38;
   const allSlots = [
     ...COMMUNITY_JOBS,
-    { key: 'TO_WANDERER', label: `⛺→${THEME_CONFIG.titles.wandererPlural.slice(0, 6)}`, col: '#d97706', req: null, capKey: null }
+    { key: 'TO_WANDERER', label: `⛺→${THEME_CONFIG.titles.wanderers}`, col: THEME_CONFIG.characters.wanderer.outfit, req: null, capKey: null }
   ];
   allSlots.forEach((jb, idx) => {
     const colIdx = idx % 2;
@@ -3330,7 +3441,8 @@ function drawLeftProductionDock() {
     drawCharacter25D(cx + 15, cy + 31, {
       base: anyMaroonBlink ? '#800020' : jbDef.col,
       hi: anyMaroonBlink ? '#fda4af' : '#e2e8f0',
-      shade: anyMaroonBlink ? '#450a0a' : '#1e293b'
+      shade: anyMaroonBlink ? '#450a0a' : '#1e293b',
+      jobKey: sq.job
     });
 
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9.5px monospace';
@@ -3385,7 +3497,7 @@ function drawLeftProductionDock() {
 }
 
 // ============================================================================
-// RIGHT DOCK — CENSUS HUD (SERFS & LOUIS XIV LEADER)
+// RIGHT DOCK — CENSUS HUD (SERFS & LOUIS XIV)
 // ============================================================================
 let uiRightRects = [];
 
@@ -3418,7 +3530,7 @@ function drawRightCensusDock() {
   ctx.fillStyle = state.rightTab === 'WANDERERS' ? '#b45309' : '#1e293b';
   ctx.fillRect(wTab.x, wTab.y, wTab.w, wTab.h);
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 8.5px monospace';
-  ctx.fillText(`⛺ ${THEME_CONFIG.titles.wandererPlural}(${wanderers.length})`, wTab.x + 5, wTab.y + 15);
+  ctx.fillText(`⛺ ${THEME_CONFIG.titles.wanderers}(${wanderers.length})`, wTab.x + 5, wTab.y + 15);
   uiRightRects.push({ x: wTab.x + xPos, y: wTab.y, w: wTab.w, h: wTab.h, fn: () => state.rightTab = 'WANDERERS' });
 
   ctx.fillStyle = !state.communityUnlocked ? '#0b101b' : (state.rightTab === 'LEADER' ? '#a16207' : '#1e293b');
@@ -3433,9 +3545,9 @@ function drawRightCensusDock() {
     const startY = DOCK_TOP_Y + 38;
     if (wanderers.length === 0) {
       ctx.fillStyle = '#94a3b8'; ctx.font = '9px monospace';
-      ctx.fillText('Stamp your FREE Hut', 14, startY + 28);
+      ctx.fillText(`Stamp your FREE ${THEME_CONFIG.titles.buildings.tent.name}`, 14, startY + 28);
       ctx.fillText('on the Left Build Bar', 14, startY + 44);
-      ctx.fillText('to welcome a Serf.', 14, startY + 60);
+      ctx.fillText(`to welcome a ${THEME_CONFIG.titles.wandererSingular}.`, 14, startY + 60);
       ctx.restore();
       return;
     }
@@ -3468,7 +3580,9 @@ function drawRightCensusDock() {
       ctx.strokeRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1);
 
       drawCharacter25D(cx + 15, cy + 31, {
-        base: '#d97706', hi: '#fbbf24', shade: '#78350f',
+        base: THEME_CONFIG.characters.wanderer.outfit,
+        hi: '#c4a882',
+        shade: THEME_CONFIG.characters.wanderer.accent,
         isWanderer: true,
         carryType: (!hasCompanion && u.packedTent) ? 'PACKED_TENT' : null
       });
@@ -3855,8 +3969,13 @@ function loop(now) {
           : (u.packedTent ? 'PACKED_TENT' : (u.carryingRaw > 0 ? 'RAW' : null));
 
         drawCharacter25D(sx, sy, {
-          base: '#d97706', hi: '#fcd34d', shade: '#78350f',
-          walkPhase: u.walkPhase, facing: u.facing, isWanderer: true, famished: u.hunger <= 0,
+          base: THEME_CONFIG.characters.wanderer.outfit,
+          hi: '#c4a882',
+          shade: THEME_CONFIG.characters.wanderer.accent,
+          walkPhase: u.walkPhase,
+          facing: u.facing,
+          isWanderer: true,
+          famished: u.hunger <= 0,
           carryType: carryVisual
         });
       }
@@ -3869,16 +3988,21 @@ function loop(now) {
     drawList.push({
       y: ldr.y,
       fn: () => drawCharacter25D(Math.round(GRID_X + ldr.x), Math.round(GRID_Y + ldr.y), {
-        base: '#eab308', hi: '#fef08a', shade: '#854d0e',
-        walkPhase: ldr.walkPhase, facing: ldr.facing || 1,
-        isLeader: true, isPointing: isOffPointing,
+        base: THEME_CONFIG.characters.leader.mantle,
+        hi: THEME_CONFIG.characters.leader.goldTrim,
+        shade: '#11264b',
+        walkPhase: ldr.walkPhase,
+        facing: ldr.facing || 1,
+        isLeader: true,
+        isPointing: isOffPointing,
         carryType: ldr.carryingRaw > 0 ? 'RAW' : null
       })
     });
   }
 
   state.squads.forEach(sq => {
-    const jbCol = COMMUNITY_JOBS.find(j => j.key === sq.job)?.col || '#64748b';
+    const jbDef = COMMUNITY_JOBS.find(j => j.key === sq.job) || COMMUNITY_JOBS[0];
+    const jbCol = jbDef.col;
     const offsets = [{ dx: 0, dy: 0 }, { dx: -7, dy: -3 }, { dx: 7, dy: -3 }, { dx: 0, dy: -6 }];
     drawList.push({
       y: sq.y,
@@ -3899,8 +4023,10 @@ function loop(now) {
             base: maroonBlink ? '#800020' : jbCol,
             hi: maroonBlink ? '#fda4af' : '#e2e8f0',
             shade: maroonBlink ? '#450a0a' : '#1e293b',
-            walkPhase: sq.walkPhase + i, facing: sq.facing || 1,
-            carryType: carryIcon
+            walkPhase: sq.walkPhase + i,
+            facing: sq.facing || 1,
+            carryType: carryIcon,
+            jobKey: sq.job
           });
         }
       }
