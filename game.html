@@ -159,12 +159,17 @@ const THEME_CONFIG = {
     wandererMaxRaw: 5,
     herdAnimalBehaviour: 'ESCORT_TO_DINING',
     freeDiningAfterWorkshop: false,
-    // Water & Elevation Scenario Rules
-    terrainPreset: 'MEADOW',              // 'MEADOW' | 'RIVER' | 'HIGHLAND' | 'FROST_ANDES'
-    waterWalkableForWanderers: false,     // False by default: Crafter must build Bridge (Road) over river!
-    herdRequiredForElevation: true,       // True by default: Actor needs bonded Herd Animal to change elevation!
-    herdAllowedInTown: true,              // False in Andes: Herd animals stay in upper elevation zones
-    frostLineElevation: 99,               // Tiles >= frostLineElevation render snow-dusted & restrict town crops
+    freeDiningAlways: false,
+    // Water, Elevation & Versailles Scenario Rules
+    terrainPreset: 'MEADOW',              // 'MEADOW' | 'RIVER' | 'HIGHLAND' | 'SEINE_ARC_3WIDE'
+    waterWalkableForWanderers: false,     // False by default: Crafter must build Bridge (Road) over river
+    shopkeeperCrossesWater: false,        // True in Versailles 1684: Bourgeois Bargeman traverses Seine
+    leaderNeedsShopkeeperEscortAcrossWater: false, // True in Versailles 1684: Louis XIV latches onto Shopkeeper
+    marketPlacementRule: 'any',           // 'any' | 'riverbank_adjacent'
+    herdRequiredForElevation: true,       // True by default: Actor needs bonded Herd Animal to change elevation
+    herdAllowedInTown: true,
+    frostLineElevation: 99,
+    customAtlasRenderer: 'base',
   }
 };
 
@@ -252,6 +257,9 @@ function applyScenarioPack(pack) {
         if (THEME_CONFIG.titles.jobs[target] !== undefined) THEME_CONFIG.titles.jobs[target] = val;
       });
     }
+    if (pack.titles.leaderModes) {
+      Object.assign(THEME_CONFIG.titles.leaderModes, pack.titles.leaderModes);
+    }
   }
   if (pack.terrain) Object.assign(THEME_CONFIG.terrain, pack.terrain);
   if (pack.backdrop) Object.assign(THEME_CONFIG.backdrop, pack.backdrop);
@@ -266,6 +274,10 @@ function applyScenarioPack(pack) {
     state.economy.taxEveryX = THEME_CONFIG.rules.defaultTaxEveryX;
     if (state.communityUnlocked && THEME_CONFIG.rules.enabledLeaderModes.includes(THEME_CONFIG.rules.defaultLeaderMode)) {
       state.leaderType = THEME_CONFIG.rules.defaultLeaderMode;
+    }
+    if (pack.rules.marketPlacementRule === 'riverbank_adjacent') {
+      const mktDef = BUILDINGS.find(b => b.key === 'MARKET');
+      if (mktDef) { mktDef.w = 2; mktDef.h = 2; }
     }
     if (pack.rules.terrainPreset) {
       applyTerrainPreset(pack.rules.terrainPreset);
@@ -283,6 +295,14 @@ function applyScenarioPack(pack) {
   COMMUNITY_JOBS[2].label = THEME_CONFIG.titles.jobs.crafter;
   COMMUNITY_JOBS[3].label = THEME_CONFIG.titles.jobs.shopKeeper;
   COMMUNITY_JOBS[4].label = THEME_CONFIG.titles.jobs.cook;
+
+  if (pack.characters?.jobs) {
+    COMMUNITY_JOBS[0].col = pack.characters.jobs.unassigned || COMMUNITY_JOBS[0].col;
+    COMMUNITY_JOBS[1].col = pack.characters.jobs.harvester || COMMUNITY_JOBS[1].col;
+    COMMUNITY_JOBS[2].col = pack.characters.jobs.crafter || COMMUNITY_JOBS[2].col;
+    COMMUNITY_JOBS[3].col = pack.characters.jobs.shopKeeper || COMMUNITY_JOBS[3].col;
+    COMMUNITY_JOBS[4].col = pack.characters.jobs.cook || COMMUNITY_JOBS[4].col;
+  }
 
   spriteAtlas.loadFromPack(pack);
   invalidateGroundCache();
@@ -414,7 +434,6 @@ function simPosToScreen(simX, simY, extraZ = 0) {
   return gridToScreen(rot.rx, rot.ry, baseZ + extraZ);
 }
 
-// Elevation-aware inverse mouse picking (checks elevation tiers 2 -> 1 -> 0 so raised plateaus pick accurately)
 function screenToGrid(mouseX, mouseY) {
   const hw = (ISO_TILE_W * 0.5) * camera.zoom;
   const hh = (ISO_TILE_H * 0.5) * camera.zoom;
@@ -435,7 +454,6 @@ function screenToGrid(mouseX, mouseY) {
     }
   }
 
-  // Fallback to ground plane z=0
   const dx = (mouseX - camera.offsetX) / hw;
   const dy = (mouseY - camera.offsetY) / hh;
   const rx = Math.floor((dx + dy) * 0.5);
@@ -542,7 +560,6 @@ function bakeGroundLayer() {
   drawCliffFace(frontSouth, frontTip, B.islandCrust.turfLip, B.islandCrust.soilLeft, B.islandCrust.bedrockLeft);
   drawCliffFace(frontTip, frontEast, B.islandCrust.turfLip, B.islandCrust.soilRight, B.islandCrust.bedrockRight);
 
-  // Render in Painter's Order (ry = 0..14, rx = 0..14) so elevated blocks overlap cleanly
   for (let ry = 0; ry < ROWS; ry++) {
     for (let rx = 0; rx < COLS; rx++) {
       const { gx, gy } = inverseRotateGridCoords(rx, ry, COLS, ROWS, camera.rotation);
@@ -561,7 +578,6 @@ function bakeGroundLayer() {
         c.globalAlpha = 1;
 
         if (cell.bridge) {
-          // Arched Timber & Stone Bridge Deck over Water
           drawCachePrism(c, rx + 0.08, ry + 0.08, 0.84, 0.84, 0, 0.14, R.bridgeRail, R.bridgeDeck, '#5c3a1e', '#29170b');
         }
         continue;
@@ -735,9 +751,9 @@ function isTempleAltarActive() {
 }
 
 // ============================================================================
-// TERRAIN PRESETS (MEADOW, RIVER VALLEY WITH BRIDGE CROSSING, HIGHLAND PLATEAU)
+// TERRAIN PRESETS (MEADOW, RIVER, HIGHLAND & VERSAILLES 3-WIDE SEINE ARC)
 // ============================================================================
-const TERRAIN_PRESETS = ['MEADOW', 'RIVER', 'HIGHLAND'];
+const TERRAIN_PRESETS = ['MEADOW', 'RIVER', 'HIGHLAND', 'SEINE_ARC_3WIDE'];
 
 function applyTerrainPreset(presetName) {
   THEME_CONFIG.rules.terrainPreset = presetName;
@@ -752,7 +768,6 @@ function applyTerrainPreset(presetName) {
   }
 
   if (presetName === 'RIVER') {
-    // Winding river dividing West and East banks (requires Crafter Bridge!)
     for (let y = 0; y < ROWS; y++) {
       const rx = 6 + Math.round(Math.sin(y * 0.55) * 1);
       [rx, rx + 1].forEach(wx => {
@@ -764,12 +779,29 @@ function applyTerrainPreset(presetName) {
             c.entity = null;
           }
           c.water = true;
-          c.bridge = c.road; // Keep bridge if a road was already built here
+          c.bridge = c.road;
         }
       });
     }
+  } else if (presetName === 'SEINE_ARC_3WIDE') {
+    // 3-tile-wide Seine River arcing gracefully across ~1/3 of the 15x15 island (zero elevation changes)
+    for (let y = 0; y < ROWS; y++) {
+      const arcCenter = Math.round(4.5 + Math.sin((y / (ROWS - 1)) * Math.PI) * 3.2);
+      for (let dx = -1; dx <= 1; dx++) {
+        const wx = arcCenter + dx;
+        if (wx >= 0 && wx < COLS) {
+          const c = state.grid[y][wx];
+          if (c.entity?.type === 'BLDG') continue;
+          if (c.entity?.type === 'NATURE') {
+            state.nature = state.nature.filter(n => n.id !== c.entity.id);
+            c.entity = null;
+          }
+          c.water = true;
+          c.bridge = c.road;
+        }
+      }
+    }
   } else if (presetName === 'HIGHLAND') {
-    // Raised NE Highland Plateau (Elevation 1) & Peak (Elevation 2) — requires Herd Animal companion to climb!
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const c = state.grid[y][x];
@@ -988,7 +1020,7 @@ function updateNatureSoilAndSpawns(dt) {
 }
 
 // ============================================================================
-// WATER / CRAFTER BRIDGE & HERD-ASSISTED ELEVATION PATHFINDING
+// WATER / BARGEMAN ESCORT / CRAFTER BRIDGE & HERD-ASSISTED ELEVATION
 // ============================================================================
 function isTileWalkable(gx, gy, actor = null) {
   if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return false;
@@ -996,8 +1028,10 @@ function isTileWalkable(gx, gy, actor = null) {
   if (c.entity !== null || c.fence) return false;
   if (c.water && !c.bridge) {
     const isWanderer = actor && actor.mode === 'WANDERER';
-    if (!(isWanderer && THEME_CONFIG.rules.waterWalkableForWanderers)) {
-      return false; // Impassable water unless bridged by a Crafter (or allowed by scenario)
+    const isBargeman = actor && actor.job === 'SHOPKEEPER' && THEME_CONFIG.rules.shopkeeperCrossesWater;
+    const isEscortedLeader = actor && actor.mode === 'LEADER' && actor.bargeEscortSquadId;
+    if (!(isWanderer && THEME_CONFIG.rules.waterWalkableForWanderers) && !isBargeman && !isEscortedLeader) {
+      return false;
     }
   }
   return true;
@@ -1009,7 +1043,6 @@ function canActorStepBetween(actor, fromGx, fromGy, toGx, toGy) {
   const toCell = state.grid[toGy]?.[toGx];
   if (!fromCell || !toCell) return false;
 
-  // Elevation Change Mechanic: Actor must have a bonded Herd Animal companion to climb/descend!
   if ((fromCell.elevation || 0) !== (toCell.elevation || 0)) {
     if (THEME_CONFIG.rules.herdRequiredForElevation) {
       const hasHerd = !!(actor && (actor.companionAnimalId || actor.state === 'WILD'));
@@ -1184,7 +1217,6 @@ function routeActorToNearestHarvestable(actor, homeX = null, homeY = null, useHa
       for (const a of adj) {
         const pathCost = dmap.dist[a.gy][a.gx];
         if (pathCost === Infinity) continue;
-        // Must also be on the same elevation or actor has Herd Companion to step onto node's elevation
         if (!canActorStepBetween(actor, a.gx, a.gy, node.gx, node.gy) &&
             (state.grid[a.gy][a.gx].elevation || 0) !== (state.grid[node.gy][node.gx].elevation || 0)) {
           continue;
@@ -1223,7 +1255,6 @@ function routeCrafterToNearestBuildSite(actor) {
     for (let x = 0; x < COLS; x++) {
       const c = state.grid[y][x];
       if (!c.roadQueued && !c.fenceQueued) continue;
-      // Crafter stands on an adjacent walkable tile (crucial for building Bridges over Water!)
       const adj = getPerimeterWalkableTiles(x, y, 1, 1, actor);
       if (c.roadQueued && isTileWalkable(x, y, actor)) adj.push({ gx: x, gy: y });
 
@@ -1258,8 +1289,9 @@ function stepActor(actor, customOffroadSpeed = null) {
   }
 
   const onRoad = state.grid[curG.gy]?.[curG.gx]?.road;
+  const onWater = state.grid[curG.gy]?.[curG.gx]?.water;
   let spd = OFFROAD_SPEED;
-  if (onRoad) {
+  if (onRoad || onWater) {
     spd = ROAD_SPEED;
   } else if (customOffroadSpeed !== null) {
     spd = customOffroadSpeed;
@@ -1420,7 +1452,6 @@ function updateHerdAnimals(dt) {
       return;
     }
 
-    // WILD CONTACT CHECKS
     for (const w of wanderers) {
       if (w.companionAnimalId) continue;
       if (Math.hypot(w.x - animal.x, w.y - animal.y) <= SIM_TILE * 0.72) {
@@ -1501,7 +1532,7 @@ function getJobMaxCap(jobKey) {
 function getBuildingRawCost(key) {
   if (key === 'TENT') return state.tentsPlacedEver === 0 ? 0 : 4;
   if (key === 'HALL') return 20;
-  if (key === 'DINING' && THEME_CONFIG.rules.freeDiningAfterWorkshop && hasBldg('WORKSHOP')) return 0;
+  if (key === 'DINING' && (THEME_CONFIG.rules.freeDiningAlways || (THEME_CONFIG.rules.freeDiningAfterWorkshop && hasBldg('WORKSHOP')))) return 0;
   if (['WORKSHOP', 'MARKET', 'DINING'].includes(key)) return 10;
   return 0;
 }
@@ -1553,15 +1584,28 @@ function canAffordBuilding(key) {
   return false;
 }
 
-function isFootprintClear(gx, gy, w, h) {
+function isAdjacentToWater(gx, gy, w, h) {
+  for (let y = gy - 1; y <= gy + h; y++) {
+    for (let x = gx - 1; x <= gx + w; x++) {
+      if (x >= gx && x < gx + w && y >= gy && y < gy + h) continue;
+      if (state.grid[y]?.[x]?.water) return true;
+    }
+  }
+  return false;
+}
+
+function isFootprintClear(gx, gy, w, h, bldgKey = null) {
   if (gx < 0 || gy < 0 || gx + w > COLS || gy + h > ROWS) return false;
   const baseElev = state.grid[gy][gx].elevation || 0;
   for (let dy = 0; dy < h; dy++) {
     for (let dx = 0; dx < w; dx++) {
       const c = state.grid[gy + dy][gx + dx];
       if (c.entity !== null || c.water || c.fence || c.fenceQueued) return false;
-      if ((c.elevation || 0) !== baseElev) return false; // Multi-tile buildings require flat elevation
+      if ((c.elevation || 0) !== baseElev) return false;
     }
+  }
+  if (bldgKey === 'MARKET' && THEME_CONFIG.rules.marketPlacementRule === 'riverbank_adjacent') {
+    if (!isAdjacentToWater(gx, gy, w, h)) return false;
   }
   return true;
 }
@@ -1582,7 +1626,7 @@ function packUpWandererTent(u) {
 
 function placePackedWandererTent(u, gx, gy) {
   if (!u || !u.packedTent) return false;
-  if (!isFootprintClear(gx, gy, 1, 1) || getPerimeterWalkableTiles(gx, gy, 1, 1).length === 0) return false;
+  if (!isFootprintClear(gx, gy, 1, 1, 'TENT') || getPerimeterWalkableTiles(gx, gy, 1, 1).length === 0) return false;
 
   const tent = {
     id: 'b_' + Math.random().toString(36).slice(2),
@@ -1645,7 +1689,7 @@ function handleWorldClick(gx, gy) {
 
   if (tool === 'MOVE_TENT' && state.movingWandererId) {
     const u = state.units.find(x => x.id === state.movingWandererId);
-    if (!u || !u.home || u.home.rawStock < 2 || !isFootprintClear(gx, gy, 1, 1)) return;
+    if (!u || !u.home || u.home.rawStock < 2 || !isFootprintClear(gx, gy, 1, 1, 'TENT')) return;
     if (getPerimeterWalkableTiles(gx, gy, 1, 1).length === 0) return;
     const tent = u.home;
     state.grid[tent.gy][tent.gx].entity = null;
@@ -1703,7 +1747,7 @@ function handleWorldClick(gx, gy) {
     return;
   }
 
-  // ROAD / BRIDGE STAKING: Can be placed on clear land OR over Water tiles (for Crafter Bridge!)
+  // ROAD / BRIDGE STAKING
   if (tool === 'ROAD_PT' || tool === 'ROAD_RAW') {
     if (!state.communityUnlocked || !hasBldg('HALL')) return;
     if (cell.entity?.type === 'BLDG' || cell.road || cell.roadQueued || cell.fence || cell.fenceQueued) return;
@@ -1729,7 +1773,7 @@ function handleWorldClick(gx, gy) {
 
   const def = BUILDINGS.find(b => b.key === tool);
   if (!def || !isBuildingUnlocked(def.key) || !canAffordBuilding(def.key)) return;
-  if (!isFootprintClear(gx, gy, def.w, def.h)) return;
+  if (!isFootprintClear(gx, gy, def.w, def.h, def.key)) return;
   if (getPerimeterWalkableTiles(gx, gy, def.w, def.h).length === 0) return;
 
   if (def.key === 'TENT') {
@@ -1808,7 +1852,7 @@ function ensureHomeForCommunityUnit(u, anchorHall) {
     for (let dy = -r; dy <= r + 1; dy++) {
       for (let dx = -r; dx <= r + 1; dx++) {
         const gx = anchorHall.gx + dx, gy = anchorHall.gy + dy;
-        if (isFootprintClear(gx, gy, 1, 1) && getPerimeterWalkableTiles(gx, gy, 1, 1).length > 0) {
+        if (isFootprintClear(gx, gy, 1, 1, 'HOME_FRAME') && getPerimeterWalkableTiles(gx, gy, 1, 1).length > 0) {
           const h = {
             id: 'b_' + Math.random().toString(36).slice(2),
             type: 'BLDG', key: 'HOME_FRAME',
@@ -1855,7 +1899,7 @@ function foundCommunityAndElectLeader(hallBldg) {
     const front = getHallFrontTile(hallBldg);
     if (front) { const p = tileCenter(front.gx, front.gy); top.x = p.x; top.y = p.y; }
     else ensureActorOnWalkable(top, hallBldg);
-    top.path = []; top.task = 'AT_HALL_FRONT'; top.carryingRaw = 0;
+    top.path = []; top.task = 'AT_HALL_FRONT'; top.carryingRaw = 0; top.bargeEscortSquadId = null;
     state.leaderUnit = top;
     state.leaderType = THEME_CONFIG.rules.enabledLeaderModes.includes(THEME_CONFIG.rules.defaultLeaderMode)
       ? THEME_CONFIG.rules.defaultLeaderMode
@@ -1874,7 +1918,12 @@ function foundCommunityAndElectLeader(hallBldg) {
 
 function setLeaderPreset(preset) {
   state.leaderType = preset;
-  if (state.leaderUnit) { state.leaderUnit.task = 'IDLE'; state.leaderUnit.path = []; state.leaderUnit.timer = 8; }
+  if (state.leaderUnit) {
+    state.leaderUnit.task = 'IDLE';
+    state.leaderUnit.path = [];
+    state.leaderUnit.timer = 8;
+    state.leaderUnit.bargeEscortSquadId = null;
+  }
 }
 
 function transferWandererToCommunity(unitId, forceUnlock = false) {
@@ -1882,7 +1931,6 @@ function transferWandererToCommunity(unitId, forceUnlock = false) {
   const u = state.units.find(x => x.id === unitId && x.mode === 'WANDERER');
   if (!u || (!u.canJoinCommunity && !forceUnlock)) return;
 
-  // Preserve Herd Companion on the squad so they can continue climbing/descending elevation!
   const keptAnimalId = u.companionAnimalId || null;
 
   const hall = getBldg('HALL');
@@ -1958,6 +2006,7 @@ function stepDownLeaderToWanderer() {
   ldr.mode = 'WANDERER'; ldr.canJoinCommunity = true;
   ldr.unassignedByHunger = false; ldr.hungerUnassignedTimer = 0;
   ldr.hallContribution = 0; ldr.carryingRaw = 0; ldr.path = []; ldr.task = 'IDLE'; ldr.timer = 18;
+  ldr.bargeEscortSquadId = null;
 
   if (ldr.home && state.buildings.includes(ldr.home)) {
     ldr.home.key = 'TENT'; ldr.home.rawStock = Math.min(maxRaw, ldr.home.rawStock); ldr.packedTent = false;
@@ -2113,7 +2162,7 @@ function completeNodeHarvest(node) {
 }
 
 // ============================================================================
-// SIMULATION LOOPS
+// SIMULATION LOOPS (INCLUDING LOUIS XIV BARGE ESCORT ACROSS THE SEINE)
 // ============================================================================
 function updateWanderers(dt) {
   const mkt = getBldg('MARKET');
@@ -2199,6 +2248,38 @@ function updateLeader() {
   const ldr = state.leaderUnit;
   if (!hall || !ldr) return;
 
+  // Louis XIV's Barge Escort Rule: If latched onto an active Bourgeois SHOPKEEPER, follow them across the Seine!
+  if (ldr.bargeEscortSquadId) {
+    const bargeman = state.squads.find(sq => sq.id === ldr.bargeEscortSquadId && sq.job === 'SHOPKEEPER');
+    if (!bargeman || !hasBldg('MARKET')) {
+      ldr.bargeEscortSquadId = null;
+      ensureActorOnWalkable(ldr, hall);
+      ldr.task = 'IDLE';
+      return;
+    }
+    const fVec = [{ dx: 0, dy: -1 }, { dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }][bargeman.facing ?? 1];
+    const tx = bargeman.x - fVec.dx * 10;
+    const ty = bargeman.y - fVec.dy * 10;
+    const dx = tx - ldr.x, dy = ty - ldr.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 2.2) {
+      ldr.x += (dx / d) * Math.min(ROAD_SPEED * 1.1, Math.max(OFFROAD_SPEED, d * 0.14));
+      ldr.y += (dy / d) * Math.min(ROAD_SPEED * 1.1, Math.max(OFFROAD_SPEED, d * 0.14));
+      ldr.walkPhase += 0.12;
+      updateCanonicalFacing(ldr, dx, dy);
+    }
+    // Detach once on solid ground near target house or Hall
+    const curG = posToGrid(ldr.x, ldr.y);
+    if (!state.grid[curG.gy]?.[curG.gx]?.water && ldr.targetNode) {
+      const tPt = tileCenter(ldr.targetNode.gx, ldr.targetNode.gy);
+      if (Math.hypot(tPt.x - ldr.x, tPt.y - ldr.y) <= SIM_TILE * 2.2) {
+        ldr.bargeEscortSquadId = null;
+        ldr.path = [];
+      }
+    }
+    return;
+  }
+
   if (ldr.path && ldr.path.length > 0 && !stepActor(ldr)) return;
 
   if (state.leaderType === 'OFF') {
@@ -2278,12 +2359,33 @@ function updateLeader() {
     if (ldr.task === 'IDLE' || ldr.task === 'AT_HALL_FRONT') {
       ldr.timer = (ldr.timer || 25) - 1;
       if (ldr.timer > 0) return;
-      if (ldr.carryingRaw > 0) { if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) ldr.task = 'STRICT_RETURN_HALL'; return; }
+      if (ldr.carryingRaw > 0) {
+        if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) { ldr.task = 'STRICT_RETURN_HALL'; return; }
+        // If across the Seine without a bridge, latch onto an active Bourgeois Bargeman!
+        if (THEME_CONFIG.rules.leaderNeedsShopkeeperEscortAcrossWater && hasBldg('MARKET')) {
+          const bargeman = state.squads.find(sq => sq.job === 'SHOPKEEPER');
+          if (bargeman) { ldr.targetNode = hall; ldr.bargeEscortSquadId = bargeman.id; ldr.task = 'STRICT_RETURN_HALL'; return; }
+        }
+        return;
+      }
       if (commHomes.length === 0) { ldr.timer = 60; return; }
       const targetHome = commHomes[state.strictHouseCursor % commHomes.length];
       state.strictHouseCursor = (state.strictHouseCursor + 1) % commHomes.length;
-      if (routeActorToFootprint(ldr, targetHome.gx, targetHome.gy, targetHome.w, targetHome.h)) { ldr.targetNode = targetHome; ldr.task = 'STRICT_TO_HOUSE'; }
-      else ldr.timer = 30;
+      if (routeActorToFootprint(ldr, targetHome.gx, targetHome.gy, targetHome.w, targetHome.h)) {
+        ldr.targetNode = targetHome; ldr.task = 'STRICT_TO_HOUSE';
+      } else if (THEME_CONFIG.rules.leaderNeedsShopkeeperEscortAcrossWater && hasBldg('MARKET')) {
+        // Latch onto Bourgeois Bargeman to cross the Seine to the distant house!
+        const bargeman = state.squads.find(sq => sq.job === 'SHOPKEEPER');
+        if (bargeman) {
+          ldr.targetNode = targetHome;
+          ldr.bargeEscortSquadId = bargeman.id;
+          ldr.task = 'STRICT_TO_HOUSE';
+        } else {
+          ldr.timer = 30;
+        }
+      } else {
+        ldr.timer = 30;
+      }
     } else if (ldr.task === 'STRICT_TO_HOUSE') {
       const h = ldr.targetNode;
       if (h && state.buildings.includes(h) && h.rawStock > 0) {
@@ -2291,7 +2393,11 @@ function updateLeader() {
         h.rawStock -= seized; ldr.carryingRaw += seized;
       }
       if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) ldr.task = 'STRICT_RETURN_HALL';
-      else ldr.task = 'IDLE';
+      else if (THEME_CONFIG.rules.leaderNeedsShopkeeperEscortAcrossWater && hasBldg('MARKET')) {
+        const bargeman = state.squads.find(sq => sq.job === 'SHOPKEEPER');
+        if (bargeman) { ldr.targetNode = hall; ldr.bargeEscortSquadId = bargeman.id; ldr.task = 'STRICT_RETURN_HALL'; }
+        else ldr.task = 'IDLE';
+      } else ldr.task = 'IDLE';
     } else if (ldr.task === 'STRICT_RETURN_HALL') {
       if (ldr.carryingRaw > 0) { state.hallRaw += ldr.carryingRaw; ldr.carryingRaw = 0; }
       ldr.task = 'IDLE'; ldr.timer = 22;
@@ -2486,7 +2592,6 @@ function updateCommunitySquads(dt) {
       return;
     }
 
-    // JOB: CRAFTER (Builds Roads, Bridges over Water, Fences & Workshop Supplies)
     if (sq.job === 'CRAFTER') {
       if (sq.state === 'CRAFTER_ESCORT_HERD') {
         const destShop = sq.targetRef;
@@ -2529,7 +2634,7 @@ function updateCommunitySquads(dt) {
             } else if (c.roadQueued) {
               c.roadQueued = false;
               c.road = true;
-              if (c.water) c.bridge = true; // Crafter builds a Bridge across the river/water!
+              if (c.water) c.bridge = true;
               invalidateGroundCache();
             }
             payWorkerFromPot(sq, N * rawWage);
@@ -2657,7 +2762,7 @@ function updateCommunitySquads(dt) {
 }
 
 // ============================================================================
-// 2.5D EXTRUDED ISOMETRIC PRISM HELPERS & PROCEDURAL RENDERERS
+// 2.5D EXTRUDED ISOMETRIC PRISM HELPERS & VERSAILLES / BASE RENDERERS
 // ============================================================================
 function drawIsoPrism(rx, ry, rw, rh, zBase, zHeight, topCol, leftCol, rightCol, edgeCol = '#141a24') {
   const hw = (ISO_TILE_W * 0.5) * camera.zoom;
@@ -2748,6 +2853,7 @@ function drawIsoNature(node) {
   const { rx, ry } = rotateGridCoords(node.gx, node.gy, COLS, ROWS, camera.rotation);
   const elev = state.grid[node.gy][node.gx].elevation || 0;
   const anchorSc = gridToScreen(rx + 0.5, ry + 0.5, elev);
+  const isVersailles = THEME_CONFIG.rules.customAtlasRenderer === 'versailles_1684';
 
   if (!spriteAtlas.drawNature(ctx, node.kind, anchorSc.x, anchorSc.y, camera.zoom)) {
     const N = THEME_CONFIG.nature;
@@ -2755,14 +2861,22 @@ function drawIsoNature(node) {
     drawIsoShadow(rx + 0.18, ry + 0.18, 0.64, 0.64, elev, 0.30);
 
     if (kind === 'TREE1') {
-      drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev, 0.40, '#78350f', N.tree1.trunk, '#3b2516');
-      drawIsoPrism(rx + 0.18, ry + 0.18, 0.64, 0.64, elev + 0.40, 0.38, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
-      drawIsoPrism(rx + 0.28, ry + 0.28, 0.44, 0.44, elev + 0.78, 0.36, '#81c784', N.tree1.hi, N.tree1.foliage);
+      if (isVersailles) {
+        // Tiered conical Versailles topiary in a stone planter
+        drawIsoPrism(rx + 0.30, ry + 0.30, 0.40, 0.40, elev, 0.24, '#EAE6DC', '#B5AFA2', '#8E8A80');
+        drawIsoPrism(rx + 0.22, ry + 0.22, 0.56, 0.56, elev + 0.24, 0.36, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
+        drawIsoPrism(rx + 0.30, ry + 0.30, 0.40, 0.40, elev + 0.60, 0.34, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
+        drawIsoPrism(rx + 0.38, ry + 0.38, 0.24, 0.24, elev + 0.94, 0.28, '#6BB878', N.tree1.hi, N.tree1.foliage);
+      } else {
+        drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev, 0.40, '#78350f', N.tree1.trunk, '#3b2516');
+        drawIsoPrism(rx + 0.18, ry + 0.18, 0.64, 0.64, elev + 0.40, 0.38, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
+        drawIsoPrism(rx + 0.28, ry + 0.28, 0.44, 0.44, elev + 0.78, 0.36, '#81c784', N.tree1.hi, N.tree1.foliage);
+      }
     } else if (kind === 'TREE2') {
       drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev, 0.62, '#f8fafc', N.tree2.trunk, '#94a3b8');
       drawIsoPrism(rx + 0.16, ry + 0.16, 0.68, 0.68, elev + 0.58, 0.52, N.tree2.hi, N.tree2.foliage, N.tree2.shade);
     } else if (kind === 'SHRUB') {
-      drawIsoPrism(rx + 0.20, ry + 0.20, 0.60, 0.60, elev, 0.44, N.shrub.highlight, N.shrub.foliage, N.shrub.shade);
+      drawIsoPrism(rx + 0.16, ry + 0.20, 0.68, 0.60, elev, 0.44, N.shrub.highlight, N.shrub.foliage, N.shrub.shade);
     } else if (kind === 'ROCK') {
       drawIsoPrism(rx + 0.20, ry + 0.22, 0.60, 0.56, elev, 0.52, N.rock.highlight, N.rock.left, N.rock.right);
     } else if (kind === 'RUINS') {
@@ -2793,6 +2907,7 @@ function drawIsoBuilding(b, isGhost = false) {
   const ridgeAlongX = rotW >= rotH;
   const elev = state.grid[b.gy]?.[b.gx]?.elevation || 0;
   const anchorSc = gridToScreen(rx + rotW * 0.5, ry + rotH * 0.5, elev);
+  const isVersailles = THEME_CONFIG.rules.customAtlasRenderer === 'versailles_1684';
 
   ctx.save();
   if (isGhost) ctx.globalAlpha = 0.62;
@@ -2815,10 +2930,24 @@ function drawIsoBuilding(b, isGhost = false) {
     drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, elev + 0.74, 0.38, B.framedHome.accent, B.framedHome.roof, B.framedHome.roofShade, !b.mirrored);
     if (b.rawStock > 0) drawIsoPrism(rx + 0.74, ry + 0.74, 0.20, 0.20, elev, 0.24, '#fcd34d', '#78350f', '#451a03');
   } else if (b.key === 'HALL') {
-    drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.20, B.hall.facade, B.hall.courtyard, '#94a3b8');
-    drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, elev + 0.20, 1.05, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
-    drawIsoPitchedRoof(rx + 0.10, ry + 0.10, rotW - 0.20, rotH - 0.20, elev + 1.25, 0.55, '#f87171', B.hall.mansardRoof, B.hall.roofRight, !b.mirrored);
-    drawIsoPrism(rx + rotW * 0.5 - 0.20, ry + rotH * 0.5 - 0.20, 0.40, 0.40, elev + 1.75, 0.32, '#fef08a', B.hall.goldTrim, '#a16207');
+    if (isVersailles) {
+      // U-Shaped Cour d'Honneur Palace of Versailles + Hall of Mirrors + Gilded Rooftop Balustrades
+      drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.18, B.hall.courtyard, '#B8B0A0', '#948E82');
+      // Rear main Corps de Logis
+      drawIsoPrism(rx + 0.10, ry + 0.10, rotW - 0.20, 0.85, elev + 0.18, 1.05, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
+      drawIsoPitchedRoof(rx + 0.08, ry + 0.08, rotW - 0.16, 0.89, elev + 1.23, 0.48, '#718096', B.hall.mansardRoof, B.hall.roofRight, true);
+      // Left & Right forward-projecting flanking wings
+      drawIsoPrism(rx + 0.10, ry + 0.85, 0.62, rotH - 0.98, elev + 0.18, 0.88, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
+      drawIsoPrism(rx + rotW - 0.72, ry + 0.85, 0.62, rotH - 0.98, elev + 0.18, 0.88, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
+      // Gilded central dome & black-and-gold front courtyard gate
+      drawIsoPrism(rx + rotW * 0.5 - 0.24, ry + 0.30, 0.48, 0.48, elev + 1.65, 0.34, '#FFF099', B.hall.goldTrim, '#9E7E1E');
+      drawIsoPrism(rx + 0.12, ry + rotH - 0.16, rotW - 0.24, 0.08, elev + 0.18, 0.26, B.hall.goldTrim, '#1A1B1D', '#1A1B1D');
+    } else {
+      drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.20, B.hall.facade, B.hall.courtyard, '#94a3b8');
+      drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, elev + 0.20, 1.05, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
+      drawIsoPitchedRoof(rx + 0.10, ry + 0.10, rotW - 0.20, rotH - 0.20, elev + 1.25, 0.55, '#f87171', B.hall.mansardRoof, B.hall.roofRight, !b.mirrored);
+      drawIsoPrism(rx + rotW * 0.5 - 0.20, ry + rotH * 0.5 - 0.20, 0.40, 0.40, elev + 1.75, 0.32, '#fef08a', B.hall.goldTrim, '#a16207');
+    }
   } else if (b.key === 'WORKSHOP') {
     drawIsoPrism(rx + 0.08, ry + 0.08, rotW - 0.16, rotH - 0.16, elev, 0.80, B.workshop.stone, B.workshop.wallLeft, B.workshop.wallRight);
     drawIsoPitchedRoof(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev + 0.80, 0.44, '#94a3b8', B.workshop.roof, B.workshop.roofRight, ridgeAlongX);
@@ -2844,8 +2973,18 @@ function drawIsoBuilding(b, isGhost = false) {
       }
     }
   } else if (b.key === 'DINING') {
-    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, elev, 0.82, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
-    drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, elev + 0.82, 0.46, '#fb923c', B.dining.spireRoof, B.dining.roofRight, !b.mirrored);
+    if (isVersailles) {
+      // Twin-towered Notre-Dame style Grand Cathedral + Optional Side Cloister Coop
+      drawIsoPrism(rx + 0.10, ry + 0.12, 0.72, 0.76, elev, 0.85, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
+      drawIsoPitchedRoof(rx + 0.08, ry + 0.10, 0.76, 0.80, elev + 0.85, 0.42, '#64748B', B.dining.spireRoof, B.dining.roofRight, false);
+      // Twin Gothic bell towers & central slender spire
+      drawIsoPrism(rx + 0.10, ry + 0.62, 0.24, 0.24, elev + 0.85, 0.56, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
+      drawIsoPrism(rx + 0.58, ry + 0.62, 0.24, 0.24, elev + 0.85, 0.56, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
+      drawIsoPrism(rx + 0.42, ry + 0.35, 0.12, 0.12, elev + 1.25, 0.45, '#FFF099', B.dining.goldCross, '#9E7E1E');
+    } else {
+      drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, elev, 0.82, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
+      drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, elev + 0.82, 0.46, '#fb923c', B.dining.spireRoof, B.dining.roofRight, !b.mirrored);
+    }
     if (b.hasShelter) {
       drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, elev, 0.08, B.shelter.hay, '#ca8a04', '#854d0e', null);
       drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, elev + 0.46, 0.10, B.shelter.thatch, B.shelter.thatch, B.shelter.thatchShade);
@@ -2866,6 +3005,7 @@ function drawIsoHerdSprite(sx, sy, screenFacing, walkPhase, carryingPack, hasLea
 
   const P = THEME_CONFIG.herdAnimal;
   const dirX = (screenFacing === 1 || screenFacing === 2) ? 1 : -1;
+  const isVersailles = THEME_CONFIG.rules.customAtlasRenderer === 'versailles_1684';
 
   if (hasLeadRope && ropeTarget) {
     ctx.strokeStyle = P.horns; ctx.lineWidth = 1.5;
@@ -2878,6 +3018,28 @@ function drawIsoHerdSprite(sx, sy, screenFacing, walkPhase, carryingPack, hasLea
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));
   ctx.scale(dirX * z, z);
+
+  if (isVersailles) {
+    // Gallic Rooster (Coq Gaulois) & 2 Speckled Hens cluster
+    ctx.fillStyle = 'rgba(6, 12, 22, 0.36)'; ctx.fillRect(-10, -2, 20, 4);
+    // Two flanking speckled hens
+    [[-6, -3], [5, -2]].forEach(([hx, hy], idx) => {
+      const peck = (Math.floor(state.tick / 14 + idx * 7) % 2);
+      ctx.fillStyle = '#EFE6D5'; ctx.fillRect(hx - 3, hy - 5, 6, 4);
+      ctx.fillStyle = '#8C5E38'; ctx.fillRect(hx - 2, hy - 4, 3, 2);
+      ctx.fillStyle = '#DC2626'; ctx.fillRect(hx + 2, hy - 6 + peck, 2, 2);
+    });
+    // Proud central Gallic Rooster
+    const ry = -9 - bob;
+    ctx.fillStyle = '#265330'; ctx.fillRect(-7, ry - 2, 4, 5); // Bronze-green tail plume
+    ctx.fillStyle = '#B85A3A'; ctx.fillRect(-4, ry, 7, 6);
+    ctx.fillStyle = '#D4AF37'; ctx.fillRect(0, ry - 2, 4, 4);  // Golden hackles
+    ctx.fillStyle = '#DC2626'; ctx.fillRect(2, ry - 5, 3, 3);  // Bright red comb
+    ctx.fillStyle = '#F59E0B'; ctx.fillRect(4, ry - 2, 2, 2);  // Beak
+    ctx.fillRect(-1 + stride, -3, 1, 3); ctx.fillRect(1 - stride, -3, 1, 3);
+    ctx.restore();
+    return;
+  }
 
   ctx.fillStyle = 'rgba(6, 12, 22, 0.42)'; ctx.fillRect(-9, -2, 18, 4);
   ctx.fillStyle = P.mane;
@@ -2921,6 +3083,7 @@ function drawIsoCharacter(sx, sy, opts) {
   const C = THEME_CONFIG.characters;
   const swing = isPointing ? 0 : Math.sin(walkPhase) * 2.2;
   const bob = isPointing ? (Math.floor(state.tick / 22) % 2) : Math.abs(Math.sin(walkPhase)) * 1.1;
+  const isVersailles = THEME_CONFIG.rules.customAtlasRenderer === 'versailles_1684';
 
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));
@@ -2935,14 +3098,37 @@ function drawIsoCharacter(sx, sy, opts) {
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(-3 - Math.round(swing * 0.5), -7, 3, 7);
   ctx.fillRect(1 + Math.round(swing * 0.5), -7, 3, 7);
-  ctx.fillStyle = shade; ctx.fillRect(-2 - Math.round(swing * 0.5), -6, 2, 6);
-  ctx.fillStyle = base;  ctx.fillRect(1 + Math.round(swing * 0.5), -6, 2, 6);
+  // White silk stockings & red heels for King Louis XIV
+  ctx.fillStyle = (isVersailles && isLeader) ? '#F7F5F0' : shade; ctx.fillRect(-2 - Math.round(swing * 0.5), -6, 2, 6);
+  ctx.fillStyle = (isVersailles && isLeader) ? '#F7F5F0' : base;  ctx.fillRect(1 + Math.round(swing * 0.5), -6, 2, 6);
+  if (isVersailles && isLeader) {
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(-2 - Math.round(swing * 0.5), -2, 2, 2);
+    ctx.fillRect(1 + Math.round(swing * 0.5), -2, 2, 2);
+  }
 
   const ty = Math.round(-15 - bob + (famished ? 2 : 0));
   const torsoHalfW = isLeader ? 5 : 4;
   ctx.fillStyle = '#0f172a'; ctx.fillRect(-torsoHalfW - 1, ty - 1, torsoHalfW * 2 + 2, 9);
   ctx.fillStyle = isLeader ? C.leader.mantle : shade; ctx.fillRect(-torsoHalfW, ty, torsoHalfW * 2, 8);
   ctx.fillStyle = isLeader ? C.leader.mantle : base;  ctx.fillRect(-torsoHalfW, ty, torsoHalfW * 2 - 2, 8);
+
+  if (isVersailles && isLeader) {
+    ctx.fillStyle = C.leader.goldTrim;
+    ctx.fillRect(-torsoHalfW, ty + 6, torsoHalfW * 2, 2);
+    ctx.fillRect(-1, ty + 1, 2, 6);
+    // Gilded walking cane
+    ctx.fillStyle = '#D4AF37';
+    ctx.fillRect(dirX >= 0 ? torsoHalfW + 1 : -torsoHalfW - 2, ty + 2, 1, 12);
+  } else if (isVersailles && jobKey === 'COOK') {
+    // Priest white clerical collar
+    ctx.fillStyle = C.jobs.cookCollar;
+    ctx.fillRect(-2, ty, 4, 2);
+  } else if (isVersailles && jobKey === 'SHOPKEEPER') {
+    // Bourgeois Bargeman wooden barge pole
+    ctx.fillStyle = '#8C5E38';
+    ctx.fillRect(dirX >= 0 ? torsoHalfW + 1 : -torsoHalfW - 2, ty - 6, 1, 20);
+  }
 
   if (isPointing) {
     const waveY = (Math.floor(state.tick / 16) % 2 === 0) ? 0 : -1;
@@ -2954,10 +3140,25 @@ function drawIsoCharacter(sx, sy, opts) {
   }
 
   const hy = ty - 8;
-  ctx.fillStyle = '#0f172a'; ctx.fillRect(-4, hy, 8, 8);
-  ctx.fillStyle = isLeader ? C.leader.skin : (isWanderer ? C.wanderer.skin : C.citizen.skin);
-  ctx.fillRect(-3, hy + 1, 6, 6);
-  if (isLeader) { ctx.fillStyle = C.leader.goldTrim; ctx.fillRect(-4, hy - 3, 8, 3); }
+  if (isVersailles && isLeader) {
+    // Towering curled baroque periwig
+    ctx.fillStyle = C.leader.wigShade; ctx.fillRect(-6, hy - 2, 12, 9);
+    ctx.fillStyle = C.leader.wig;      ctx.fillRect(-5, hy - 4, 10, 8);
+    ctx.fillStyle = C.leader.skin;     ctx.fillRect(-2, hy + 1, 4, 4);
+    ctx.fillStyle = C.leader.goldTrim; ctx.fillRect(-4, hy - 5, 8, 2);
+  } else {
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-4, hy, 8, 8);
+    ctx.fillStyle = isLeader ? C.leader.skin : (isWanderer ? C.wanderer.skin : C.citizen.skin);
+    ctx.fillRect(-3, hy + 1, 6, 6);
+    if (isVersailles && (jobKey === 'CRAFTER' || jobKey === 'SHOPKEEPER')) {
+      // Tricorn hat
+      ctx.fillStyle = '#1E1E24';
+      ctx.fillRect(-5, hy, 10, 2);
+      ctx.fillRect(-3, hy - 2, 6, 2);
+    } else if (isLeader) {
+      ctx.fillStyle = C.leader.goldTrim; ctx.fillRect(-4, hy - 3, 8, 3);
+    }
+  }
 
   if (carryType) drawHudIcon(carryType, -6, hy - 9);
   ctx.restore();
@@ -3050,7 +3251,7 @@ function drawTopControls() {
   mkCamBtn(barX + 170, 22, '+', () => stepCameraZoom(1));
   mkCamBtn(barX + 196, 22, '⌂', resetCameraView);
 
-  const tPreset = THEME_CONFIG.rules.terrainPreset || 'MEADOW';
+  const tPreset = (THEME_CONFIG.rules.terrainPreset || 'MEADOW').slice(0, 8);
   mkCamBtn(barX + 224, 78, `⛰ ${tPreset}`, cycleTerrainPreset);
   mkCamBtn(barX + 306, 56, '📂 Pack', () => document.getElementById('packFileInput').click(), true);
 
@@ -3728,10 +3929,10 @@ function loop(now) {
     if (state.activeTool === 'HARVEST_AREA') valid = cell.entity?.type === 'NATURE';
     else if (bDef) {
       w = bDef.w; h = bDef.h;
-      valid = isBuildingUnlocked(bDef.key) && canAffordBuilding(bDef.key) && isFootprintClear(gx, gy, w, h) && getPerimeterWalkableTiles(gx, gy, w, h).length > 0;
+      valid = isBuildingUnlocked(bDef.key) && canAffordBuilding(bDef.key) && isFootprintClear(gx, gy, w, h, bDef.key) && getPerimeterWalkableTiles(gx, gy, w, h).length > 0;
       if (gx + w <= COLS && gy + h <= ROWS && !cell.water) drawIsoBuilding({ key: bDef.key, gx, gy, w, h, mirrored: !!state.mirrorMap[bDef.key], rawStock: 0 }, true);
     } else if (state.activeTool === 'MOVE_TENT' || state.activeTool === 'PLACE_PACKED_TENT') {
-      valid = isFootprintClear(gx, gy, 1, 1) && getPerimeterWalkableTiles(gx, gy, 1, 1).length > 0;
+      valid = isFootprintClear(gx, gy, 1, 1, 'TENT') && getPerimeterWalkableTiles(gx, gy, 1, 1).length > 0;
       if (!cell.water) drawIsoBuilding({ key: 'TENT', gx, gy, w: 1, h: 1, mirrored: !!state.mirrorMap.TENT, rawStock: 0 }, true);
     } else if (state.activeTool === 'ROAD_PT' || state.activeTool === 'ROAD_RAW') {
       const afford = state.activeTool === 'ROAD_PT' ? state.poolPts >= 1 : state.hallRaw >= 5;
