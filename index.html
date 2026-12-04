@@ -42,8 +42,8 @@
       height: 100vh;
       border: none;
       display: none;
-      background: #000000;
-      z-index: 20;
+      background: #05080f;
+      z-index: 15;
     }
     #back-to-menu-btn {
       position: fixed;
@@ -53,16 +53,16 @@
       display: none;
       padding: 6px 10px;
       background: rgba(15, 23, 42, 0.88);
-      color: #c4b5fd;
-      border: 2px solid #6d28d9;
+      color: #fde047;
+      border: 2px solid #475569;
       font-family: 'Press Start 2P', 'Courier New', monospace;
       font-size: 9px;
       cursor: pointer;
       image-rendering: pixelated;
     }
     #back-to-menu-btn:hover {
-      border-color: #e9d5ff;
-      background: #2e1065;
+      border-color: #fde047;
+      background: #1e293b;
     }
   </style>
 </head>
@@ -71,8 +71,8 @@
     <canvas id="menu-canvas" width="960" height="540"></canvas>
   </div>
 
-  <button id="back-to-menu-btn" onclick="returnToCarousel()">◄ MENU</button>
-  <iframe id="game-frame" title="Tiny Hearths Game"></iframe>
+  <button id="back-to-menu-btn" onclick="returnToCarousel()">◄ THEMES</button>
+  <iframe id="game-frame" title="Tiny Hearths Engine"></iframe>
 
 <script>
 const canvas = document.getElementById('menu-canvas');
@@ -83,80 +83,125 @@ const W = 960, H = 540;
 const PIXEL_FONT = '"Press Start 2P", "Courier New", monospace';
 
 // ============================================================================
-// 10-GAME CAROUSEL REGISTRY (game1.html .. game10.html)
-// 1: Base Game (Full Color Exact Town Hall & Tent from game1.html)
-// 2: Versailles, 1683 (Shadowed Silhouette: Palace of Versailles + French Peasant Hut)
-// 3..10: Generic N/A Previews
+// 10-SLOT SCENARIO CAROUSEL REGISTRY (ROUTES TO UNIFIED game.html?pack=<packId>)
 // ============================================================================
-const GAMES_CAROUSEL = [
+const THEME_CAROUSEL = [
   {
     id: 1,
-    file: 'game1.html',
-    buildLabel: 'Base Game',
-    previewStyle: 'BASE_GAME',
+    packId: '', // Empty = Base Engine defaults in game.html
+    title: 'BASE SANDBOX',
+    subtitle: 'Tiny Hearths — Core 2.5D Engine',
     status: 'READY',
-    turfA: '#4d8f3a', turfB: '#478635', turfHi: '#62ab49',
-    crustSoil: '#5c3a1e', crustRock: '#272e3d', crustDeep: '#141821',
-    particleCol: '#64748b', particleHi: '#cbd5e1'
+    turfA: '#4d8f3a', turfB: '#396e29', turfHi: '#62ab49',
+    crustSoilL: '#5c3a1e', crustSoilR: '#4a2e16',
+    crustRockL: '#323b4d', crustRockR: '#272e3d',
+    roofCol: '#dc2626', wallCol: '#ede8de', accent: '#fde047',
+    underworldParticle: '#94a3b8',
+    description: 'Guide autonomous wanderers from humble pitched tents into a thriving self-governing town. Harvest timber, lay stone roads, balance wages and taxes, and tame wild herd animals.',
+    legend: [
+      { role: 'WANDERER', label: 'Wanderer', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
+      { role: 'LEADER',   label: 'Leader',   desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
+      { role: 'HERD',     label: 'Herd Ox',  desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' },
+      { role: 'HALL',     label: 'Town Hall',desc: 'Unlocks jobs, workshops, markets & civic pot.', col: '#dc2626' }
+    ]
   },
   {
     id: 2,
-    file: 'game2.html',
-    buildLabel: 'Versailles, 1683 (Coming Soon)',
-    previewStyle: 'VERSAILLES_SILHOUETTE',
-    status: 'COMING SOON',
-    turfA: '#161b2e', turfB: '#121626', turfHi: '#232b47',
-    crustSoil: '#101424', crustRock: '#0b0e1a', crustDeep: '#060811',
-    particleCol: '#312e81', particleHi: '#818cf8'
+    packId: 'versailles_1683',
+    title: 'VERSAILLES, 1683',
+    subtitle: 'The Sun King’s Domain',
+    status: 'READY',
+    turfA: '#3B7A47', turfB: '#265330', turfHi: '#58A65C',
+    crustSoilL: '#5C4028', crustSoilR: '#422D1B',
+    crustRockL: '#B5AFA2', crustRockR: '#948E82',
+    roofCol: '#4A5568', wallCol: '#FAF3E6', accent: '#D4AF37',
+    underworldParticle: '#F7E396',
+    description: 'Under Louis XIV, serfs clear manicured gardens and quarry French limestone to raise the Château de Versailles. Heavy royal taxes fill the crown treasury while R.C. Priests tend the Cathédrale.',
+    legend: [
+      { role: 'WANDERER', label: 'Serf',        desc: 'Dwells in Peasant Huts; recruited by Priests.', col: '#9E8360' },
+      { role: 'LEADER',   label: 'Louis XIV',   desc: 'Defaults to Strict tax seizures; every 2 pts taxed.', col: '#1B3B73' },
+      { role: 'HERD',     label: 'Cattle Ox',   desc: 'Led by Priests to Cathédrale for Cattle Shelter.', col: '#8C583A' },
+      { role: 'HALL',     label: 'Versailles',  desc: 'Baroque palace; Cathédrale is 0 Raw after Atelier.', col: '#D4AF37' }
+    ]
   },
-  ...Array.from({ length: 8 }, (_, idx) => ({
-    id: idx + 3,
-    file: `game${idx + 3}.html`,
-    buildLabel: 'N/A',
-    previewStyle: 'GENERIC_NA',
-    status: 'NA',
-    turfA: '#131722', turfB: '#0f131d', turfHi: '#1c2233',
-    crustSoil: '#0d1018', crustRock: '#090b11', crustDeep: '#05060a',
-    particleCol: '#1e293b', particleHi: '#475569'
-  }))
+  {
+    id: 3,
+    packId: 'antiquety',
+    title: 'ANTIQUETY',
+    subtitle: 'Fertile Crescent & Marble Polis',
+    status: 'READY',
+    turfA: '#489652', turfB: '#2E6B38', turfHi: '#70BA68',
+    crustSoilL: '#9C5A38', crustSoilR: '#784226',
+    crustRockL: '#EAE6DC', crustRockR: '#C4BEB2',
+    roofCol: '#C95B3B', wallCol: '#FAF8F2', accent: '#E6B83A',
+    underworldParticle: '#FFE89E',
+    description: 'From Mesopotamian camel-hair canopies to colonnaded marble poleis, guide nomads and toga-clad Citizens beneath Caesar’s Acropolis. Offer Goats at the Temple altar or pen them at the Agora.',
+    legend: [
+      { role: 'WANDERER', label: 'Wanderer', desc: 'Nomadic herder in camel-hair burlap canopy.', col: '#B89262' },
+      { role: 'LEADER',   label: 'Caesar',   desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#781D4E' },
+      { role: 'HERD',     label: 'Goat',     desc: 'Merchants fence on-site; Priests light Temple fire.', col: '#E8DEC8' },
+      { role: 'HALL',     label: 'Acropolis',desc: 'Sacred Temple fire stops hunger when gathering Raw.', col: '#2B7BBA' }
+    ]
+  },
+  { id: 4,  packId: 'frost_peak',      title: 'FROST PEAK',      subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#6b9ac4', turfB: '#5b88b0', turfHi: '#9ec5e8', crustSoilL: '#334155', crustSoilR: '#1e293b', roofCol: '#0284c7', wallCol: '#e2e8f0', accent: '#bae6fd', underworldParticle: '#bae6fd', description: 'Carve timber lodges into glacial crags and stoke communal hearths against the endless northern winter.', legend: [] },
+  { id: 5,  packId: 'twilight_hollow', title: 'TWILIGHT HOLLOW', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#4c3b6e', turfB: '#3f305c', turfHi: '#7b61ab', crustSoilL: '#2e1065', crustSoilR: '#1e1b4b', roofCol: '#c026d3', wallCol: '#f3e8ff', accent: '#f0abfc', underworldParticle: '#f0abfc', description: 'Harvest glowing lantern-fungi and build astral observatories above a bioluminescent abyss.', legend: [] },
+  { id: 6,  packId: 'slot_06',         title: 'THEME SLOT 06',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#3f6212', turfB: '#365314', turfHi: '#65a30d', crustSoilL: '#451a03', crustSoilR: '#292524', roofCol: '#16a34a', wallCol: '#ecfccb', accent: '#bef264', underworldParticle: '#bef264', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] },
+  { id: 7,  packId: 'slot_07',         title: 'THEME SLOT 07',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#854d0e', turfB: '#713f12', turfHi: '#ca8a04', crustSoilL: '#422006', crustSoilR: '#292524', roofCol: '#ea580c', wallCol: '#fef3c7', accent: '#fde047', underworldParticle: '#fde047', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] },
+  { id: 8,  packId: 'slot_08',         title: 'THEME SLOT 08',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#0f766e', turfB: '#115e59', turfHi: '#2dd4bf', crustSoilL: '#134e4a', crustSoilR: '#0f172a', roofCol: '#0d9488', wallCol: '#ccfbf1', accent: '#99f6e4', underworldParticle: '#99f6e4', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] },
+  { id: 9,  packId: 'slot_09',         title: 'THEME SLOT 09',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#9f1239', turfB: '#881337', turfHi: '#fb7185', crustSoilL: '#4c0519', crustSoilR: '#1e1b4b', roofCol: '#e11d48', wallCol: '#ffe4e6', accent: '#fecdd3', underworldParticle: '#fecdd3', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] },
+  { id: 10, packId: 'slot_10',         title: 'THEME SLOT 10',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#374151', turfB: '#1f2937', turfHi: '#6b7280', crustSoilL: '#27272a', crustSoilR: '#09090b', roofCol: '#f59e0b', wallCol: '#f3f4f6', accent: '#fde68a', underworldParticle: '#fde68a', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] }
 ];
 
+const SPACE_STARS = Array.from({ length: 72 }, (_, i) => ({
+  x: (i * 73 + 19) % W,
+  y: (i * 47 + 13) % H,
+  s: (i % 3 === 0) ? 2 : 1,
+  alpha: 0.25 + (i % 5) * 0.14,
+  twinklePhase: i * 0.7
+}));
+
+const UNDERWORLD_PARTICLES = Array.from({ length: 34 }, (_, i) => ({
+  u: ((i * 37) % 100) / 100,
+  v: ((i * 53) % 100) / 100,
+  edge: i % 2, // 0 = left cliff edge, 1 = right cliff edge
+  fallDist: ((i * 29) % 75),
+  spd: 0.25 + (i % 4) * 0.12,
+  size: (i % 2) + 2
+}));
+
 // ============================================================================
-// BUFFALOHYDE CREATIVE PALETTE, SPRITE & SOUND ENGINE
+// BUFFALOHYDE CREATIVE PIXEL MATRIX & AUDIO
 // ============================================================================
-const PALETTE = {
-  '0': null,
-  '1': '#1e1b18',
-  '2': '#dcd7c9',
-  '3': '#c7f1ef',
-  '4': '#AD1C21',
-  '5': '#F7C844',
-  '6': '#ffffff'
+const BFH_PALETTE = {
+  '1': '#111111', '2': '#12AEA2', '3': '#c7f1ef',
+  '4': '#AD1C21', '5': '#F7C844', '6': '#ffffff'
 };
 
-const BUFFALO_SPRITE = [
-  "0000000011100000",
-  "0000000111120000",
-  "0000111111121000",
-  "0001111111111000",
-  "0011111111111000",
-  "0111111111111000",
-  "0111111111133000",
-  "0111111111130000",
-  "0011111111100000",
-  "0001001001000000",
-  "0001001001000000"
+const BUFFALO_MATRIX = [
+  "000000002222222200000000",
+  "000000221111111122000000",
+  "000022111111111111200000",
+  "000211111111111111122000",
+  "002111111111111111111200",
+  "021111111111111111111120",
+  "021111111111111123211120",
+  "211111111111111113111112",
+  "211111111111111111111112",
+  "211111111111111111111120",
+  "211111111111111111111200",
+  "021111122111111111112000",
+  "021111200211111111120000",
+  "002112000211111111200000",
+  "002112000021111222000000",
+  "000232000002113200000000",
+  "000020000000222000000000"
 ];
 
 let audioCtx = null;
-
 function initAudio() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
-
 function playTone(freq, delay, dur, type, vol = 0.2) {
   if (!audioCtx) return;
   const osc = audioCtx.createOscillator();
@@ -166,102 +211,95 @@ function playTone(freq, delay, dur, type, vol = 0.2) {
   gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
   gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + delay + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  osc.connect(gain); gain.connect(audioCtx.destination);
   osc.start(audioCtx.currentTime + delay);
   osc.stop(audioCtx.currentTime + delay + dur + 0.02);
 }
-
-function playKaChingAndSparkle() {
+function playBuffaloHerdRumble() {
   initAudio();
-  playTone(987.77, 0, 0.11, 'square', 0.16);
-  playTone(1318.51, 0.1, 0.42, 'sine', 0.22);
-  playTone(1975.53, 0.95, 0.18, 'triangle', 0.12);
+  [98.0, 116.54, 130.81, 146.83, 196.0, 146.83, 196.0].forEach((n, idx) => playTone(n, idx * 0.105, 0.12, 'triangle', 0.26));
+  [293.66, 392.0, 440.0, 587.33].forEach((f, idx) => playTone(f, 0.68 + idx * 0.09, idx === 3 ? 0.36 : 0.11, 'square', 0.10));
 }
 
 // ============================================================================
-// STARFIELD (RANDOM ISOLATED GLOW) & SLOW HYPNOTIC UNDERWORLD DITHER
+// TWILIGHT CRYSTAL-GLASS FONT RENDERER
 // ============================================================================
-const STARS = Array.from({ length: 88 }, (_, i) => ({
-  x: (i * 83 + 17) % W,
-  y: (i * 53 + 11) % H,
-  s: (i % 3 === 0) ? 2 : 1,
-  phase: i * 1.91,
-  freq: 0.00052 + ((i * 37) % 19) * 0.000042,
-  sharpness: 3 + (i % 4),
-  tint: i % 3 === 0 ? '#e9d5ff' : (i % 3 === 1 ? '#bae6fd' : '#ffffff')
-}));
+function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `bold ${fontPx}px ${PIXEL_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-const BAYER_6X6 = [
-  [ 0, 32,  8, 40,  2, 34],
-  [16, 48, 24, 56, 18, 50],
-  [12, 44,  4, 36, 14, 46],
-  [28, 60, 20, 52, 30, 62],
-  [ 3, 35, 11, 43,  1, 33],
-  [19, 51, 27, 59, 21, 53]
-];
+  const depth = Math.max(2, Math.round(fontPx * 0.12));
+  ctx.fillStyle = '#070b19';
+  for (let d = 1; d <= depth + 1; d++) ctx.fillText(text, Math.round(cx + d), Math.round(cy + d));
+  ctx.fillStyle = '#312e81';
+  for (let d = 1; d <= depth; d++) ctx.fillText(text, Math.round(cx + d), Math.round(cy + d - 1));
 
-const UNDERWORLD_PARTICLES = Array.from({ length: 36 }, (_, i) => ({
-  u: ((i * 29 + 7) % 100) / 100,
-  yOffset: (i * 41) % 116,
-  fallSpeed: 0.048 + (i % 4) * 0.015,
-  size: (i % 2 === 0) ? 6 : 4
-}));
+  [[-2, 0], [2, 0], [0, -2], [0, 2]].forEach(([ox, oy]) => {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(text, Math.round(cx + ox), Math.round(cy + oy));
+  });
 
-// Precomputed jagged underworld cliff profile
-const CLIFF_PROFILE = Array.from({ length: 60 }, (_, i) => ({
-  drop: 22 + Math.round(Math.sin(i * 0.55) * 6 + Math.cos(i * 1.35) * 4),
-  stalactite: i % 7 === 0 ? 8 : 0,
-  shade: i % 3
-}));
+  // Twilight Glass Body (Indigo -> Cyan-Lavender Faceted Gradient)
+  const grad = ctx.createLinearGradient(0, cy - fontPx * 0.5, 0, cy + fontPx * 0.5);
+  grad.addColorStop(0, '#e0f2fe');
+  grad.addColorStop(0.45, '#a5b4fc');
+  grad.addColorStop(0.55, '#6366f1');
+  grad.addColorStop(1, '#c7d2fe');
+  ctx.fillStyle = grad;
+  ctx.fillText(text, Math.round(cx), Math.round(cy));
+
+  // Top crystal rim specular glint
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, Math.round(cy - fontPx * 0.6), W, Math.round(fontPx * 0.32));
+  ctx.clip();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, Math.round(cx), Math.round(cy - 1));
+  ctx.restore();
+
+  ctx.restore();
+}
 
 // ============================================================================
-// ORDERED SEQUENCE STATE MACHINE
+// STATE MACHINE:
+// 'INTRO_LOGO' -> 'INTRO_FADE_OUT' -> 'CAROUSEL_REVEAL' -> 'LOADING_LEGEND' -> 'PLAYING'
 // ============================================================================
 const state = {
   phase: 'INTRO_LOGO',
-  phaseStart: performance.now(),
   introStarted: false,
-  titleLockedVisible: false,
-  selectedIdx: 0,
+  introStartTime: 0,
+  phaseStartTime: 0,
+  selectedIdx: 1, // Default highlight on Versailles, 1683 (or 0 for Base)
+  iframeReady: false,
   tick: 0
 };
 
 let uiHitBoxes = [];
 
-function setPhase(nextPhase, now = performance.now()) {
-  state.phase = nextPhase;
-  state.phaseStart = now;
-  if (nextPhase === 'DIORAMA_FADE_IN' || nextPhase === 'CONTROLS_FADE_IN' || nextPhase === 'MENU_READY') {
-    state.titleLockedVisible = true;
-  }
+function selectCarouselIndex(newIdx) {
+  const count = THEME_CAROUSEL.length;
+  state.selectedIdx = ((newIdx % count) + count) % count;
+  playTone(440, 0, 0.06, 'square', 0.08);
 }
 
-function cycleTheme(delta) {
-  const count = GAMES_CAROUSEL.length;
-  state.selectedIdx = ((state.selectedIdx + delta) % count + count) % count;
-  playTone(659.25, 0, 0.07, 'triangle', 0.12);
-}
-
-function beginStartSequence(now = performance.now()) {
-  const item = GAMES_CAROUSEL[state.selectedIdx];
+function startThemeLoadSequence() {
+  const item = THEME_CAROUSEL[state.selectedIdx];
   if (!item || item.status !== 'READY') {
-    playTone(164.81, 0, 0.14, 'triangle', 0.14);
+    playTone(150, 0, 0.14, 'triangle', 0.16);
     return;
   }
-  playTone(783.99, 0, 0.16, 'sine', 0.16);
-  setPhase('LAUNCH_FADE_TO_BLACK', now);
-}
+  playTone(523.25, 0, 0.16, 'triangle', 0.18);
+  state.phase = 'LAUNCH_FADE_TO_BLACK';
+  state.phaseStartTime = performance.now();
+  state.iframeReady = false;
 
-function openGameFrame() {
-  const item = GAMES_CAROUSEL[state.selectedIdx];
-  if (!item) return;
-  state.phase = 'PLAYING';
-  document.getElementById('menu-canvas').style.display = 'none';
+  // Begin loading game.html?pack=<packId> quietly in the background iframe
   const frame = document.getElementById('game-frame');
-  frame.src = item.file;
-  frame.style.display = 'block';
-  document.getElementById('back-to-menu-btn').style.display = 'block';
+  frame.onload = () => { state.iframeReady = true; };
+  frame.src = item.packId ? `game.html?pack=${encodeURIComponent(item.packId)}` : 'game.html';
 }
 
 function returnToCarousel() {
@@ -270,594 +308,383 @@ function returnToCarousel() {
   frame.src = '';
   document.getElementById('back-to-menu-btn').style.display = 'none';
   document.getElementById('menu-canvas').style.display = 'block';
-  state.titleLockedVisible = true;
-  setPhase('MENU_READY', performance.now());
+  state.phase = 'CAROUSEL_READY';
 }
 
 // ============================================================================
-// BUFFALOHYDE CREATIVE LOGO (3s FADE-IN -> FADE-OUT LOADING SCREEN, NO SPIN)
+// 2.5D ISOMETRIC FLOATING SQUARE ISLAND DIORAMA (STILL + UNDERWORLD PARTICLES)
 // ============================================================================
-function drawBuffaloEmblem(cx, cy, pSize, alpha = 1.0) {
-  const mw = BUFFALO_SPRITE[0].length * pSize;
-  const mh = BUFFALO_SPRITE.length * pSize;
-  const sx = Math.round(cx - mw * 0.5);
-  const sy = Math.round(cy - mh * 0.5);
+function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.0) {
+  const cols = 15, rows = 15;
+  const hw = tileW * 0.5;
+  const hh = tileH * 0.5;
+  const isoPt = (gx, gy, z = 0) => ({
+    x: (gx - gy) * hw + centerX,
+    y: (gx + gy) * hh - z + centerY - (rows * hh)
+  });
 
   ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-  for (let y = 0; y < BUFFALO_SPRITE.length; y++) {
-    for (let x = 0; x < BUFFALO_SPRITE[y].length; x++) {
-      const code = BUFFALO_SPRITE[y][x];
-      if (code !== '0' && PALETTE[code]) {
-        ctx.fillStyle = PALETTE[code];
+  ctx.globalAlpha = alpha;
+
+  const pSouth = isoPt(0, rows);
+  const pTip   = isoPt(cols, rows);
+  const pEast  = isoPt(cols, 0);
+  const pNorth = isoPt(0, 0);
+
+  // Void drop shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+  ctx.beginPath();
+  ctx.moveTo(pSouth.x, pSouth.y + 30);
+  ctx.lineTo(pTip.x, pTip.y + 36);
+  ctx.lineTo(pEast.x, pEast.y + 30);
+  ctx.lineTo(pNorth.x, pNorth.y + 36);
+  ctx.closePath();
+  ctx.fill();
+
+  // Extruded 3D Cliff Crust (Turf Lip + Soil + Bedrock)
+  const drawCliff = (a, b, turf, soil, rock) => {
+    ctx.fillStyle = turf;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(b.x, b.y + 3); ctx.lineTo(a.x, a.y + 3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = soil;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y + 3); ctx.lineTo(b.x, b.y + 3); ctx.lineTo(b.x, b.y + 10); ctx.lineTo(a.x, a.y + 10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = rock;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y + 10); ctx.lineTo(b.x, b.y + 10); ctx.lineTo(b.x, b.y + 22); ctx.lineTo(a.x, a.y + 22); ctx.closePath(); ctx.fill();
+  };
+  drawCliff(pSouth, pTip, theme.turfHi, theme.crustSoilL, theme.crustRockL);
+  drawCliff(pTip, pEast, theme.turfA, theme.crustSoilR, theme.crustRockR);
+
+  // Dithered Underworld Particles falling from the cliff edges into the void
+  UNDERWORLD_PARTICLES.forEach(p => {
+    if (!state.paused) p.fallDist = (p.fallDist + p.spd) % 72;
+    const edgeA = p.edge === 0 ? pSouth : pTip;
+    const edgeB = p.edge === 0 ? pTip : pEast;
+    const px = Math.round(edgeA.x + (edgeB.x - edgeA.x) * p.u);
+    const py = Math.round(edgeA.y + (edgeB.y - edgeA.y) * p.u + 22 + p.fallDist);
+    // Bayer-style dither fade as particle drops
+    if ((Math.floor(p.fallDist) + Math.floor(px)) % 3 !== 0) {
+      ctx.fillStyle = theme.underworldParticle;
+      ctx.globalAlpha = alpha * Math.max(0.08, 1 - p.fallDist / 72);
+      ctx.fillRect(px, py, p.size, p.size);
+    }
+  });
+  ctx.globalAlpha = alpha;
+
+  // 15x15 Isometric Diamond Tiles
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const tN = isoPt(x, y), tE = isoPt(x + 1, y), tS = isoPt(x + 1, y + 1), tW = isoPt(x, y + 1);
+      ctx.beginPath();
+      ctx.moveTo(tN.x, tN.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(tW.x, tW.y);
+      ctx.closePath();
+      const isRoad = (y === 8 && x >= 3 && x <= 11) || (x === 7 && y >= 5 && y <= 11);
+      ctx.fillStyle = isRoad ? '#cbd5e1' : (((x + y) & 1) === 0 ? theme.turfA : theme.turfB);
+      ctx.fill();
+    }
+  }
+
+  // Miniature 2.5D Isometric Central Hall & Foliage Props
+  const drawMiniIsoBox = (gx, gy, w, h, zH, topC, leftC, rightC) => {
+    const tN = isoPt(gx, gy, zH), tE = isoPt(gx + w, gy, zH), tS = isoPt(gx + w, gy + h, zH), tW = isoPt(gx, gy + h, zH);
+    const bE = isoPt(gx + w, gy, 0), bS = isoPt(gx + w, gy + h, 0), bW = isoPt(gx, gy + h, 0);
+    ctx.fillStyle = leftC; ctx.beginPath(); ctx.moveTo(tW.x, tW.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(bS.x, bS.y); ctx.lineTo(bW.x, bW.y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = rightC; ctx.beginPath(); ctx.moveTo(tS.x, tS.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(bE.x, bE.y); ctx.lineTo(bS.x, bS.y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = topC; ctx.beginPath(); ctx.moveTo(tN.x, tN.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(tW.x, tW.y); ctx.closePath(); ctx.fill();
+  };
+
+  // Perimeter trees + 2x2 Central Landmark Hall
+  [[2, 2], [12, 2], [2, 12], [12, 12], [4, 11], [11, 5]].forEach(([tx, ty]) => {
+    drawMiniIsoBox(tx + 0.25, ty + 0.25, 0.5, 0.5, 9, theme.turfHi, theme.turfA, theme.turfB);
+  });
+  drawMiniIsoBox(6.2, 6.2, 2.6, 2.6, 12, theme.wallCol, theme.wallCol, '#94a3b8');
+  drawMiniIsoBox(6.1, 6.1, 2.8, 2.8, 17, theme.accent, theme.roofCol, '#1e293b');
+
+  ctx.restore();
+}
+
+// ============================================================================
+// SCENARIO LOADING SCREEN (LEGEND GRAPHIC + PARAGRAPH DESCRIPTION)
+// ============================================================================
+function renderScenarioLegendScreen(now, elapsedSec) {
+  const active = THEME_CAROUSEL[state.selectedIdx];
+
+  // Deep starry twilight backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#040712');
+  bg.addColorStop(0.5, '#0b132b');
+  bg.addColorStop(1, '#050814');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  SPACE_STARS.forEach(st => {
+    ctx.fillStyle = `rgba(226, 232, 240, ${st.alpha})`;
+    ctx.fillRect(st.x, st.y, st.s, st.s);
+  });
+
+  // Scenario Header
+  drawTwilightCrystalText(active.title, W * 0.5, 44, 22, 1);
+  ctx.font = `bold 9px ${PIXEL_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = active.accent;
+  ctx.fillText(active.subtitle.toUpperCase(), W * 0.5, 72);
+
+  // Left Side: Miniature 2.5D Isometric Diorama Preview
+  drawIsoDioramaPreview(active, 235, 255, 22, 11, 1);
+
+  // Right Side: Sprite Legend Card & Paragraph Narrative Description
+  const cardX = 435, cardY = 104, cardW = 475, cardH = 338;
+  ctx.fillStyle = 'rgba(12, 20, 38, 0.92)';
+  ctx.fillRect(cardX, cardY, cardW, cardH);
+  ctx.strokeStyle = active.accent;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cardX + 0.5, cardY + 0.5, cardW - 1, cardH - 1);
+
+  // Paragraph Description (Word-wrapped cleanly inside card)
+  ctx.textAlign = 'left';
+  ctx.font = `8.5px ${PIXEL_FONT}`;
+  ctx.fillStyle = '#e2e8f0';
+  const words = active.description.split(' ');
+  let line = '', ly = cardY + 24;
+  words.forEach(w => {
+    const test = line + w + ' ';
+    if (ctx.measureText(test).width > cardW - 32) {
+      ctx.fillText(line.trim(), cardX + 16, ly);
+      line = w + ' ';
+      ly += 15;
+    } else {
+      line = test;
+    }
+  });
+  if (line.trim()) ctx.fillText(line.trim(), cardX + 16, ly);
+
+  // Divider
+  const legTop = ly + 22;
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(cardX + 16, legTop - 10, cardW - 32, 1);
+  ctx.fillStyle = active.accent;
+  ctx.font = `bold 9px ${PIXEL_FONT}`;
+  ctx.fillText('SCENARIO SPRITE LEGEND', cardX + 16, legTop + 6);
+
+  // 4 Sprite Legend Swatches & Mechanics Breakdown
+  const items = active.legend.length ? active.legend : THEME_CAROUSEL[0].legend;
+  items.forEach((item, idx) => {
+    const iy = legTop + 22 + idx * 44;
+    // Pixel swatch box
+    ctx.fillStyle = '#090f1d';
+    ctx.fillRect(cardX + 16, iy, 32, 32);
+    ctx.strokeStyle = item.col;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(cardX + 16.5, iy + 0.5, 31, 31);
+
+    // Stylized pixel icon inside swatch
+    ctx.fillStyle = item.col;
+    if (item.role === 'HALL') {
+      ctx.fillRect(cardX + 22, iy + 12, 20, 14);
+      ctx.fillStyle = active.accent;
+      ctx.fillRect(cardX + 20, iy + 7, 24, 5);
+    } else if (item.role === 'HERD') {
+      ctx.fillRect(cardX + 21, iy + 14, 18, 10);
+      ctx.fillRect(cardX + 35, iy + 10, 6, 7);
+    } else {
+      ctx.fillRect(cardX + 27, iy + 13, 10, 12);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(cardX + 28, iy + 6, 8, 7);
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold 8.5px ${PIXEL_FONT}`;
+    ctx.fillText(item.label, cardX + 58, iy + 12);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `7.5px ${PIXEL_FONT}`;
+    ctx.fillText(item.desc, cardX + 58, iy + 26);
+  });
+
+  // Bottom Loading Progress Bar (3.0s minimum hold + iframe ready check)
+  const prog = Math.min(1, elapsedSec / 3.0);
+  const barW = 420, barH = 14;
+  const barX = Math.floor((W - barW) * 0.5), barY = 476;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(barX, barY, barW, barH);
+  ctx.strokeStyle = '#475569';
+  ctx.strokeRect(barX + 0.5, barY + 0.5, barW - 1, barH - 1);
+  ctx.fillStyle = active.accent;
+  ctx.fillRect(barX + 2, barY + 2, Math.floor((barW - 4) * prog), barH - 4);
+
+  ctx.textAlign = 'center';
+  ctx.font = `bold 8px ${PIXEL_FONT}`;
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText(
+    prog >= 1 && state.iframeReady ? 'ENTERING WORLD...' : 'LOADING SCENARIO PACK & ISOMETRIC ATLAS...',
+    W * 0.5,
+    barY + 28
+  );
+}
+
+// ============================================================================
+// MAIN RENDER LOOP
+// ============================================================================
+function drawBuffaloLogoMatrix(cx, cy, pSize) {
+  const mw = BUFFALO_MATRIX[0].length * pSize;
+  const mh = BUFFALO_MATRIX.length * pSize;
+  const sx = Math.round(cx - mw * 0.5), sy = Math.round(cy - mh * 0.5);
+  for (let y = 0; y < BUFFALO_MATRIX.length; y++) {
+    for (let x = 0; x < BUFFALO_MATRIX[y].length; x++) {
+      const code = BUFFALO_MATRIX[y][x];
+      if (code !== '0' && BFH_PALETTE[code]) {
+        ctx.fillStyle = BFH_PALETTE[code];
         ctx.fillRect(sx + x * pSize, sy + y * pSize, pSize, pSize);
       }
     }
   }
-  ctx.restore();
 }
 
-function renderIntroScene(now) {
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, W, H);
-
-  const cx = W * 0.5;
-  const cy = H * 0.5;
-
-  if (!state.introStarted) {
-    drawBuffaloEmblem(cx, cy, 14, 1.0);
-    return;
-  }
-
-  const elapsed = (now - state.phaseStart) / 1000;
-  let alpha = 0;
-
-  if (elapsed < 3.0) {
-    alpha = Math.min(1, elapsed / 3.0);
-  } else if (elapsed < 3.5) {
-    alpha = 1.0;
-  } else if (elapsed < 4.7) {
-    alpha = Math.max(0, 1 - (elapsed - 3.5) / 1.2);
-  } else {
-    setPhase('STARFIELD_FADE_IN', now);
-    return;
-  }
-
-  drawBuffaloEmblem(cx, cy, 14, alpha);
-}
-
-// ============================================================================
-// SEMI-TRANSPARENT TWILIGHT CRYSTAL-GLASS PIXEL FONT RENDERER
-// ============================================================================
-function drawTwilightCrystalText(text, cx, cy, pxSize, alpha = 1.0, opts = {}) {
-  if (alpha <= 0.01) return;
-  const {
-    glassOpacity = 0.66,
-    baseColor = 'rgba(124, 58, 237, 0.60)',
-    topFacet = 'rgba(221, 214, 254, 0.70)',
-    botFacet = 'rgba(76, 29, 149, 0.65)',
-    glintColor = 'rgba(245, 243, 255, 0.82)'
-  } = opts;
-
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha * glassOpacity));
-  ctx.font = `bold ${pxSize}px ${PIXEL_FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  ctx.fillStyle = 'rgba(7, 3, 18, 0.52)';
-  ctx.fillText(text, Math.round(cx + 2), Math.round(cy + 3));
-
-  ctx.fillStyle = 'rgba(46, 16, 101, 0.62)';
-  const offsets = [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]];
-  offsets.forEach(([ox, oy]) => ctx.fillText(text, Math.round(cx + ox), Math.round(cy + oy)));
-
-  ctx.fillStyle = baseColor;
-  ctx.fillText(text, Math.round(cx), Math.round(cy));
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, Math.round(cy - pxSize * 0.68), W, Math.round(pxSize * 0.55));
-  ctx.clip();
-  ctx.fillStyle = topFacet;
-  ctx.fillText(text, Math.round(cx), Math.round(cy - 1));
-  ctx.restore();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, Math.round(cy + pxSize * 0.14), W, Math.round(pxSize * 0.52));
-  ctx.clip();
-  ctx.fillStyle = botFacet;
-  ctx.fillText(text, Math.round(cx), Math.round(cy + 1));
-  ctx.restore();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, Math.round(cy - pxSize * 0.58), W, 2);
-  ctx.clip();
-  ctx.fillStyle = glintColor;
-  ctx.fillText(text, Math.round(cx), Math.round(cy - 1));
-  ctx.restore();
-
-  ctx.restore();
-}
-
-// ============================================================================
-// EXACT BUILDING & NATURE SPRITES FROM game1.html + VERSAILLES 1683 SILHOUETTES
-// ============================================================================
-
-// Exact 2.5D Town Hall & Wanderer Tent ported directly from game1.html
-function drawBaseGameBuilding25D(key, px, py, bw, bh) {
-  const lift = key === 'HALL' ? 20 : 14;
-  const topY = py - lift;
-  const totalH = bh + lift;
-
-  // Oblique ground shadow
-  ctx.fillStyle = 'rgba(8, 12, 22, 0.44)';
-  ctx.fillRect(px + 4, py + bh - 4, bw - 2, 5);
-
-  if (key === 'TENT') {
-    const cx = px + Math.floor(bw * 0.44);
-    // Crossed wooden lodge poles at peak
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(cx - 4, topY + 2, 2, 7);
-    ctx.fillRect(cx + 2, topY + 2, 2, 7);
-
-    // 6-step shaded conical hide layers
-    for (let i = 0; i < 6; i++) {
-      const r = (i + 1) / 6;
-      const w = Math.max(6, Math.round((bw - 6) * r));
-      const sy = topY + 7 + i * Math.floor((totalH - 10) / 6);
-      const sh = Math.ceil((totalH - 10) / 6) + 1;
-      ctx.fillStyle = '#78350f'; ctx.fillRect(cx - Math.floor(w / 2), sy, w, sh);
-      ctx.fillStyle = '#d97706'; ctx.fillRect(cx - Math.floor(w / 2), sy, Math.ceil(w * 0.68), sh);
-      ctx.fillStyle = '#fde68a'; ctx.fillRect(cx - Math.floor(w / 2) + 1, sy, Math.max(2, Math.floor(w * 0.28)), sh);
-    }
-    // Red ochre band, dark tent flap doorway & side log tripod with golden log
-    ctx.fillStyle = '#b91c1c'; ctx.fillRect(cx - 7, py + bh - 10, 14, 2);
-    ctx.fillStyle = '#1c1917'; ctx.fillRect(cx - 2, py + bh - 8, 5, 6);
-    ctx.fillStyle = '#5c3a1e'; ctx.fillRect(px + bw - 7, py + bh - 10, 5, 8);
-    ctx.fillStyle = '#fcd34d'; ctx.fillRect(px + bw - 6, py + bh - 11, 3, 3);
-    return;
-  }
-
-  if (key === 'HALL') {
-    const sideW = Math.max(8, Math.round(bw * 0.24));
-    const frontW = bw - sideW - 4;
-    const roofH = Math.round(totalH * 0.42);
-    const wallY = topY + roofH;
-    const wallH = totalH - roofH - 3;
-
-    // Stone plinth
-    ctx.fillStyle = '#334155'; ctx.fillRect(px + 2, py + bh - 5, bw - 4, 4);
-    // Sunlit front wall & shadowed 2.5D side wall
-    ctx.fillStyle = '#ede8de'; ctx.fillRect(px + 3, wallY, frontW, wallH);
-    ctx.fillStyle = '#b8b0a0'; ctx.fillRect(px + 3 + frontW, wallY - 2, sideW, wallH + 2);
-    // Corner timber beams
-    ctx.fillStyle = '#5c4028';
-    ctx.fillRect(px + 3, wallY, 2, wallH);
-    ctx.fillRect(px + 2 + frontW, wallY, 2, wallH);
-
-    // Crimson pitched roof + highlight ridge + shadowed side slope
-    ctx.fillStyle = '#dc2626'; ctx.fillRect(px + 1, topY + 3, frontW + 3, roofH);
-    ctx.fillStyle = '#f87171'; ctx.fillRect(px + 3, topY + 4, frontW - 2, Math.max(3, Math.floor(roofH * 0.28)));
-    ctx.fillStyle = '#7f1d1d'; ctx.fillRect(px + 3 + frontW, topY + 3, sideW, roofH - 1);
-
-    // Asymmetric Belfry Tower on left wing + gold clock/weathervane + arched oak doors + lanterns
-    ctx.fillStyle = '#ede8de'; ctx.fillRect(px + 7, topY - 8, 16, 14);
-    ctx.fillStyle = '#b8b0a0'; ctx.fillRect(px + 23, topY - 8, 5, 14);
-    ctx.fillStyle = '#7f1d1d'; ctx.fillRect(px + 5, topY - 11, 25, 4);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(px + 13, topY - 5, 5, 6);
-    ctx.fillStyle = '#29170b'; ctx.fillRect(px + Math.floor(frontW * 0.5) - 2, py + bh - 14, 10, 12);
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(px + 8, wallY + 4, 4, 5);
-    ctx.fillRect(px + frontW - 9, wallY + 4, 4, 5);
-  }
-}
-
-function drawBaseGameTree(kind, px, py) {
-  ctx.fillStyle = 'rgba(8, 15, 10, 0.38)';
-  ctx.fillRect(px - 7, py - 2, 14, 4);
-  if (kind === 'PINE') {
-    ctx.fillStyle = '#3d2314'; ctx.fillRect(px - 2, py - 8, 4, 7);
-    ctx.fillStyle = '#12381b'; ctx.fillRect(px - 10, py - 14, 20, 7);
-    ctx.fillStyle = '#1f5c2e'; ctx.fillRect(px - 8, py - 20, 16, 7);
-    ctx.fillStyle = '#388e3c'; ctx.fillRect(px - 5, py - 25, 10, 6);
-    ctx.fillStyle = '#81c784'; ctx.fillRect(px - 4, py - 25, 4, 3);
-  } else {
-    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px - 2, py - 9, 4, 8);
-    ctx.fillStyle = '#3f6212'; ctx.fillRect(px - 8, py - 19, 16, 11);
-    ctx.fillStyle = '#65a30d'; ctx.fillRect(px - 7, py - 22, 14, 11);
-    ctx.fillStyle = '#bef264'; ctx.fillRect(px - 5, py - 21, 5, 3);
-  }
-}
-
-// Versailles, 1683 Shadowed Silhouettes: Palace of Versailles + French Peasant Chaumiere Hut
-function drawVersaillesSilhouette(px, py) {
-  // Palace of Versailles Silhouette: Grand Corps de Logis + Symmetrical Wings + Mansard Roof + Hall of Mirrors Arches
-  ctx.fillStyle = 'rgba(4, 6, 15, 0.65)';
-  ctx.fillRect(px - 54, py + 2, 108, 5);
-
-  // Left & Right Symmetrical Baroque Pavilions
-  ctx.fillStyle = '#13192e';
-  ctx.fillRect(px - 52, py - 18, 26, 21);
-  ctx.fillRect(px + 26, py - 18, 26, 21);
-  // Central Recessed Cour d'Honneur & Corps de Logis
-  ctx.fillStyle = '#1b2340';
-  ctx.fillRect(px - 28, py - 24, 56, 27);
-
-  // Steep Slate Mansard Roofs & Classical Balustrade Cresting
-  ctx.fillStyle = '#0d1121';
-  ctx.fillRect(px - 54, py - 23, 28, 6);
-  ctx.fillRect(px + 26, py - 23, 28, 6);
-  ctx.fillRect(px - 30, py - 30, 60, 7);
-
-  // Royal Chapel / Central Lantern Cupola Silhouette + Rim Moonlight
-  ctx.fillStyle = '#253057';
-  ctx.fillRect(px - 8, py - 37, 16, 8);
-  ctx.fillStyle = '#4f5d95';
-  ctx.fillRect(px - 29, py - 30, 58, 1);
-  ctx.fillRect(px - 53, py - 23, 26, 1);
-  ctx.fillRect(px + 27, py - 23, 26, 1);
-  ctx.fillRect(px - 1, py - 41, 2, 4);
-
-  // Faint Twilight-Silhouetted Arched Windows (Hall of Mirrors arcade)
-  ctx.fillStyle = '#2e3b6b';
-  for (let wx = -22; wx <= 18; wx += 8) {
-    ctx.fillRect(px + wx, py - 18, 4, 9);
-  }
-  ctx.fillRect(px - 44, py - 13, 4, 7);
-  ctx.fillRect(px - 36, py - 13, 4, 7);
-  ctx.fillRect(px + 32, py - 13, 4, 7);
-  ctx.fillRect(px + 40, py - 13, 4, 7);
-}
-
-function drawFrenchPeasantHutSilhouette(px, py) {
-  // 1683 French Chaumiere Peasant Hut: Low stone cottage + steep overhanging thatch roof + stone chimney
-  ctx.fillStyle = 'rgba(4, 6, 15, 0.6)';
-  ctx.fillRect(px - 11, py + 1, 22, 4);
-  // Stone chimney on side
-  ctx.fillStyle = '#141a30';
-  ctx.fillRect(px + 5, py - 19, 4, 12);
-  // Low timber-and-stone cottage base
-  ctx.fillStyle = '#1b2442';
-  ctx.fillRect(px - 9, py - 8, 18, 10);
-  // Steeply pitched, shaggy overhanging thatched roof
-  ctx.fillStyle = '#111629';
-  ctx.fillRect(px - 12, py - 11, 24, 4);
-  ctx.fillRect(px - 9, py - 15, 18, 4);
-  ctx.fillRect(px - 5, py - 18, 10, 3);
-  // Moonlight rim on thatch ridge
-  ctx.fillStyle = '#435082';
-  ctx.fillRect(px - 5, py - 18, 9, 1);
-}
-
-// ============================================================================
-// STARRY BACKDROP & FLATTENED FLOATING-IN-SPACE DIORAMA
-// ============================================================================
-function drawStarryBackdrop(now, alpha) {
-  if (alpha <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#040611');
-  grad.addColorStop(0.55, '#0c0a24');
-  grad.addColorStop(1, '#05030d');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  STARS.forEach(st => {
-    const wave = Math.max(0, Math.sin(now * st.freq + st.phase));
-    const glowPeak = Math.pow(wave, st.sharpness);
-    const starAlpha = alpha * (0.18 + glowPeak * 0.82);
-
-    ctx.globalAlpha = Math.max(0.05, Math.min(1, starAlpha));
-    ctx.fillStyle = st.tint;
-    ctx.fillRect(st.x, st.y, st.s, st.s);
-
-    if (glowPeak > 0.45) {
-      ctx.globalAlpha = alpha * glowPeak * 0.35;
-      ctx.fillRect(st.x - 1, st.y, st.s + 2, st.s);
-      ctx.fillRect(st.x, st.y - 1, st.s, st.s + 2);
-    }
-  });
-
-  ctx.restore();
-}
-
-function renderFlattenedSpaceDiorama(theme, centerX, centerY, width, height, alpha, now) {
-  if (alpha <= 0.01) return;
-
-  const cols = 15, rows = 15;
-  const tw = width / cols;        // 360 / 15 = 24px wide
-  const th = height / rows;       // 144 / 15 = 9.6px flattened tilted depth!
-  const x0 = Math.round(centerX - width * 0.5);
-  const y0 = Math.round(centerY - height * 0.5);
-  const botY = y0 + height;
-
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-
-  // 1. Slow, Hypnotic 6x6 Bayer-Dithered Particles Falling from the Underworld
-  UNDERWORLD_PARTICLES.forEach(p => {
-    const px = Math.round(x0 + 22 + p.u * (width - 44));
-    const py = Math.round(botY + 18 + ((p.yOffset + now * p.fallSpeed) % 112));
-    const bRow = Math.floor(py / 4) % 6;
-    const bCol = Math.floor(px / 4) % 6;
-    const bayerNorm = BAYER_6X6[bRow][bCol] / 64;
-    const life = Math.max(0, 1 - ((py - (botY + 18)) / 112));
-
-    if (life > bayerNorm * 0.72) {
-      ctx.fillStyle = life > 0.52 ? theme.particleHi : theme.particleCol;
-      ctx.globalAlpha = alpha * life * 0.65;
-      ctx.fillRect(px, py, p.size, 3);
-      ctx.fillRect(px + 2, py + 3, Math.max(2, p.size - 2), 2);
-    }
-  });
-
-  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-
-  // 2. Deep Floating Space Crust (Jagged Tapered Underworld Cliff)
-  const segW = Math.floor(width / CLIFF_PROFILE.length);
-  CLIFF_PROFILE.forEach((seg, i) => {
-    const sx = x0 + i * segW;
-    const edgeDist = Math.min(i, CLIFF_PROFILE.length - 1 - i);
-    const edgeTaper = edgeDist < 7 ? (7 - edgeDist) * 3 : 0;
-    const rockH = Math.max(6, seg.drop - edgeTaper);
-
-    // Lower jagged underworld bedrock & stalactite tips
-    ctx.fillStyle = seg.shade === 0 ? theme.crustRock : theme.crustDeep;
-    ctx.fillRect(sx, botY + 6, segW, rockH);
-    if (seg.stalactite > 0 && edgeDist > 5) {
-      ctx.fillStyle = theme.crustDeep;
-      ctx.fillRect(sx + 2, botY + 6 + rockH, 2, seg.stalactite);
-    }
-
-    // Soil & clay shelf
-    ctx.fillStyle = theme.crustSoil;
-    ctx.fillRect(sx, botY + 1, segW, 6);
-
-    // Overhanging turf lip
-    ctx.fillStyle = theme.turfB;
-    ctx.fillRect(sx, botY - 1, segW, 3);
-  });
-
-  // Side bevels of flattened floating slab
-  ctx.fillStyle = theme.crustSoil;
-  ctx.fillRect(x0 - 3, y0 + 2, 3, height + 3);
-  ctx.fillRect(x0 + width, y0 + 2, 3, height + 3);
-
-  // 3. Flattened 15x15 Surface Grid
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const tx = Math.round(x0 + x * tw);
-      const ty = Math.round(y0 + y * th);
-      const cw = Math.ceil(tw);
-      const ch = Math.ceil(th);
-
-      ctx.fillStyle = (x + y) % 2 === 0 ? theme.turfA : theme.turfB;
-      ctx.fillRect(tx, ty, cw, ch);
-
-      if ((x * 7 + y * 13) % 8 === 0) {
-        ctx.fillStyle = theme.turfHi;
-        ctx.fillRect(tx + 3, ty + 2, 4, 2);
-      }
-    }
-  }
-
-  // 4. Diorama Structures by Theme Slot
-  if (theme.previewStyle === 'BASE_GAME') {
-    // Cobblestone road linking Wanderer Tent & Town Hall
-    for (let x = 3; x <= 11; x++) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(Math.round(x0 + x * tw + 2), Math.round(y0 + 9 * th + 1), Math.round(tw - 4), Math.max(3, Math.round(th - 2)));
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(Math.round(x0 + x * tw + 4), Math.round(y0 + 9 * th + 2), Math.round(tw - 8), Math.max(2, Math.round(th - 4)));
-    }
-
-    // Back forest line
-    drawBaseGameTree('PINE', Math.round(x0 + 2 * tw), Math.round(y0 + 3 * th));
-    drawBaseGameTree('BIRCH', Math.round(x0 + 12.5 * tw), Math.round(y0 + 3.5 * th));
-    drawBaseGameTree('PINE', Math.round(x0 + 13.5 * tw), Math.round(y0 + 7 * th));
-
-    // Exact 2x2 Town Hall & 1x1 Wanderer Tent from game1.html!
-    drawBaseGameBuilding25D(
-      'HALL',
-      Math.round(x0 + 6.5 * tw),
-      Math.round(y0 + 5.5 * th),
-      Math.round(tw * 2.5),
-      Math.round(th * 3.0)
-    );
-    drawBaseGameBuilding25D(
-      'TENT',
-      Math.round(x0 + 3.2 * tw),
-      Math.round(y0 + 6.8 * th),
-      Math.round(tw * 1.25),
-      Math.round(th * 1.8)
-    );
-
-    // Foreground trees
-    drawBaseGameTree('BIRCH', Math.round(x0 + 1.8 * tw), Math.round(y0 + 11.5 * th));
-    drawBaseGameTree('PINE', Math.round(x0 + 12.2 * tw), Math.round(y0 + 12 * th));
-  } else if (theme.previewStyle === 'VERSAILLES_SILHOUETTE') {
-    // Grand Axial Parterre Avenue Silhouette
-    ctx.fillStyle = '#1e2645';
-    ctx.fillRect(Math.round(centerX - 16), Math.round(y0 + 7 * th), 32, Math.round(7 * th));
-    // Clipped Baroque Topiary Cones in silhouette
-    [-48, 48, -68, 68].forEach(ox => {
-      ctx.fillStyle = '#0d1224';
-      ctx.fillRect(Math.round(centerX + ox - 4), Math.round(y0 + 9 * th - 10), 8, 12);
-    });
-    // Palace of Versailles Silhouette (Town Hall) + 1683 French Peasant Hut Silhouette (Wanderer Tent)
-    drawVersaillesSilhouette(Math.round(centerX + 16), Math.round(y0 + 6.5 * th));
-    drawFrenchPeasantHutSilhouette(Math.round(x0 + 3.3 * tw), Math.round(y0 + 9.5 * th));
-  } else {
-    // Generic N/A Silhouette Preview for Slots 3..10
-    ctx.fillStyle = '#1c2438';
-    ctx.fillRect(Math.round(centerX - 24), Math.round(y0 + 5 * th - 16), 48, 28);
-    ctx.fillStyle = '#28334d';
-    ctx.fillRect(Math.round(centerX - 24), Math.round(y0 + 5 * th - 16), 48, 2);
-    ctx.font = `bold 10px ${PIXEL_FONT}`;
-    ctx.fillStyle = '#475569';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('N/A', Math.round(centerX), Math.round(y0 + 5 * th - 1));
-  }
-
-  ctx.restore();
-}
-
-// ============================================================================
-// MAIN TITLE SCREEN SCENE
-// ============================================================================
-function renderTitleAndDioramaStage(now) {
-  uiHitBoxes = [];
-  const elapsed = (now - state.phaseStart) / 1000;
-
-  let starAlpha = 1.0;
-  let titleAlpha = state.titleLockedVisible ? 1.0 : 0.0;
-  let dioramaAlpha = 1.0;
-  let controlsAlpha = 1.0;
-
-  if (state.phase === 'STARFIELD_FADE_IN') {
-    starAlpha = Math.min(1, elapsed / 1.2);
-    titleAlpha = 0;
-    dioramaAlpha = 0;
-    controlsAlpha = 0;
-    if (elapsed >= 1.2) setPhase('TITLE_FADE_IN', now);
-  } else if (state.phase === 'TITLE_FADE_IN') {
-    starAlpha = 1.0;
-    titleAlpha = Math.min(1, elapsed / 1.0);
-    dioramaAlpha = 0;
-    controlsAlpha = 0;
-    if (elapsed >= 1.0) setPhase('DIORAMA_FADE_IN', now);
-  } else if (state.phase === 'DIORAMA_FADE_IN') {
-    starAlpha = 1.0;
-    titleAlpha = 1.0;
-    dioramaAlpha = Math.min(1, elapsed / 1.8);
-    controlsAlpha = 0;
-    if (elapsed >= 1.8) setPhase('CONTROLS_FADE_IN', now);
-  } else if (state.phase === 'CONTROLS_FADE_IN') {
-    starAlpha = 1.0;
-    titleAlpha = 1.0;
-    dioramaAlpha = 1.0;
-    controlsAlpha = Math.min(1, elapsed / 0.85);
-    if (elapsed >= 0.85) setPhase('MENU_READY', now);
-  }
-
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, W, H);
-
-  drawStarryBackdrop(now, starAlpha);
-
-  const active = GAMES_CAROUSEL[state.selectedIdx];
-
-  // Fixed semi-transparent twilight crystal-glass "Tiny Hearths" title
-  drawTwilightCrystalText('Tiny Hearths', W * 0.5, 52, 24, titleAlpha, {
-    glassOpacity: 0.65
-  });
-
-  // Flattened floating-in-space diorama + slow underworld dither
-  const dioW = 360;
-  const dioH = 144;
-  const dioX = W * 0.5;
-  const dioY = 206;
-  renderFlattenedSpaceDiorama(active, dioX, dioY, dioW, dioH, dioramaAlpha, now);
-
-  if (controlsAlpha > 0.01) {
-    const leftBox = { x: dioX - dioW * 0.5 - 78, y: dioY - 24, w: 48, h: 48 };
-    const rightBox = { x: dioX + dioW * 0.5 + 30, y: dioY - 24, w: 48, h: 48 };
-
-    drawTwilightCrystalText('◄', leftBox.x + leftBox.w * 0.5, leftBox.y + 24, 22, controlsAlpha, {
-      glassOpacity: 0.65
-    });
-    drawTwilightCrystalText('►', rightBox.x + rightBox.w * 0.5, rightBox.y + 24, 22, controlsAlpha, {
-      glassOpacity: 0.65
-    });
-
-    // Specific game build label below diorama & above "Start"
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, controlsAlpha * 0.78));
-    ctx.font = `bold 10px ${PIXEL_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = active.status === 'READY'
-      ? '#e9d5ff'
-      : (active.previewStyle === 'VERSAILLES_SILHOUETTE' ? '#a5b4fc' : '#64748b');
-    ctx.fillText(active.buildLabel, W * 0.5, 348);
-    ctx.restore();
-
-    // Semi-transparent Twilight Crystal-Glass "Start" button moved further down
-    const startBox = { x: W * 0.5 - 120, y: 392, w: 240, h: 46 };
-    drawTwilightCrystalText('Start', startBox.x + startBox.w * 0.5, startBox.y + 23, 22, controlsAlpha, {
-      glassOpacity: active.status === 'READY' ? 0.68 : 0.34
-    });
-
-    if (state.phase === 'MENU_READY') {
-      uiHitBoxes.push({ ...leftBox, fn: () => cycleTheme(-1) });
-      uiHitBoxes.push({ ...rightBox, fn: () => cycleTheme(1) });
-      uiHitBoxes.push({ ...startBox, fn: () => beginStartSequence(now) });
-    }
-  }
-
-  // Full 1.5-second fade to black of the title screen after clicking Start
-  if (state.phase === 'LAUNCH_FADE_TO_BLACK') {
-    const fadeT = Math.min(1, elapsed / 1.5);
-    ctx.fillStyle = `rgba(0, 0, 0, ${fadeT.toFixed(4)})`;
-    ctx.fillRect(0, 0, W, H);
-    if (elapsed >= 1.5) {
-      setPhase('LAUNCH_BLACK_HOLD', now);
-    }
-  }
-}
-
-// ============================================================================
-// MAIN LOOP
-// ============================================================================
 function loop(now) {
   state.tick++;
 
+  // 1. BuffaloHyde Creative Intro (No extra title)
   if (state.phase === 'INTRO_LOGO') {
-    renderIntroScene(now);
-  } else if (state.phase === 'LAUNCH_BLACK_HOLD') {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, W, H);
-    if ((now - state.phaseStart) / 1000 >= 3.0) {
-      openGameFrame();
+    if (!state.introStarted) {
+      drawBuffaloLogoMatrix(W * 0.5, H * 0.5 - 12, 8);
+      ctx.fillStyle = BFH_PALETTE['4'];
+      ctx.font = `bold 18px ${PIXEL_FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('BUFFALOHYDE CREATIVE', W * 0.5, H * 0.5 + 104);
+      ctx.fillStyle = '#64748b';
+      ctx.font = `8px ${PIXEL_FONT}`;
+      ctx.fillText('CLICK TO ENTER', W * 0.5, H * 0.5 + 142);
+    } else {
+      const el = (now - state.introStartTime) / 1000;
+      const ease = Math.min(1, el / 0.85);
+      const scale = 1 - Math.pow(1 - ease, 3);
+      const rot = (1 - scale) * Math.PI * 2;
+      ctx.save();
+      ctx.translate(W * 0.5, H * 0.5 - 12);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+      drawBuffaloLogoMatrix(0, 0, 8);
+      ctx.fillStyle = BFH_PALETTE['4'];
+      ctx.font = `bold 18px ${PIXEL_FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('BUFFALOHYDE CREATIVE', 0, 116);
+      ctx.restore();
+      if (el >= 1.8) {
+        state.phase = 'CAROUSEL_REVEAL';
+        state.phaseStartTime = now;
+      }
     }
-  } else if (state.phase !== 'PLAYING') {
-    renderTitleAndDioramaStage(now);
+    requestAnimationFrame(loop);
+    return;
+  }
+
+  // 2. Staged Fade-In & 2.5D Isometric Diorama Carousel
+  if (state.phase === 'CAROUSEL_REVEAL' || state.phase === 'CAROUSEL_READY') {
+    uiHitBoxes = [];
+    const el = (now - state.phaseStartTime) / 1000;
+    const starAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.min(1, el / 0.9);
+    const titleAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.max(0, Math.min(1, (el - 0.5) / 0.9));
+    const dioAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.max(0, Math.min(1, (el - 1.1) / 1.0));
+    const ctrlAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.max(0, Math.min(1, (el - 1.8) / 0.7));
+    if (state.phase === 'CAROUSEL_REVEAL' && el >= 2.6) state.phase = 'CAROUSEL_READY';
+
+    ctx.fillStyle = '#03050a';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.globalAlpha = starAlpha;
+    SPACE_STARS.forEach(st => {
+      const tw = 0.65 + 0.35 * Math.sin(now * 0.003 + st.twinklePhase);
+      ctx.fillStyle = `rgba(226, 232, 240, ${(st.alpha * tw).toFixed(2)})`;
+      ctx.fillRect(st.x, st.y, st.s, st.s);
+    });
+    ctx.restore();
+
+    if (titleAlpha > 0) drawTwilightCrystalText('TINY HEARTHS', W * 0.5, 44, 26, titleAlpha);
+
+    const active = THEME_CAROUSEL[state.selectedIdx];
+    if (dioAlpha > 0) {
+      drawIsoDioramaPreview(active, W * 0.5, 252, 26, 13, dioAlpha);
+      ctx.save();
+      ctx.globalAlpha = dioAlpha;
+      ctx.textAlign = 'center';
+      ctx.font = `bold 11px ${PIXEL_FONT}`;
+      ctx.fillStyle = active.accent;
+      ctx.fillText(active.title, W * 0.5, 368);
+      ctx.font = `8px ${PIXEL_FONT}`;
+      ctx.fillStyle = active.status === 'READY' ? '#4ade80' : '#94a3b8';
+      ctx.fillText(`${active.subtitle} (${String(active.id).padStart(2, '0')}/10)`, W * 0.5, 386);
+      ctx.restore();
+    }
+
+    if (ctrlAlpha > 0) {
+      const leftBox = { x: W * 0.5 - 260, y: 215, w: 48, h: 48 };
+      const rightBox = { x: W * 0.5 + 212, y: 215, w: 48, h: 48 };
+      drawTwilightCrystalText('◄', leftBox.x + 24, leftBox.y + 24, 24, ctrlAlpha);
+      drawTwilightCrystalText('►', rightBox.x + 24, rightBox.y + 24, 24, ctrlAlpha);
+      uiHitBoxes.push({ ...leftBox, fn: () => selectCarouselIndex(state.selectedIdx - 1) });
+      uiHitBoxes.push({ ...rightBox, fn: () => selectCarouselIndex(state.selectedIdx + 1) });
+
+      const isReady = active.status === 'READY';
+      const startBtn = { x: W * 0.5 - 116, y: 416, w: 232, h: 46 };
+      ctx.save();
+      ctx.globalAlpha = ctrlAlpha;
+      ctx.fillStyle = isReady ? 'rgba(30, 41, 82, 0.85)' : 'rgba(15, 23, 42, 0.7)';
+      ctx.fillRect(startBtn.x, startBtn.y, startBtn.w, startBtn.h);
+      ctx.strokeStyle = isReady ? '#a5b4fc' : '#334155';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(startBtn.x + 1, startBtn.y + 1, startBtn.w - 2, startBtn.h - 2);
+      drawTwilightCrystalText(isReady ? 'START' : 'COMING SOON', W * 0.5, startBtn.y + 24, isReady ? 16 : 11, ctrlAlpha);
+      ctx.restore();
+      uiHitBoxes.push({ ...startBtn, fn: startThemeLoadSequence });
+    }
+  }
+
+  // 3. 1.5s Fade to Black -> 3.0s Legend Loading Screen -> Reveal Live game.html
+  if (state.phase === 'LAUNCH_FADE_TO_BLACK') {
+    const el = (now - state.phaseStartTime) / 1000;
+    const fade = Math.min(1, el / 1.5);
+    ctx.fillStyle = `rgba(0, 0, 0, ${fade.toFixed(2)})`;
+    ctx.fillRect(0, 0, W, H);
+    if (el >= 1.5) {
+      state.phase = 'LOADING_LEGEND';
+      state.phaseStartTime = now;
+    }
+  } else if (state.phase === 'LOADING_LEGEND') {
+    const el = (now - state.phaseStartTime) / 1000;
+    renderScenarioLegendScreen(now, el);
+    if (el >= 3.2 && state.iframeReady) {
+      state.phase = 'PLAYING';
+      document.getElementById('menu-canvas').style.display = 'none';
+      document.getElementById('game-frame').style.display = 'block';
+      document.getElementById('back-to-menu-btn').style.display = 'block';
+    }
   }
 
   requestAnimationFrame(loop);
 }
 
 // ============================================================================
-// MOUSE & KEYBOARD CONTROLS
+// INPUT HANDLERS
 // ============================================================================
 function toCanvasCoords(e) {
   const r = canvas.getBoundingClientRect();
-  return {
-    x: ((e.clientX - r.left) / r.width) * W,
-    y: ((e.clientY - r.top) / r.height) * H
-  };
+  return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
 }
 
 canvas.addEventListener('mousedown', e => {
-  const now = performance.now();
   if (state.phase === 'INTRO_LOGO') {
     if (!state.introStarted) {
       state.introStarted = true;
-      state.phaseStart = now;
-      playKaChingAndSparkle();
+      state.introStartTime = performance.now();
+      playBuffaloHerdRumble();
     } else {
-      setPhase('STARFIELD_FADE_IN', now);
+      state.phase = 'CAROUSEL_REVEAL';
+      state.phaseStartTime = performance.now();
     }
     return;
   }
-
-  if (state.phase === 'MENU_READY') {
+  if (state.phase === 'CAROUSEL_REVEAL' || state.phase === 'CAROUSEL_READY') {
     const pt = toCanvasCoords(e);
     for (const box of uiHitBoxes) {
       if (pt.x >= box.x && pt.x <= box.x + box.w && pt.y >= box.y && pt.y <= box.y + box.h) {
@@ -869,17 +696,11 @@ canvas.addEventListener('mousedown', e => {
 });
 
 window.addEventListener('keydown', e => {
-  if (state.phase === 'PLAYING' && e.key === 'Escape') {
-    returnToCarousel();
-    return;
-  }
-  if (state.phase === 'MENU_READY') {
-    if (e.key === 'ArrowLeft') cycleTheme(-1);
-    else if (e.key === 'ArrowRight') cycleTheme(1);
-    else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      beginStartSequence();
-    }
+  if (state.phase === 'PLAYING' && e.key === 'Escape') { returnToCarousel(); return; }
+  if (state.phase === 'CAROUSEL_READY') {
+    if (e.key === 'ArrowLeft') selectCarouselIndex(state.selectedIdx - 1);
+    else if (e.key === 'ArrowRight') selectCarouselIndex(state.selectedIdx + 1);
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startThemeLoadSequence(); }
   }
 });
 
