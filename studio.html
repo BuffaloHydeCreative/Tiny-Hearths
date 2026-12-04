@@ -1,1 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiny Hearths — Scenario & Atlas Studio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b111e;
+      color: #f1f5f9;
+      font-family: 'Courier New', Courier, monospace;
+      display: grid;
+      grid-template-columns: 360px 1fr 340px;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      grid-column: 1 / -1;
+      background: #131c2e;
+      border-bottom: 2px solid #2b3b54;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 15px; color: #fde047; letter-spacing: 1px; }
+    .header-actions { display: flex; gap: 8px; }
+    button {
+      background: #1e3a5f;
+      color: #f8fafc;
+      border: 1px solid #3b6998;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #2b548a; border-color: #fde047; }
+    button.primary { background: #047857; border-color: #34d399; }
+    button.primary:hover { background: #059669; }
+    button.gold { background: #854d0e; border-color: #fde047; color: #fef9c3; }
 
+    .panel {
+      padding: 12px;
+      overflow-y: auto;
+      border-right: 1px solid #1e293b;
+      height: calc(100vh - 46px);
+    }
+    .panel:last-child { border-right: none; border-left: 1px solid #1e293b; }
+    h2 {
+      font-size: 12px;
+      color: #7dd3fc;
+      border-bottom: 1px solid #263449;
+      padding-bottom: 4px;
+      margin: 12px 0 8px;
+      text-transform: uppercase;
+    }
+    h2:first-child { margin-top: 0; }
+    .field { margin-bottom: 8px; }
+    .field label { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 5px 7px;
+      font-family: inherit;
+      font-size: 11px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .slot-list { display: flex; flex-direction: column; gap: 5px; }
+    .slot-item {
+      background: #131c2e;
+      border: 1px solid #263449;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .slot-item.active { border-color: #fde047; background: #1c2a44; }
+    .slot-badge {
+      font-size: 9px;
+      padding: 2px 5px;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+    .slot-badge.ready { background: #065f46; color: #6ee7b7; }
+
+    .center-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px;
+      gap: 10px;
+      overflow-y: auto;
+      height: calc(100vh - 46px);
+      background: #080d17;
+    }
+    canvas.preview {
+      background: #0f172a;
+      border: 2px solid #334155;
+      image-rendering: pixelated;
+      cursor: crosshair;
+    }
+    .hint { font-size: 10px; color: #94a3b8; text-align: center; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚒ TINY HEARTHS — ATLAS & SCENARIO STUDIO</h1>
+  <div class="header-actions">
+    <button onclick="loadPreset('versailles')">Load Versailles Preset</button>
+    <button onclick="loadPreset('antiquety')">Load Antiquety Preset</button>
+    <label style="display:inline-block;">
+      <input type="file" id="importPackInput" accept=".json" style="display:none" onchange="importScenarioPack(event)" />
+      <button type="button" onclick="document.getElementById('importPackInput').click()">📂 Import Pack</button>
+    </label>
+    <button class="gold" onclick="exportSeparateFiles()">⬇ Export atlas.png + sprites.json</button>
+    <button class="primary" onclick="exportUnifiedGamePack()">★ Export Game-Ready Scenario Pack</button>
+  </div>
+</header>
+
+<!-- LEFT PANEL: SPRITE SLOTS & IMAGE UPLOAD -->
+<div class="panel">
+  <h2>1. Sprite Slot Assignments</h2>
+  <p style="font-size:10px; color:#94a3b8; margin-bottom:8px;">
+    Select a slot below, upload a PNG sprite for it, and click on the Isometric Diamond Preview to set its ground anchor pivot.
+  </p>
+  <div class="field">
+    <input type="file" id="spriteUpload" accept="image/png,image/webp" onchange="handleSpriteUpload(event)" />
+  </div>
+  <div class="slot-list" id="slotList"></div>
+</div>
+
+<!-- CENTER STAGE: ISOMETRIC ANCHOR CALIBRATOR & PACKED ATLAS PREVIEW -->
+<div class="center-stage">
+  <div style="font-size:11px; color:#fde047;">
+    ISOMETRIC FOOTPRINT & ANCHOR CALIBRATOR (Click diamond to set foot/base pivot)
+  </div>
+  <canvas id="isoPreview" class="preview" width="320" height="200"></canvas>
+  <div class="row-2" style="width:320px;">
+    <div class="field">
+      <label>Anchor X (px)</label>
+      <input type="number" id="anchorXInput" onchange="updateCurrentAnchor()" />
+    </div>
+    <div class="field">
+      <label>Anchor Y (px)</label>
+      <input type="number" id="anchorYInput" onchange="updateCurrentAnchor()" />
+    </div>
+  </div>
+
+  <div style="font-size:11px; color:#7dd3fc; margin-top:6px;">
+    MERGED ATLAS SHEET PREVIEW (512 × 512)
+  </div>
+  <canvas id="atlasCanvas" class="preview" width="512" height="512" style="width:360px; height:360px;"></canvas>
+  <div class="hint">Empty slots automatically fall back to the 2.5D procedural isometric renderer in game.html.</div>
+</div>
+
+<!-- RIGHT PANEL: LEADER, TITLES & ECONOMY RULE TOGGLES -->
+<div class="panel">
+  <h2>2. Scenario Identity & Titles</h2>
+  <div class="row-2">
+    <div class="field"><label>Scenario ID</label><input type="text" id="cfg_id" /></div>
+    <div class="field"><label>Page Title</label><input type="text" id="cfg_pageTitle" /></div>
+  </div>
+  <div class="row-2">
+    <div class="field"><label>Wanderers Label</label><input type="text" id="cfg_wanderers" /></div>
+    <div class="field"><label>Leader Name</label><input type="text" id="cfg_leader" /></div>
+  </div>
+
+  <h2>3. Buildings & Jobs</h2>
+  <div class="row-2">
+    <div class="field"><label>Tent (1x1)</label><input type="text" id="b_TENT" /></div>
+    <div class="field"><label>Town Hall (2x2)</label><input type="text" id="b_HALL" /></div>
+  </div>
+  <div class="row-2">
+    <div class="field"><label>Workshop (2x1)</label><input type="text" id="b_WORKSHOP" /></div>
+    <div class="field"><label>Market (2x1)</label><input type="text" id="b_MARKET" /></div>
+  </div>
+  <div class="row-2">
+    <div class="field"><label>Dining Hall (1x1)</label><input type="text" id="b_DINING" /></div>
+    <div class="field"><label>Herd Animal</label><input type="text" id="cfg_herdAnimal" /></div>
+  </div>
+  <div class="row-2">
+    <div class="field"><label>Unassigned Job</label><input type="text" id="j_UNASSIGNED" /></div>
+    <div class="field"><label>Harvester Job</label><input type="text" id="j_HARVESTER" /></div>
+  </div>
+  <div class="row-2">
+    <div class="field"><label>Crafter Job</label><input type="text" id="j_CRAFTER" /></div>
+    <div class="field"><label>Shop Keeper Job</label><input type="text" id="j_SHOPKEEPER" /></div>
+  </div>
+  <div class="field"><label>Cook Job</label><input type="text" id="j_COOK" /></div>
+
+  <h2>4. Leader Mode Toggles</h2>
+  <label class="check-row"><input type="checkbox" id="lm_STRICT" checked /> Enable STRICT (Confiscate 1/2 House Raw)</label>
+  <label class="check-row"><input type="checkbox" id="lm_KIND" checked /> Enable KIND (Leader Harvests Raw)</label>
+  <label class="check-row"><input type="checkbox" id="lm_RECRUIT" checked /> Enable RECRUIT (Unlock Wanderer Join)</label>
+  <label class="check-row"><input type="checkbox" id="lm_OFF" checked /> Enable OFF (Stand & Direct at Hall)</label>
+
+  <div class="row-2">
+    <div class="field">
+      <label>Default Leader Mode</label>
+      <select id="rule_defaultLeader">
+        <option value="OFF">OFF</option>
+        <option value="STRICT">STRICT</option>
+        <option value="KIND">KIND</option>
+        <option value="RECRUIT">RECRUIT</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Who Recruits Wanderers?</label>
+      <select id="rule_recruiter">
+        <option value="LEADER">Leader</option>
+        <option value="COOK">Cook / Priest</option>
+        <option value="SHOPKEEPER">Shop Keeper</option>
+      </select>
+    </div>
+  </div>
+
+  <h2>5. Economy & Herd Overrides</h2>
+  <div class="row-2">
+    <div class="field"><label>Default Tax (Every X Pts)</label><input type="number" id="rule_taxX" min="0" max="12" value="5" /></div>
+    <div class="field"><label>Wanderer Raw Cap</label><input type="number" id="rule_wandererCap" min="3" max="10" value="5" /></div>
+  </div>
+  <div class="field">
+    <label>Herd Animal Interaction Mode</label>
+    <select id="rule_herdMode">
+      <option value="ESCORT_TO_DINING">Cook Escorts -> Dining Shelter (2 Raw)</option>
+      <option value="DUAL_TEMPLE_AND_MERCHANT_PEN">Crafter -> Temple Altar (No Hunger) + Merchant -> 1x1 Pen</option>
+    </select>
+  </div>
+  <label class="check-row">
+    <input type="checkbox" id="rule_freeDiningAfterShop" />
+    Dining Hall costs 0 Raw after Workshop is built
+  </label>
+</div>
+
+<script>
+const SPRITE_SLOTS = [
+  { key: 'TENT',         cat: 'buildings', label: 'Tent / Hut (1x1)',      w: 52,  h: 44, ax: 26, ay: 31, fp: [1,1] },
+  { key: 'HOME_FRAME',   cat: 'buildings', label: 'Citizen House (1x1)',   w: 52,  h: 48, ax: 26, ay: 35, fp: [1,1] },
+  { key: 'HALL',         cat: 'buildings', label: 'Town Hall (2x2)',       w: 104, h: 76, ax: 52, ay: 50, fp: [2,2] },
+  { key: 'WORKSHOP',     cat: 'buildings', label: 'Workshop / Temple (2x1)',w: 78, h: 56, ax: 39, ay: 40, fp: [2,1] },
+  { key: 'WORKSHOP_UPG', cat: 'buildings', label: 'Workshop Upgraded (2x1)',w: 78, h: 56, ax: 39, ay: 40, fp: [2,1] },
+  { key: 'MARKET',       cat: 'buildings', label: 'Market / Agora (2x1)',  w: 78,  h: 54, ax: 39, ay: 38, fp: [2,1] },
+  { key: 'DINING',       cat: 'buildings', label: 'Dining / Baths (1x1)',  w: 52,  h: 48, ax: 26, ay: 35, fp: [1,1] },
+  { key: 'DINING_UPG',   cat: 'buildings', label: 'Dining + Shelter (1x1)',w: 52,  h: 48, ax: 26, ay: 35, fp: [1,1] },
+  { key: 'TREE1',        cat: 'nature',    label: 'Tree 1 (1x1)',          w: 36,  h: 44, ax: 18, ay: 36, fp: [1,1] },
+  { key: 'TREE2',        cat: 'nature',    label: 'Tree 2 (1x1)',          w: 36,  h: 44, ax: 18, ay: 36, fp: [1,1] },
+  { key: 'SHRUB',        cat: 'nature',    label: 'Shrub (1x1)',           w: 32,  h: 28, ax: 16, ay: 22, fp: [1,1] },
+  { key: 'ROCK',         cat: 'nature',    label: 'Rock / Stone (1x1)',    w: 32,  h: 28, ax: 16, ay: 22, fp: [1,1] },
+  { key: 'RUINS',        cat: 'nature',    label: 'Ruins (1x1)',           w: 42,  h: 36, ax: 21, ay: 28, fp: [1,1] },
+  { key: 'WANDERER',     cat: 'characters',label: 'Wanderer Sheet',        w: 80,  h: 28, ax: 10, ay: 26, fp: [1,1] },
+  { key: 'LEADER',       cat: 'characters',label: 'Leader Sheet',          w: 88,  h: 30, ax: 11, ay: 28, fp: [1,1] },
+  { key: 'HARVESTER',    cat: 'characters',label: 'Harvester Sheet',       w: 80,  h: 28, ax: 10, ay: 26, fp: [1,1] },
+  { key: 'CRAFTER',      cat: 'characters',label: 'Crafter Sheet',         w: 80,  h: 28, ax: 10, ay: 26, fp: [1,1] },
+  { key: 'SHOPKEEPER',   cat: 'characters',label: 'Shop Keeper Sheet',     w: 80,  h: 28, ax: 10, ay: 26, fp: [1,1] },
+  { key: 'COOK',         cat: 'characters',label: 'Cook Sheet',            w: 80,  h: 28, ax: 10, ay: 26, fp: [1,1] },
+  { key: 'HERD_ANIMAL',  cat: 'characters',label: 'Herd Animal Sheet',     w: 104, h: 24, ax: 13, ay: 22, fp: [1,1] }
+];
+
+const slotImages = {}; // key -> HTMLImageElement
+let selectedSlotKey = 'HALL';
+
+function renderSlotList() {
+  const el = document.getElementById('slotList');
+  el.innerHTML = '';
+  SPRITE_SLOTS.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'slot-item' + (s.key === selectedSlotKey ? ' active' : '');
+    const hasImg = !!slotImages[s.key];
+    div.innerHTML = `<span>${s.label}</span><span class="slot-badge ${hasImg ? 'ready' : ''}">${hasImg ? 'PNG LOADED' : 'PROCEDURAL'}</span>`;
+    div.onclick = () => {
+      selectedSlotKey = s.key;
+      document.getElementById('anchorXInput').value = s.ax;
+      document.getElementById('anchorYInput').value = s.ay;
+      renderSlotList();
+      drawIsoPreview();
+    };
+    el.appendChild(div);
+  });
+}
+
+function handleSpriteUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      slotImages[selectedSlotKey] = img;
+      const slot = SPRITE_SLOTS.find(s => s.key === selectedSlotKey);
+      if (slot) {
+        slot.w = img.width;
+        slot.h = img.height;
+        slot.ax = Math.floor(img.width / 2);
+        slot.ay = Math.max(8, img.height - 10);
+        document.getElementById('anchorXInput').value = slot.ax;
+        document.getElementById('anchorYInput').value = slot.ay;
+      }
+      renderSlotList();
+      drawIsoPreview();
+      packAtlasCanvas();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateCurrentAnchor() {
+  const slot = SPRITE_SLOTS.find(s => s.key === selectedSlotKey);
+  if (!slot) return;
+  slot.ax = parseInt(document.getElementById('anchorXInput').value, 10) || 0;
+  slot.ay = parseInt(document.getElementById('anchorYInput').value, 10) || 0;
+  drawIsoPreview();
+  packAtlasCanvas();
+}
+
+function drawIsoPreview() {
+  const c = document.getElementById('isoPreview');
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, c.width, c.height);
+
+  const slot = SPRITE_SLOTS.find(s => s.key === selectedSlotKey);
+  const cx = 160, cy = 130;
+  const [fw, fh] = slot.fp;
+  const hw = 26, hh = 13;
+
+  // Draw 2:1 isometric footprint diamond
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - (fw + fh) * hh * 0.5);
+  ctx.lineTo(cx + fw * hw, cy + (fw - fh) * hh * 0.5);
+  ctx.lineTo(cx + (fw - fh) * hw, cy + (fw + fh) * hh * 0.5);
+  ctx.lineTo(cx - fh * hw, cy + (fh - fw) * hh * 0.5);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(72, 150, 82, 0.35)';
+  ctx.fill();
+  ctx.strokeStyle = '#70BA68';
+  ctx.stroke();
+
+  const img = slotImages[slot.key];
+  if (img) {
+    ctx.drawImage(img, cx - slot.ax, cy - slot.ay);
+  } else {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px monospace';
+    ctx.fillText(`No PNG uploaded for ${slot.key}`, cx - 80, cy - 30);
+  }
+
+  // Anchor crosshair
+  ctx.fillStyle = '#fde047';
+  ctx.fillRect(cx - 4, cy, 9, 1);
+  ctx.fillRect(cx, cy - 4, 1, 9);
+}
+
+document.getElementById('isoPreview').addEventListener('mousedown', e => {
+  const r = e.target.getBoundingClientRect();
+  const mx = ((e.clientX - r.left) / r.width) * 320;
+  const my = ((e.clientY - r.top) / r.height) * 200;
+  const slot = SPRITE_SLOTS.find(s => s.key === selectedSlotKey);
+  if (!slot) return;
+  // Adjust anchor so clicked pixel moves to diamond center (160, 130)
+  slot.ax += Math.round(mx - 160);
+  slot.ay += Math.round(my - 130);
+  document.getElementById('anchorXInput').value = slot.ax;
+  document.getElementById('anchorYInput').value = slot.ay;
+  drawIsoPreview();
+  packAtlasCanvas();
+});
+
+function packAtlasCanvas() {
+  const atlas = document.getElementById('atlasCanvas');
+  const ctx = atlas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, atlas.width, atlas.height);
+
+  const sheetMeta = { meta: { atlas: 'atlas.png', tileWidth: 52, tileHeight: 26, zScale: 15 }, buildings: {}, nature: {}, characters: {} };
+  let curX = 2, curY = 2, rowH = 0;
+
+  SPRITE_SLOTS.forEach(s => {
+    const img = slotImages[s.key];
+    if (!img) return;
+    if (curX + img.width + 2 > atlas.width) {
+      curX = 2;
+      curY += rowH + 4;
+      rowH = 0;
+    }
+    ctx.drawImage(img, curX, curY);
+    rowH = Math.max(rowH, img.height);
+
+    const rect = { x: curX, y: curY, w: img.width, h: img.height, anchorX: s.ax, anchorY: s.ay };
+    if (s.cat === 'buildings') sheetMeta.buildings[s.key] = { footprint: s.fp, frames: [rect] };
+    else if (s.cat === 'nature') sheetMeta.nature[s.key] = rect;
+    else if (s.cat === 'characters') sheetMeta.characters[s.key] = { ...rect, walkFrames: 2 };
+
+    curX += img.width + 4;
+  });
+
+  return sheetMeta;
+}
+
+function buildScenarioConfigObject() {
+  const enabledModes = ['STRICT', 'KIND', 'RECRUIT', 'OFF'].filter(k => document.getElementById('lm_' + k).checked);
+  return {
+    id: document.getElementById('cfg_id').value || 'custom_theme',
+    titles: {
+      pageTitle: document.getElementById('cfg_pageTitle').value,
+      wanderers: document.getElementById('cfg_wanderers').value,
+      leader: document.getElementById('cfg_leader').value,
+      herdAnimal: document.getElementById('cfg_herdAnimal').value,
+      buildings: {
+        TENT: document.getElementById('b_TENT').value,
+        HALL: document.getElementById('b_HALL').value,
+        WORKSHOP: document.getElementById('b_WORKSHOP').value,
+        MARKET: document.getElementById('b_MARKET').value,
+        DINING: document.getElementById('b_DINING').value
+      },
+      jobs: {
+        UNASSIGNED: document.getElementById('j_UNASSIGNED').value,
+        HARVESTER: document.getElementById('j_HARVESTER').value,
+        CRAFTER: document.getElementById('j_CRAFTER').value,
+        SHOPKEEPER: document.getElementById('j_SHOPKEEPER').value,
+        COOK: document.getElementById('j_COOK').value
+      }
+    },
+    rules: {
+      enabledLeaderModes: enabledModes,
+      defaultLeaderMode: document.getElementById('rule_defaultLeader').value,
+      recruiterJobKey: document.getElementById('rule_recruiter').value,
+      defaultTaxEveryX: parseInt(document.getElementById('rule_taxX').value, 10) || 0,
+      wandererMaxRaw: parseInt(document.getElementById('rule_wandererCap').value, 10) || 5,
+      herdAnimalBehaviour: document.getElementById('rule_herdMode').value,
+      freeDiningAfterWorkshop: document.getElementById('rule_freeDiningAfterShop').checked
+    }
+  };
+}
+
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function exportSeparateFiles() {
+  const spritesJson = packAtlasCanvas();
+  const atlas = document.getElementById('atlasCanvas');
+  atlas.toBlob(blob => downloadBlob(blob, 'atlas.png'));
+  downloadBlob(new Blob([JSON.stringify(spritesJson, null, 2)], { type: 'application/json' }), 'sprites.json');
+}
+
+function exportUnifiedGamePack() {
+  const spritesJson = packAtlasCanvas();
+  const scenario = buildScenarioConfigObject();
+  const pack = {
+    ...scenario,
+    sprites: spritesJson,
+    atlasDataUrl: document.getElementById('atlasCanvas').toDataURL('image/png')
+  };
+  downloadBlob(
+    new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' }),
+    `${scenario.id}.scenario.json`
+  );
+}
+
+function loadPreset(name) {
+  if (name === 'versailles') {
+    document.getElementById('cfg_id').value = 'versailles_1683';
+    document.getElementById('cfg_pageTitle').value = 'Tiny Hearths — Versailles, 1683';
+    document.getElementById('cfg_wanderers').value = 'Serfs';
+    document.getElementById('cfg_leader').value = 'LOUIS XIV';
+    document.getElementById('cfg_herdAnimal').value = 'Cattle Ox';
+    document.getElementById('b_TENT').value = 'Peasant Hut';
+    document.getElementById('b_HALL').value = 'Versailles';
+    document.getElementById('b_WORKSHOP').value = 'Atelier';
+    document.getElementById('b_MARKET').value = 'Royal Port';
+    document.getElementById('b_DINING').value = 'Cathédrale';
+    document.getElementById('j_UNASSIGNED').value = 'Serf';
+    document.getElementById('j_HARVESTER').value = 'Harvester';
+    document.getElementById('j_CRAFTER').value = 'Artisan';
+    document.getElementById('j_SHOPKEEPER').value = 'Merchant Elite';
+    document.getElementById('j_COOK').value = 'R.C. Priest';
+    document.getElementById('lm_STRICT').checked = true;
+    document.getElementById('lm_KIND').checked = false;
+    document.getElementById('lm_RECRUIT').checked = true;
+    document.getElementById('lm_OFF').checked = true;
+    document.getElementById('rule_defaultLeader').value = 'STRICT';
+    document.getElementById('rule_recruiter').value = 'COOK';
+    document.getElementById('rule_taxX').value = 2;
+    document.getElementById('rule_herdMode').value = 'ESCORT_TO_DINING';
+    document.getElementById('rule_freeDiningAfterShop').checked = true;
+  } else {
+    document.getElementById('cfg_id').value = 'antiquety';
+    document.getElementById('cfg_pageTitle').value = 'Tiny Hearths — Antiquety';
+    document.getElementById('cfg_wanderers').value = 'Wanderers';
+    document.getElementById('cfg_leader').value = 'CAESAR';
+    document.getElementById('cfg_herdAnimal').value = 'Goat';
+    document.getElementById('b_TENT').value = 'Woven Canopy';
+    document.getElementById('b_HALL').value = 'Acropolis';
+    document.getElementById('b_WORKSHOP').value = 'Temple';
+    document.getElementById('b_MARKET').value = 'Agora';
+    document.getElementById('b_DINING').value = 'Roman Baths';
+    document.getElementById('j_UNASSIGNED').value = 'Wanderer';
+    document.getElementById('j_HARVESTER').value = 'Citizen';
+    document.getElementById('j_CRAFTER').value = 'Priest';
+    document.getElementById('j_SHOPKEEPER').value = 'Merchant';
+    document.getElementById('j_COOK').value = 'Philosopher';
+    document.getElementById('lm_STRICT').checked = true;
+    document.getElementById('lm_KIND').checked = true;
+    document.getElementById('lm_RECRUIT').checked = true;
+    document.getElementById('lm_OFF').checked = true;
+    document.getElementById('rule_defaultLeader').value = 'OFF';
+    document.getElementById('rule_recruiter').value = 'LEADER';
+    document.getElementById('rule_taxX').value = 5;
+    document.getElementById('rule_herdMode').value = 'DUAL_TEMPLE_AND_MERCHANT_PEN';
+    document.getElementById('rule_freeDiningAfterShop').checked = false;
+  }
+}
+
+function importScenarioPack(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const pack = JSON.parse(ev.target.result);
+    if (pack.id) document.getElementById('cfg_id').value = pack.id;
+    if (pack.titles?.pageTitle) document.getElementById('cfg_pageTitle').value = pack.titles.pageTitle;
+    if (pack.titles?.wanderers) document.getElementById('cfg_wanderers').value = pack.titles.wanderers;
+    if (pack.titles?.leader) document.getElementById('cfg_leader').value = pack.titles.leader;
+    if (pack.titles?.herdAnimal) document.getElementById('cfg_herdAnimal').value = pack.titles.herdAnimal;
+    if (pack.titles?.buildings) {
+      Object.entries(pack.titles.buildings).forEach(([k, v]) => {
+        const inp = document.getElementById('b_' + k);
+        if (inp) inp.value = v;
+      });
+    }
+    if (pack.titles?.jobs) {
+      Object.entries(pack.titles.jobs).forEach(([k, v]) => {
+        const inp = document.getElementById('j_' + k);
+        if (inp) inp.value = v;
+      });
+    }
+    if (pack.rules) {
+      ['STRICT', 'KIND', 'RECRUIT', 'OFF'].forEach(m => {
+        document.getElementById('lm_' + m).checked = pack.rules.enabledLeaderModes?.includes(m) ?? true;
+      });
+      document.getElementById('rule_defaultLeader').value = pack.rules.defaultLeaderMode || 'OFF';
+      document.getElementById('rule_recruiter').value = pack.rules.recruiterJobKey || 'LEADER';
+      document.getElementById('rule_taxX').value = pack.rules.defaultTaxEveryX ?? 5;
+      document.getElementById('rule_herdMode').value = pack.rules.herdAnimalBehaviour || 'ESCORT_TO_DINING';
+      document.getElementById('rule_freeDiningAfterShop').checked = !!pack.rules.freeDiningAfterWorkshop;
+    }
+  };
+  reader.readAsText(file);
+}
+
+loadPreset('versailles');
+renderSlotList();
+drawIsoPreview();
+</script>
+</body>
+</html>
