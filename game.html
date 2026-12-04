@@ -1,1 +1,3698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiny Hearths — 2.5D Isometric Engine</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #05080f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    #viewport-wrap {
+      width: min(100vw, 177.78vh);
+      height: min(100vh, 56.25vw);
+      position: relative;
+      background: #070b14;
+      box-shadow: 0 0 0 3px #1e293b, 0 28px 70px rgba(0, 0, 0, 0.92);
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+  </div>
+  <input type="file" id="packFileInput" accept=".json" style="display:none" />
 
+<script>
+// ============================================================================
+// DEFAULT BASE THEME & SCENARIO RULES (OVERRIDDEN BY IMPORTED SCENARIO PACKS)
+// ============================================================================
+const THEME_CONFIG = {
+  id: 'base_engine',
+  meta: {
+    pageTitle: 'Tiny Hearths — Base Engine',
+    themeName: 'Tiny Hearths',
+    eraSubtitle: '2.5D Isometric Sandbox',
+  },
+  titles: {
+    wanderers: 'Wanderers',
+    wandererSingular: 'Wanderer',
+    citizens: 'Citizens',
+    leader: 'Leader',
+    herdAnimal: 'Herd Animal',
+    buildings: {
+      tent: { name: 'Wanderer Tent' },
+      framedHome: { name: 'Citizen Home' },
+      hall: { name: 'Town Hall' },
+      workshop: { name: 'Workshop' },
+      market: { name: 'Marketplace' },
+      dining: { name: 'Dining Hall' },
+      shelter: { name: 'Animal Shelter', costRaw: 2 },
+    },
+    jobs: {
+      unassigned: 'Unassigned',
+      harvester: 'Harvester',
+      crafter: 'Crafter',
+      shopKeeper: 'Shop Keeper',
+      cook: 'Cook',
+    },
+    leaderModes: {
+      strict: 'Strict',
+      kind: 'Kind',
+      recruit: 'Recruit',
+      off: 'Off',
+    },
+  },
+  terrain: {
+    stage0Lush:     { base: '#4d8f3a', shade: '#396e29', highlight: '#62ab49' },
+    stage1Patchy:   { patch: '#7b8a42', underRim: '#594227' },
+    stage2Depleted: { base: '#c29b61', ripple: '#b58e55', pebble: '#6e5a44' },
+  },
+  backdrop: {
+    voidSkyTop: '#050811',
+    voidSkyBottom: '#0b1220',
+    ambientDust: '#94a3b8',
+    islandCrust: {
+      turfLip: '#478a36',
+      soilLeft: '#5c3a1e',
+      soilRight: '#4a2e16',
+      bedrockLeft: '#323b4d',
+      bedrockRight: '#272e3d',
+    },
+    roads: { fill: '#94a3b8', border: '#475569', highlight: '#cbd5e1' },
+    fences: { post: '#b07d4f', postShade: '#5c3a1e', rail: '#9a6538', railShade: '#4a2c14', finial: '#d6a87c' },
+  },
+  buildings: {
+    tent:       { walls: '#d97706', wallsShade: '#92400e', timber: '#78350f', roof: '#fcd34d', roofLeft: '#d97706', roofRight: '#92400e' },
+    framedHome: { stone: '#ebe3d5', stoneLeft: '#d6cebe', stoneRight: '#b8ae9c', timber: '#5c4028', roof: '#2563eb', roofShade: '#1e3a8a', accent: '#60a5fa' },
+    hall:       { facade: '#ede8de', wallLeft: '#dcd6ca', wallRight: '#b8b0a0', mansardRoof: '#dc2626', roofRight: '#7f1d1d', goldTrim: '#facc15', courtyard: '#94a3b8' },
+    workshop:   { stone: '#dce4ee', wallLeft: '#cbd5e1', wallRight: '#94a3b8', roof: '#475569', roofRight: '#1e293b', skylight: '#f87171', fireOuter: '#FF6B2B', fireInner: '#FFF3B0' },
+    market:     { dockWood: '#78350f', wallLeft: '#fef3c7', wallRight: '#d6c79c', awningPrimary: '#dc2626', awningSecondary: '#ffffff' },
+    dining:     { stone: '#ffedd5', wallLeft: '#fed7aa', wallRight: '#d6b89c', spireRoof: '#ea580c', roofRight: '#7c2d12', goldCross: '#fef08a' },
+    shelter:    { timber: '#5c3a1e', thatch: '#b07d4f', thatchShade: '#78350f', hay: '#eab308' },
+  },
+  nature: {
+    tree1: { foliage: '#1f5c2e', shade: '#12381b', hi: '#4caf50', trunk: '#5c3a21' },
+    tree2: { foliage: '#65a30d', shade: '#3f6212', hi: '#a3e635', trunk: '#e2e8f0' },
+    shrub: { foliage: '#16a34a', shade: '#14532d', flower: '#f43f5e', highlight: '#4ade80' },
+    rock:  { base: '#64748b', left: '#475569', right: '#334155', highlight: '#cbd5e1' },
+    grass: { blade: '#65a30d', tip: '#bef264' },
+    ruins: { stone: '#94a3b8', left: '#64748b', right: '#475569', moss: '#22c55e', water: '#38bdf8' },
+  },
+  characters: {
+    leader:   { wig: '#facc15', wigShade: '#ca8a04', mantle: '#eab308', ermine: '#fef08a', goldTrim: '#facc15', skin: '#fef08a' },
+    wanderer: { outfit: '#d97706', accent: '#78350f', skin: '#fcd34d' },
+    citizen:  { outfit: '#3b82f6', accent: '#1d4ed8', skin: '#e2e8f0' },
+    jobs: {
+      unassigned: '#64748b',
+      harvester: '#10b981',
+      crafter: '#a855f7',
+      shopKeeper: '#22c55e',
+      cook: '#f97316',
+      cookCollar: '#ffffff',
+    },
+  },
+  herdAnimal: {
+    species: 'Herd Animal',
+    coat: '#5c3a21',
+    coatShade: '#3b2516',
+    mane: '#24150b',
+    horns: '#dfd7c5',
+    snout: '#8a5a36',
+    packKit: '#d97706',
+  },
+  hudIcons: {
+    raw:        { primary: '#78350f', secondary: '#fde68a' },
+    supplies:   { primary: '#b45309', secondary: '#facc15' },
+    food:       { primary: '#ea580c', secondary: '#fbbf24' },
+    points:     { primary: '#facc15', secondary: '#fef9c3' },
+    packedTent: { primary: '#d97706', secondary: '#78350f' },
+    herd:       { primary: '#8a5a36', secondary: '#dfd7c5' },
+  },
+  rules: {
+    enabledLeaderModes: ['STRICT', 'KIND', 'RECRUIT', 'OFF'],
+    defaultLeaderMode: 'OFF',
+    recruiterJobKey: 'LEADER', // 'LEADER' | 'COOK' | 'SHOPKEEPER'
+    defaultTaxEveryX: 5,
+    wandererMaxRaw: 5,
+    herdAnimalBehaviour: 'ESCORT_TO_DINING', // 'ESCORT_TO_DINING' | 'DUAL_TEMPLE_AND_MERCHANT_PEN'
+    freeDiningAfterWorkshop: false,
+  }
+};
+
+// ============================================================================
+// EXTERNAL SPRITE ATLAS LOADER (SUPPORTS BASE64 PACKS & FILE PATHS)
+// ============================================================================
+const spriteAtlas = {
+  image: null,
+  sheet: null,
+  loaded: false,
+
+  async loadFromPack(pack) {
+    this.loaded = false;
+    this.image = null;
+    this.sheet = pack.sprites || null;
+    if (!pack.atlasDataUrl || !this.sheet) return;
+    await new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => { this.image = img; this.loaded = true; resolve(); };
+      img.onerror = () => resolve();
+      img.src = pack.atlasDataUrl;
+    });
+  },
+
+  drawBuilding(ctx, key, sx, sy, rot, zoom, opts = {}) {
+    if (!this.loaded || !this.sheet?.buildings) return false;
+    const lookupKey = (opts.upgraded && this.sheet.buildings[key + '_UPG']) ? (key + '_UPG') : key;
+    const def = this.sheet.buildings[lookupKey];
+    if (!def || !def.frames?.length) return false;
+    const f = def.frames[(rot + (opts.mirrored ? 2 : 0)) % def.frames.length];
+    ctx.drawImage(
+      this.image, f.x, f.y, f.w, f.h,
+      Math.round(sx - f.anchorX * zoom), Math.round(sy - f.anchorY * zoom),
+      Math.round(f.w * zoom), Math.round(f.h * zoom)
+    );
+    return true;
+  },
+
+  drawNature(ctx, kind, sx, sy, zoom) {
+    if (!this.loaded || !this.sheet?.nature?.[kind]) return false;
+    const f = this.sheet.nature[kind];
+    ctx.drawImage(
+      this.image, f.x, f.y, f.w, f.h,
+      Math.round(sx - f.anchorX * zoom), Math.round(sy - f.anchorY * zoom),
+      Math.round(f.w * zoom), Math.round(f.h * zoom)
+    );
+    return true;
+  },
+
+  drawActor(ctx, roleKey, sx, sy, screenFacing, step, zoom) {
+    if (!this.loaded || !this.sheet?.characters?.[roleKey]) return false;
+    const def = this.sheet.characters[roleKey];
+    const colsPerDir = def.walkFrames || 2;
+    const frameW = Math.floor(def.w / (4 * colsPerDir)) || 20;
+    const col = (screenFacing * colsPerDir) + (step % colsPerDir);
+    ctx.drawImage(
+      this.image, def.x + col * frameW, def.y, frameW, def.h,
+      Math.round(sx - def.anchorX * zoom), Math.round(sy - def.anchorY * zoom),
+      Math.round(frameW * zoom), Math.round(def.h * zoom)
+    );
+    return true;
+  }
+};
+
+function applyScenarioPack(pack) {
+  if (pack.id) THEME_CONFIG.id = pack.id;
+  if (pack.titles) {
+    if (pack.titles.pageTitle) { THEME_CONFIG.meta.pageTitle = pack.titles.pageTitle; document.title = pack.titles.pageTitle; }
+    if (pack.titles.wanderers) THEME_CONFIG.titles.wanderers = pack.titles.wanderers;
+    if (pack.titles.wandererSingular) THEME_CONFIG.titles.wandererSingular = pack.titles.wandererSingular;
+    if (pack.titles.leader) THEME_CONFIG.titles.leader = pack.titles.leader;
+    if (pack.titles.herdAnimal) THEME_CONFIG.titles.herdAnimal = pack.titles.herdAnimal;
+    if (pack.titles.buildings) {
+      Object.entries(pack.titles.buildings).forEach(([k, val]) => {
+        const mapKey = { TENT: 'tent', HALL: 'hall', WORKSHOP: 'workshop', MARKET: 'market', DINING: 'dining' }[k] || k;
+        if (THEME_CONFIG.titles.buildings[mapKey]) {
+          THEME_CONFIG.titles.buildings[mapKey].name = typeof val === 'string' ? val : val.name;
+        }
+      });
+    }
+    if (pack.titles.jobs) {
+      const jMap = { UNASSIGNED: 'unassigned', HARVESTER: 'harvester', CRAFTER: 'crafter', SHOPKEEPER: 'shopKeeper', COOK: 'cook' };
+      Object.entries(pack.titles.jobs).forEach(([k, val]) => {
+        const target = jMap[k] || k;
+        if (THEME_CONFIG.titles.jobs[target] !== undefined) THEME_CONFIG.titles.jobs[target] = val;
+      });
+    }
+  }
+  if (pack.terrain) Object.assign(THEME_CONFIG.terrain, pack.terrain);
+  if (pack.backdrop) Object.assign(THEME_CONFIG.backdrop, pack.backdrop);
+  if (pack.buildings) Object.assign(THEME_CONFIG.buildings, pack.buildings);
+  if (pack.nature) Object.assign(THEME_CONFIG.nature, pack.nature);
+  if (pack.characters) Object.assign(THEME_CONFIG.characters, pack.characters);
+  if (pack.herdAnimal) Object.assign(THEME_CONFIG.herdAnimal, pack.herdAnimal);
+  if (pack.hudIcons) Object.assign(THEME_CONFIG.hudIcons, pack.hudIcons);
+
+  if (pack.rules) {
+    Object.assign(THEME_CONFIG.rules, pack.rules);
+    state.economy.taxEveryX = THEME_CONFIG.rules.defaultTaxEveryX;
+    if (state.communityUnlocked && THEME_CONFIG.rules.enabledLeaderModes.includes(THEME_CONFIG.rules.defaultLeaderMode)) {
+      state.leaderType = THEME_CONFIG.rules.defaultLeaderMode;
+    }
+  }
+
+  // Refresh building & job arrays
+  BUILDINGS[0].name = THEME_CONFIG.titles.buildings.tent.name;
+  BUILDINGS[1].name = THEME_CONFIG.titles.buildings.hall.name;
+  BUILDINGS[2].name = THEME_CONFIG.titles.buildings.workshop.name;
+  BUILDINGS[3].name = THEME_CONFIG.titles.buildings.market.name;
+  BUILDINGS[4].name = THEME_CONFIG.titles.buildings.dining.name;
+
+  COMMUNITY_JOBS[0].label = THEME_CONFIG.titles.jobs.unassigned;
+  COMMUNITY_JOBS[1].label = THEME_CONFIG.titles.jobs.harvester;
+  COMMUNITY_JOBS[2].label = THEME_CONFIG.titles.jobs.crafter;
+  COMMUNITY_JOBS[3].label = THEME_CONFIG.titles.jobs.shopKeeper;
+  COMMUNITY_JOBS[4].label = THEME_CONFIG.titles.jobs.cook;
+
+  spriteAtlas.loadFromPack(pack);
+  invalidateGroundCache();
+}
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+// ============================================================================
+// 16:9 VIEWPORT & 2.5D ISOMETRIC CAMERA ARCHITECTURE
+// ============================================================================
+const W = 960, H = 540;
+const COLS = 15, ROWS = 15;
+const SIM_TILE = 32;
+const ISO_TILE_W = 52;
+const ISO_TILE_H = 26;
+const Z_SCALE = 15;
+
+const camera = {
+  rotation: 0,
+  zoom: 1.0,
+  offsetX: Math.floor(W * 0.5),
+  offsetY: 54,
+  isPanning: false,
+  panStartX: 0,
+  panStartY: 0,
+  panOrigX: 0,
+  panOrigY: 0
+};
+const ZOOM_STEPS = [0.75, 1.0, 1.25, 1.5];
+
+const PAUSE_BTN = { x: 8, y: 6, w: 98, h: 24 };
+const DOCK_W = 212;
+const TAB_W = 20;
+const DOCK_TOP_Y = 36;
+const DOCK_BOTTOM_PAD = 8;
+const DOCK_H = H - DOCK_TOP_Y - DOCK_BOTTOM_PAD;
+
+const ROAD_SPEED = 0.42;
+const HERD_COMPANION_SPEED = ROAD_SPEED * 0.75;
+const OFFROAD_SPEED = ROAD_SPEED * 0.25;
+const WILD_HERD_SPEED = ROAD_SPEED * 0.18;
+
+const REGEN_SECONDS = 75;
+const SOIL_RESTORE_SECONDS = 300;
+const HERD_SPAWN_INTERVAL = 300;
+const SHELTER_UPGRADE_RAW_COST = 2;
+const SHELTER_PRODUCE_SECONDS = 26;
+const ROAM_HUNGER_SECONDS = 18;
+const HUNGER_UNASSIGNED_GRACE = 60;
+const HUNGER_MAROON_BLINK = 15;
+const HOVER_HOLD_MS = 2000;
+const PAN_OPEN_SPEED = 4.2;
+const PAN_CLOSE_SPEED = 0.85;
+
+const VOID_MOTES = Array.from({ length: 42 }, (_, i) => ({
+  x: (i * 97) % W,
+  y: (i * 61) % H,
+  s: (i % 2) + 1,
+  spd: 0.08 + (i % 5) * 0.03,
+  alpha: 0.16 + (i % 4) * 0.08
+}));
+
+// ============================================================================
+// isoCamera — 4-WAY ROTATION, 2:1 DIMETRIC PROJECTION & INVERSE PICKING
+// ============================================================================
+function rotateGridCoords(gx, gy, gridW, gridH, rotation) {
+  switch (rotation & 3) {
+    case 0: return { rx: gx, ry: gy };
+    case 1: return { rx: gridH - 1 - gy, ry: gx };
+    case 2: return { rx: gridW - 1 - gx, ry: gridH - 1 - gy };
+    case 3: return { rx: gy, ry: gridW - 1 - gx };
+    default: return { rx: gx, ry: gy };
+  }
+}
+
+function inverseRotateGridCoords(rx, ry, gridW, gridH, rotation) {
+  switch (rotation & 3) {
+    case 0: return { gx: rx, gy: ry };
+    case 1: return { gx: ry, gy: gridH - 1 - rx };
+    case 2: return { gx: gridW - 1 - rx, gy: gridH - 1 - ry };
+    case 3: return { gx: gridW - 1 - ry, gy: rx };
+    default: return { gx: rx, gy: ry };
+  }
+}
+
+function rotateFootprint(gx, gy, w, h, gridW, gridH, rotation) {
+  const c0 = rotateGridCoords(gx, gy, gridW, gridH, rotation);
+  const c1 = rotateGridCoords(gx + w - 1, gy + h - 1, gridW, gridH, rotation);
+  const minRx = Math.min(c0.rx, c1.rx);
+  const maxRx = Math.max(c0.rx, c1.rx);
+  const minRy = Math.min(c0.ry, c1.ry);
+  const maxRy = Math.max(c0.ry, c1.ry);
+  return { rx: minRx, ry: minRy, rotW: maxRx - minRx + 1, rotH: maxRy - minRy + 1 };
+}
+
+function rotateContinuousCoords(fx, fy, gridW, gridH, rotation) {
+  switch (rotation & 3) {
+    case 0: return { rx: fx, ry: fy };
+    case 1: return { rx: gridH - fy, ry: fx };
+    case 2: return { rx: gridW - fx, ry: gridH - fy };
+    case 3: return { rx: fy, ry: gridW - fx };
+    default: return { rx: fx, ry: fy };
+  }
+}
+
+function gridToScreen(rx, ry, rz = 0) {
+  const hw = (ISO_TILE_W * 0.5) * camera.zoom;
+  const hh = (ISO_TILE_H * 0.5) * camera.zoom;
+  const zs = Z_SCALE * camera.zoom;
+  return {
+    x: (rx - ry) * hw + camera.offsetX,
+    y: (rx + ry) * hh - (rz * zs) + camera.offsetY
+  };
+}
+
+function simPosToScreen(simX, simY, rz = 0) {
+  const rot = rotateContinuousCoords(simX / SIM_TILE, simY / SIM_TILE, COLS, ROWS, camera.rotation);
+  return gridToScreen(rot.rx, rot.ry, rz);
+}
+
+function screenToGrid(mouseX, mouseY) {
+  const hw = (ISO_TILE_W * 0.5) * camera.zoom;
+  const hh = (ISO_TILE_H * 0.5) * camera.zoom;
+  const dx = (mouseX - camera.offsetX) / hw;
+  const dy = (mouseY - camera.offsetY) / hh;
+  const rx = Math.floor((dx + dy) * 0.5);
+  const ry = Math.floor((dy - dx) * 0.5);
+  if (rx < 0 || ry < 0 || rx >= COLS || ry >= ROWS) return { gx: -1, gy: -1 };
+  return inverseRotateGridCoords(rx, ry, COLS, ROWS, camera.rotation);
+}
+
+function rotateCamera(delta) {
+  camera.rotation = (camera.rotation + delta + 4) % 4;
+  invalidateGroundCache();
+}
+
+function stepCameraZoom(dir) {
+  let idx = ZOOM_STEPS.findIndex(z => Math.abs(z - camera.zoom) < 0.01);
+  if (idx === -1) idx = 1;
+  camera.zoom = ZOOM_STEPS[Math.max(0, Math.min(ZOOM_STEPS.length - 1, idx + dir))];
+}
+
+function resetCameraView() {
+  camera.zoom = 1.0;
+  camera.offsetX = Math.floor(W * 0.5);
+  camera.offsetY = 54;
+}
+
+// ============================================================================
+// OFFSCREEN GROUND DIAMOND & FLOATING ISLAND CRUST CACHE
+// ============================================================================
+const groundCache = {
+  canvas: document.createElement('canvas'),
+  dirty: true,
+  padX: 460,
+  padY: 120
+};
+groundCache.canvas.width = 920;
+groundCache.canvas.height = 560;
+const gCtx = groundCache.canvas.getContext('2d');
+gCtx.imageSmoothingEnabled = false;
+
+function invalidateGroundCache() {
+  groundCache.dirty = true;
+}
+
+function localIsoPt(rx, ry, rz = 0) {
+  return {
+    x: (rx - ry) * (ISO_TILE_W * 0.5) + groundCache.padX,
+    y: (rx + ry) * (ISO_TILE_H * 0.5) - (rz * Z_SCALE) + groundCache.padY
+  };
+}
+
+function fillIsoDiamond(c, rx, ry, w, h, color, strokeCol = null) {
+  const top = localIsoPt(rx, ry);
+  const right = localIsoPt(rx + w, ry);
+  const bottom = localIsoPt(rx + w, ry + h);
+  const left = localIsoPt(rx, ry + h);
+
+  c.beginPath();
+  c.moveTo(top.x, top.y);
+  c.lineTo(right.x, right.y);
+  c.lineTo(bottom.x, bottom.y);
+  c.lineTo(left.x, left.y);
+  c.closePath();
+  c.fillStyle = color;
+  c.fill();
+  if (strokeCol) { c.strokeStyle = strokeCol; c.lineWidth = 1; c.stroke(); }
+}
+
+function bakeGroundLayer() {
+  const c = gCtx;
+  c.clearRect(0, 0, groundCache.canvas.width, groundCache.canvas.height);
+
+  const B = THEME_CONFIG.backdrop;
+  const T = THEME_CONFIG.terrain;
+  const R = THEME_CONFIG.backdrop.roads;
+
+  const frontSouth = localIsoPt(0, ROWS);
+  const frontTip   = localIsoPt(COLS, ROWS);
+  const frontEast  = localIsoPt(COLS, 0);
+
+  c.fillStyle = 'rgba(5, 10, 20, 0.36)';
+  c.beginPath();
+  c.moveTo(frontSouth.x, frontSouth.y + 38);
+  c.lineTo(frontTip.x, frontTip.y + 44);
+  c.lineTo(frontEast.x, frontEast.y + 38);
+  c.lineTo(localIsoPt(0, 0).x, localIsoPt(0, 0).y + 44);
+  c.closePath();
+  c.fill();
+
+  const drawCliffFace = (pA, pB, turfCol, soilCol, rockCol) => {
+    const turfD = 4, soilD = 12, rockD = 26;
+    c.fillStyle = turfCol;
+    c.beginPath(); c.moveTo(pA.x, pA.y); c.lineTo(pB.x, pB.y); c.lineTo(pB.x, pB.y + turfD); c.lineTo(pA.x, pA.y + turfD); c.closePath(); c.fill();
+    c.fillStyle = soilCol;
+    c.beginPath(); c.moveTo(pA.x, pA.y + turfD); c.lineTo(pB.x, pB.y + turfD); c.lineTo(pB.x, pB.y + soilD); c.lineTo(pA.x, pA.y + soilD); c.closePath(); c.fill();
+    c.fillStyle = rockCol;
+    c.beginPath(); c.moveTo(pA.x, pA.y + soilD); c.lineTo(pB.x, pB.y + soilD); c.lineTo(pB.x, pB.y + rockD); c.lineTo(pA.x, pA.y + rockD); c.closePath(); c.fill();
+    c.strokeStyle = '#1e2430'; c.lineWidth = 1; c.stroke();
+  };
+
+  drawCliffFace(frontSouth, frontTip, B.islandCrust.turfLip, B.islandCrust.soilLeft, B.islandCrust.bedrockLeft);
+  drawCliffFace(frontTip, frontEast, B.islandCrust.turfLip, B.islandCrust.soilRight, B.islandCrust.bedrockRight);
+
+  for (let ry = 0; ry < ROWS; ry++) {
+    for (let rx = 0; rx < COLS; rx++) {
+      const { gx, gy } = inverseRotateGridCoords(rx, ry, COLS, ROWS, camera.rotation);
+      const cell = state.grid[gy][gx];
+      const top = localIsoPt(rx, ry);
+      const cx = top.x;
+      const cy = top.y + ISO_TILE_H * 0.5;
+      const hash = (gx * 19 + gy * 37) % 17;
+
+      let baseCol = ((gx + gy) & 1) === 0 ? T.stage0Lush.base : T.stage0Lush.shade;
+      if (cell.soilDepletion === 1) baseCol = T.stage2Depleted.base;
+      else if (cell.soilDepletion >= 2) baseCol = ((gx + gy) & 1) === 0 ? T.stage2Depleted.base : T.stage2Depleted.ripple;
+
+      fillIsoDiamond(c, rx, ry, 1, 1, baseCol, 'rgba(15, 35, 18, 0.14)');
+
+      if (cell.soilDepletion === 0) {
+        c.fillStyle = T.stage0Lush.highlight;
+        c.fillRect(Math.round(cx - 8 + (hash % 7)), Math.round(cy - 3), 4, 2);
+        c.fillRect(Math.round(cx + 3), Math.round(cy + 2 - (hash % 4)), 3, 2);
+      } else if (cell.soilDepletion === 1) {
+        c.fillStyle = T.stage1Patchy.underRim;
+        c.fillRect(Math.round(cx - 9), Math.round(cy - 2), 9, 5);
+        c.fillRect(Math.round(cx + 2), Math.round(cy + 1), 8, 4);
+        c.fillStyle = T.stage1Patchy.patch;
+        c.fillRect(Math.round(cx - 9), Math.round(cy - 3), 9, 4);
+        c.fillRect(Math.round(cx + 2), Math.round(cy), 8, 4);
+        c.fillStyle = T.stage0Lush.highlight;
+        c.fillRect(Math.round(cx - 7), Math.round(cy - 3), 5, 2);
+      } else {
+        c.fillStyle = T.stage2Depleted.ripple;
+        c.fillRect(Math.round(cx - 8), Math.round(cy - 1), 14, 2);
+        c.fillStyle = T.stage2Depleted.pebble;
+        c.fillRect(Math.round(cx - 5 + (hash % 6)), Math.round(cy + 3), 2, 2);
+        c.fillRect(Math.round(cx + 4), Math.round(cy - 4), 2, 2);
+      }
+
+      if (cell.road) {
+        fillIsoDiamond(c, rx + 0.14, ry + 0.14, 0.72, 0.72, R.fill, R.border);
+        const dirs = [
+          state.grid[gy - 1]?.[gx]?.road,
+          state.grid[gy]?.[gx + 1]?.road,
+          state.grid[gy + 1]?.[gx]?.road,
+          state.grid[gy]?.[gx - 1]?.road
+        ];
+        for (let d = 0; d < 4; d++) {
+          if (!dirs[d]) continue;
+          const sDir = (d + camera.rotation) & 3;
+          if (sDir === 0) fillIsoDiamond(c, rx, ry + 0.18, 0.35, 0.64, R.fill);
+          if (sDir === 1) fillIsoDiamond(c, rx + 0.18, ry, 0.64, 0.35, R.fill);
+          if (sDir === 2) fillIsoDiamond(c, rx + 0.65, ry + 0.18, 0.35, 0.64, R.fill);
+          if (sDir === 3) fillIsoDiamond(c, rx + 0.18, ry + 0.65, 0.64, 0.35, R.fill);
+        }
+        c.fillStyle = R.highlight;
+        c.fillRect(Math.round(cx - 5), Math.round(cy - 2), 4, 2);
+        c.fillRect(Math.round(cx + 2), Math.round(cy + 1), 4, 2);
+      }
+    }
+  }
+
+  groundCache.dirty = false;
+}
+
+// ============================================================================
+// BUILDINGS & JOB DEFINITIONS
+// ============================================================================
+const BUILDINGS = [
+  { key: 'TENT',     name: THEME_CONFIG.titles.buildings.tent.name,     w: 1, h: 1 },
+  { key: 'HALL',     name: THEME_CONFIG.titles.buildings.hall.name,     w: 2, h: 2 },
+  { key: 'WORKSHOP', name: THEME_CONFIG.titles.buildings.workshop.name, w: 2, h: 1 },
+  { key: 'MARKET',   name: THEME_CONFIG.titles.buildings.market.name,   w: 2, h: 1 },
+  { key: 'DINING',   name: THEME_CONFIG.titles.buildings.dining.name,   w: 1, h: 1 }
+];
+
+const COMMUNITY_JOBS = [
+  { key: 'UNASSIGNED', label: THEME_CONFIG.titles.jobs.unassigned, col: THEME_CONFIG.characters.jobs.unassigned, req: 'HALL',   capKey: null },
+  { key: 'HARVESTER',  label: THEME_CONFIG.titles.jobs.harvester,  col: THEME_CONFIG.characters.jobs.harvester,  req: 'HALL',   capKey: null },
+  { key: 'CRAFTER',    label: THEME_CONFIG.titles.jobs.crafter,    col: THEME_CONFIG.characters.jobs.crafter,    req: 'HALL',   capKey: null },
+  { key: 'SHOPKEEPER', label: THEME_CONFIG.titles.jobs.shopKeeper, col: THEME_CONFIG.characters.jobs.shopKeeper, req: 'MARKET', capKey: 'MARKET' },
+  { key: 'COOK',       label: THEME_CONFIG.titles.jobs.cook,       col: THEME_CONFIG.characters.jobs.cook,       req: 'DINING', capKey: 'DINING' }
+];
+
+// ============================================================================
+// GLOBAL STATE
+// ============================================================================
+const state = {
+  lastTime: performance.now(),
+  tick: 0,
+  paused: false,
+  mouse: { x: 480, y: 270, gx: -1, gy: -1 },
+
+  hallRaw: 0,
+  hallSupplies: 0,
+  poolPts: 0,
+  tentsPlacedEver: 0,
+  communityUnlocked: false,
+
+  economy: {
+    rawPts: 1,
+    supplyCostPts: 1,
+    foodCostPts: 1,
+    taxEveryX: THEME_CONFIG.rules.defaultTaxEveryX,
+    earnedCounter: 0
+  },
+
+  leaderType: THEME_CONFIG.rules.defaultLeaderMode,
+  strictHouseCursor: 0,
+
+  activeTool: 'TENT',
+  payMode: 'RAW',
+  mirrorMap: { TENT: false, HALL: false, WORKSHOP: false, MARKET: false, DINING: false },
+  movingWandererId: null,
+
+  harvestAreaActive: false,
+  harvestDrag: { active: false, x0: -1, y0: -1, x1: -1, y1: -1, unmarkMode: false },
+  selectedSubject: { kind: null, id: null },
+  selectedSquadId: null,
+
+  leftTab: 'BUILD',
+  jobsScroll: 0,
+  rightTab: 'WANDERERS',
+  wanderScroll: 0,
+
+  grid: Array.from({ length: ROWS }, () =>
+    Array.from({ length: COLS }, () => ({
+      road: false, roadQueued: false,
+      fence: false, fenceQueued: false,
+      entity: null,
+      stump: null,
+      soilDepletion: 0,
+      soilRestoreTimer: 0,
+      lastFloraKind: 'TREE1'
+    }))
+  ),
+  buildings: [],
+  nature: [],
+  herdAnimals: [],
+  herdSpawnTimer: HERD_SPAWN_INTERVAL,
+  units: [],
+  squads: [],
+  leaderUnit: null,
+
+  docks: {
+    left:  { open: 1.0, lastHover: performance.now() },
+    right: { open: 1.0, lastHover: performance.now() }
+  },
+
+  drag: { active: false, squadId: null, x: 0, y: 0 },
+  nextPersonIdx: 1
+};
+
+function selectSubject(kind, id) {
+  state.selectedSubject = { kind, id };
+  if (kind === 'SQUAD') state.selectedSquadId = id;
+}
+
+function isSubjectUsingHarvestArea(kind, id) {
+  return state.harvestAreaActive &&
+         state.selectedSubject.kind === kind &&
+         state.selectedSubject.id === id;
+}
+
+function isTempleAltarActive() {
+  return state.buildings.some(b => b.key === 'WORKSHOP' && b.hasSacredAltar);
+}
+
+// ============================================================================
+// COMMUNITY POT SOLVENCY, WAGE CAP & 1:1 FAIL-SAFE RESET
+// ============================================================================
+function getActiveWorkerCount() {
+  const count = state.squads
+    .filter(q => q.job !== 'UNASSIGNED')
+    .reduce((s, q) => s + q.members.length, 0);
+  return Math.max(1, count);
+}
+
+function canIncreaseRawPayRate() {
+  const nextRate = state.economy.rawPts + 1;
+  if (nextRate > 5) return false;
+  return state.poolPts >= nextRate * getActiveWorkerCount();
+}
+
+function resetEconomyToOneToOne() {
+  state.economy.rawPts = 1;
+  state.economy.supplyCostPts = 1;
+  state.economy.foodCostPts = 1;
+}
+
+function payWorkerFromPot(squad, requestedPts) {
+  if (requestedPts <= 0) return;
+  if (state.poolPts < requestedPts) {
+    const available = Math.max(0, state.poolPts);
+    state.poolPts = 0;
+    resetEconomyToOneToOne();
+    distributeTaxedPtsToSquad(squad, available);
+    return;
+  }
+  state.poolPts -= requestedPts;
+  distributeTaxedPtsToSquad(squad, requestedPts);
+}
+
+function distributeTaxedPtsToSquad(squad, rawPtsToAward) {
+  const X = state.economy.taxEveryX;
+  for (let i = 0; i < rawPtsToAward; i++) {
+    state.economy.earnedCounter++;
+    if (X > 0 && state.economy.earnedCounter >= X) {
+      state.economy.earnedCounter = 0;
+      state.poolPts += 1;
+    } else {
+      squad.pts += 1;
+    }
+  }
+}
+
+function awardRelicBonusPts(squad, bonusPts) {
+  distributeTaxedPtsToSquad(squad, bonusPts);
+}
+
+// ============================================================================
+// WORLD INITIALIZATION
+// ============================================================================
+function initWorld() {
+  const isClearingOrTrail = (x, y) =>
+    (x >= 2 && x <= 4 && y >= 2 && y <= 4) ||
+    (x >= 6 && x <= 8 && y >= 6 && y <= 8) ||
+    (x >= 10 && x <= 12 && y >= 2 && y <= 4) ||
+    (x >= 3 && x <= 5 && y >= 10 && y <= 12) ||
+    (x >= 10 && x <= 12 && y >= 10 && y <= 12) ||
+    (y === 3 && x >= 4 && x <= 10) ||
+    (x === 7 && y >= 3 && y <= 11) ||
+    (y === 11 && x >= 5 && x <= 10);
+
+  const kinds = ['TREE1', 'TREE2', 'SHRUB', 'ROCK', 'GRASS', 'TREE1', 'TREE2', 'SHRUB'];
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (isClearingOrTrail(x, y)) continue;
+      if (Math.random() < 0.84) {
+        const kind = kinds[(x * 13 + y * 7 + Math.floor(Math.random() * 5)) % kinds.length];
+        state.grid[y][x].lastFloraKind = kind;
+        spawnNatureNode(kind, x, y);
+      }
+    }
+  }
+
+  spawnOneWildHerdAnimalAnywhere();
+  state.herdSpawnTimer = HERD_SPAWN_INTERVAL;
+  invalidateGroundCache();
+}
+
+function spawnNatureNode(kind, gx, gy) {
+  const c = state.grid[gy][gx];
+  if (c.entity || c.road || c.roadQueued || c.fence || c.fenceQueued) return;
+  const node = {
+    id: 'nat_' + Math.random().toString(36).slice(2),
+    type: 'NATURE',
+    kind, gx, gy, w: 1, h: 1,
+    markedForHarvest: false
+  };
+  state.nature.push(node);
+  c.entity = node;
+  c.stump = null;
+}
+
+function spawnWildHerdAnimal(gx, gy) {
+  const c = tileCenter(gx, gy);
+  const animal = {
+    id: 'herd_' + Math.random().toString(36).slice(2),
+    state: 'WILD',
+    ownerWandererId: null,
+    captorSquadId: null,
+    diningBldgId: null,
+    penBldgId: null,
+    templeBldgId: null,
+    x: c.x,
+    y: c.y,
+    facing: 1,
+    path: [],
+    roamTimer: 20 + Math.floor(Math.random() * 40),
+    walkPhase: Math.random() * 6,
+    grazeTimer: Math.random() * 5
+  };
+  state.herdAnimals.push(animal);
+  return animal;
+}
+
+function spawnOneWildHerdAnimalAnywhere() {
+  const openTiles = [];
+  for (let y = 1; y < ROWS - 1; y++) {
+    for (let x = 1; x < COLS - 1; x++) {
+      if (isTileWalkable(x, y)) openTiles.push({ gx: x, gy: y });
+    }
+  }
+  if (!openTiles.length) return null;
+  const pick = openTiles[Math.floor(Math.random() * openTiles.length)];
+  return spawnWildHerdAnimal(pick.gx, pick.gy);
+}
+
+function updateNatureSoilAndSpawns(dt) {
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const c = state.grid[y][x];
+      const blockedByCivil = c.entity || c.road || c.roadQueued || c.fence || c.fenceQueued;
+
+      if (c.soilDepletion > 0) {
+        c.soilRestoreTimer -= dt;
+        if (c.soilRestoreTimer <= 0) {
+          const wasFullDeplete = c.soilDepletion >= 2;
+          c.soilDepletion = 0;
+          c.soilRestoreTimer = 0;
+          invalidateGroundCache();
+          if (wasFullDeplete && !blockedByCivil && !c.stump) {
+            spawnNatureNode(c.lastFloraKind || 'GRASS', x, y);
+          }
+        }
+      }
+
+      if (c.stump) {
+        if (blockedByCivil) {
+          c.stump = null;
+          continue;
+        }
+        c.stump.timer -= dt;
+        if (c.stump.timer <= 0) {
+          spawnNatureNode(c.stump.kind, x, y);
+        }
+      }
+    }
+  }
+
+  const wildExists = state.herdAnimals.some(a => a.state === 'WILD');
+  if (!wildExists) {
+    state.herdSpawnTimer -= dt;
+    if (state.herdSpawnTimer <= 0) {
+      spawnOneWildHerdAnimalAnywhere();
+      state.herdSpawnTimer = HERD_SPAWN_INTERVAL;
+    }
+  }
+
+  state.buildings.filter(b => b.key === 'DINING' && b.hasShelter).forEach(din => {
+    if ((din.stock || 0) < 14) {
+      din.shelterTimer = (din.shelterTimer ?? SHELTER_PRODUCE_SECONDS) - dt;
+      if (din.shelterTimer <= 0) {
+        din.shelterTimer = SHELTER_PRODUCE_SECONDS;
+        din.stock = (din.stock || 0) + 1;
+      }
+    }
+  });
+
+  state.buildings.filter(b => b.key === 'GOAT_PEN').forEach(pen => {
+    if ((pen.stock || 0) < 4) {
+      pen.produceTimer = (pen.produceTimer ?? SHELTER_PRODUCE_SECONDS) - dt;
+      if (pen.produceTimer <= 0) {
+        pen.produceTimer = SHELTER_PRODUCE_SECONDS;
+        pen.stock = (pen.stock || 0) + 1;
+      }
+    }
+  });
+}
+
+// ============================================================================
+// CANONICAL SIMULATION HELPERS & DIJKSTRA PATHFINDING
+// ============================================================================
+function isTileWalkable(gx, gy) {
+  if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return false;
+  const c = state.grid[gy][gx];
+  return c.entity === null && !c.fence;
+}
+
+function posToGrid(x, y) {
+  return {
+    gx: Math.max(0, Math.min(COLS - 1, Math.floor(x / SIM_TILE))),
+    gy: Math.max(0, Math.min(ROWS - 1, Math.floor(y / SIM_TILE)))
+  };
+}
+
+function tileCenter(gx, gy) {
+  return { x: (gx + 0.5) * SIM_TILE, y: (gy + 0.5) * SIM_TILE };
+}
+
+function getPerimeterWalkableTiles(gx, gy, w = 1, h = 1) {
+  const out = [];
+  for (let x = gx; x < gx + w; x++) {
+    if (isTileWalkable(x, gy + h)) out.push({ gx: x, gy: gy + h });
+  }
+  for (let x = gx; x < gx + w; x++) {
+    if (isTileWalkable(x, gy - 1)) out.push({ gx: x, gy: gy - 1 });
+  }
+  for (let y = gy; y < gy + h; y++) {
+    if (isTileWalkable(gx - 1, y)) out.push({ gx: gx - 1, gy: y });
+    if (isTileWalkable(gx + w, y)) out.push({ gx: gx + w, gy: y });
+  }
+  return out;
+}
+
+function getHallFrontTile(hall) {
+  const frontY = hall.gy + hall.h;
+  const midX = hall.gx + Math.floor(hall.w * 0.5);
+  if (isTileWalkable(midX, frontY)) return { gx: midX, gy: frontY };
+  if (isTileWalkable(hall.gx, frontY)) return { gx: hall.gx, gy: frontY };
+  const perim = getPerimeterWalkableTiles(hall.gx, hall.gy, hall.w, hall.h);
+  return perim[0] || null;
+}
+
+function ensureActorOnWalkable(actor, fallbackEnt = null) {
+  const g = posToGrid(actor.x, actor.y);
+  if (isTileWalkable(g.gx, g.gy)) return g;
+
+  if (fallbackEnt) {
+    const perim = getPerimeterWalkableTiles(fallbackEnt.gx, fallbackEnt.gy, fallbackEnt.w, fallbackEnt.h);
+    if (perim.length > 0) {
+      const p = tileCenter(perim[0].gx, perim[0].gy);
+      actor.x = p.x; actor.y = p.y;
+      return perim[0];
+    }
+  }
+  for (let r = 1; r < COLS; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (isTileWalkable(g.gx + dx, g.gy + dy)) {
+          const p = tileCenter(g.gx + dx, g.gy + dy);
+          actor.x = p.x; actor.y = p.y;
+          return { gx: g.gx + dx, gy: g.gy + dy };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function buildDijkstraMap(startGx, startGy, offRoadWeight = 4) {
+  const dist = Array.from({ length: ROWS }, () => Array(COLS).fill(Infinity));
+  const prev = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+  if (!isTileWalkable(startGx, startGy)) return { dist, prev };
+
+  dist[startGy][startGx] = 0;
+  const pq = [{ gx: startGx, gy: startGy, cost: 0 }];
+  const dirs = [{ dx: 0, dy: 1 }, { dx: 0, dy: -1 }, { dx: 1, dy: 0 }, { dx: -1, dy: 0 }];
+
+  while (pq.length > 0) {
+    pq.sort((a, b) => a.cost - b.cost);
+    const cur = pq.shift();
+    if (cur.cost > dist[cur.gy][cur.gx]) continue;
+
+    for (const d of dirs) {
+      const nx = cur.gx + d.dx, ny = cur.gy + d.dy;
+      if (!isTileWalkable(nx, ny)) continue;
+      const stepCost = state.grid[ny][nx].road ? 1 : offRoadWeight;
+      const nc = cur.cost + stepCost;
+      if (nc < dist[ny][nx]) {
+        dist[ny][nx] = nc;
+        prev[ny][nx] = { gx: cur.gx, gy: cur.gy };
+        pq.push({ gx: nx, gy: ny, cost: nc });
+      }
+    }
+  }
+  return { dist, prev };
+}
+
+function extractRoute(dmap, startGx, startGy, goalGx, goalGy) {
+  if (dmap.dist[goalGy][goalGx] === Infinity) return null;
+  const route = [];
+  let cur = { gx: goalGx, gy: goalGy };
+  while (cur && !(cur.gx === startGx && cur.gy === startGy)) {
+    route.push(cur);
+    cur = dmap.prev[cur.gy][cur.gx];
+  }
+  route.reverse();
+  return route;
+}
+
+function getOffRoadWeightForActor(actor) {
+  return actor.companionAnimalId ? 1.333 : 4;
+}
+
+function routeActorToTile(actor, goalGx, goalGy) {
+  const start = ensureActorOnWalkable(actor);
+  if (!start || !isTileWalkable(goalGx, goalGy)) return false;
+  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor));
+  if (dmap.dist[goalGy][goalGx] === Infinity) return false;
+  actor.path = extractRoute(dmap, start.gx, start.gy, goalGx, goalGy);
+  return true;
+}
+
+function routeActorToRandomRoamTile(actor, maxDist = 8) {
+  const start = ensureActorOnWalkable(actor);
+  if (!start) return false;
+  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor));
+  const reachable = [];
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const d = Math.hypot(x - start.gx, y - start.gy);
+      if (d >= 1 && d <= maxDist && dmap.dist[y][x] < Infinity) {
+        reachable.push({ gx: x, gy: y });
+      }
+    }
+  }
+  if (!reachable.length) return false;
+  const pick = reachable[Math.floor(Math.random() * reachable.length)];
+  actor.path = extractRoute(dmap, start.gx, start.gy, pick.gx, pick.gy);
+  return true;
+}
+
+function routeActorToFootprint(actor, gx, gy, w = 1, h = 1, allowOntoSelf = false) {
+  const start = ensureActorOnWalkable(actor);
+  if (!start) return false;
+  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor));
+  const candidates = getPerimeterWalkableTiles(gx, gy, w, h);
+  if (allowOntoSelf && isTileWalkable(gx, gy)) candidates.push({ gx, gy });
+
+  let best = null;
+  for (const c of candidates) {
+    const cost = dmap.dist[c.gy][c.gx];
+    if (cost < Infinity && (!best || cost < best.cost)) {
+      best = { gx: c.gx, gy: c.gy, cost };
+    }
+  }
+  if (!best) return false;
+  actor.path = extractRoute(dmap, start.gx, start.gy, best.gx, best.gy);
+  return true;
+}
+
+function routeActorToNearestHarvestable(actor, homeX = null, homeY = null, useHarvestArea = false) {
+  const start = ensureActorOnWalkable(actor);
+  if (!start) return null;
+  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor));
+
+  const findFromPool = (pool, weightHomeHeavily) => {
+    let bestChoice = null;
+    for (const node of pool) {
+      const adj = getPerimeterWalkableTiles(node.gx, node.gy, 1, 1);
+      for (const a of adj) {
+        const pathCost = dmap.dist[a.gy][a.gx];
+        if (pathCost === Infinity) continue;
+        const homeDist = (homeX !== null && homeY !== null)
+          ? Math.hypot((node.gx + 0.5) * SIM_TILE - homeX, (node.gy + 0.5) * SIM_TILE - homeY)
+          : 0;
+        const score = weightHomeHeavily ? (homeDist * 0.35 + pathCost) : pathCost;
+        if (!bestChoice || score < bestChoice.score) {
+          bestChoice = { node, goal: a, score };
+        }
+      }
+    }
+    return bestChoice;
+  };
+
+  let chosen = null;
+  if (useHarvestArea) {
+    const markedNodes = state.nature.filter(n => n.markedForHarvest);
+    if (markedNodes.length > 0) chosen = findFromPool(markedNodes, false);
+  }
+  if (!chosen) chosen = findFromPool(state.nature, true);
+  if (!chosen) return null;
+
+  actor.path = extractRoute(dmap, start.gx, start.gy, chosen.goal.gx, chosen.goal.gy);
+  return chosen.node;
+}
+
+function routeCrafterToNearestBuildSite(actor) {
+  const start = ensureActorOnWalkable(actor);
+  if (!start) return null;
+  const dmap = buildDijkstraMap(start.gx, start.gy, 4);
+
+  let best = null;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const c = state.grid[y][x];
+      if (!c.roadQueued && !c.fenceQueued) continue;
+      const adj = getPerimeterWalkableTiles(x, y, 1, 1);
+      if (c.roadQueued && isTileWalkable(x, y)) adj.push({ gx: x, gy: y });
+
+      for (const a of adj) {
+        const cost = dmap.dist[a.gy][a.gx];
+        if (cost < Infinity && (!best || cost < best.cost)) {
+          best = { gx: x, gy: y, kind: c.fenceQueued ? 'FENCE' : 'ROAD', goal: a, cost };
+        }
+      }
+    }
+  }
+  if (!best) return null;
+  actor.path = extractRoute(dmap, start.gx, start.gy, best.goal.gx, best.goal.gy);
+  return { gx: best.gx, gy: best.gy, kind: best.kind };
+}
+
+function updateCanonicalFacing(actor, dx, dy) {
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    if (Math.abs(dx) > 0.02) actor.facing = dx >= 0 ? 1 : 3;
+  } else {
+    if (Math.abs(dy) > 0.02) actor.facing = dy >= 0 ? 2 : 0;
+  }
+}
+
+function stepActor(actor, customOffroadSpeed = null) {
+  if (!actor.path || actor.path.length === 0) return true;
+  const next = actor.path[0];
+  if (!isTileWalkable(next.gx, next.gy)) {
+    actor.path = [];
+    return false;
+  }
+
+  const curG = posToGrid(actor.x, actor.y);
+  const onRoad = state.grid[curG.gy]?.[curG.gx]?.road;
+  let spd = OFFROAD_SPEED;
+  if (onRoad) {
+    spd = ROAD_SPEED;
+  } else if (customOffroadSpeed !== null) {
+    spd = customOffroadSpeed;
+  } else if (actor.companionAnimalId) {
+    spd = HERD_COMPANION_SPEED;
+  }
+
+  const dest = tileCenter(next.gx, next.gy);
+  const dx = dest.x - actor.x, dy = dest.y - actor.y;
+  const d = Math.hypot(dx, dy);
+
+  if (d > spd) {
+    actor.x += (dx / d) * spd;
+    actor.y += (dy / d) * spd;
+    actor.walkPhase += onRoad ? 0.13 : (spd >= HERD_COMPANION_SPEED ? 0.10 : 0.05);
+    updateCanonicalFacing(actor, dx, dy);
+    return false;
+  } else {
+    actor.x = dest.x;
+    actor.y = dest.y;
+    actor.path.shift();
+    return actor.path.length === 0;
+  }
+}
+
+// ============================================================================
+// HERD ANIMAL AI (SUPPORTS BOTH ESCORT_TO_DINING & DUAL_TEMPLE_AND_MERCHANT_PEN)
+// ============================================================================
+function findUnupgradedDiningForEscort(sq) {
+  const unupgraded = state.buildings.filter(b => b.key === 'DINING' && !b.hasShelter);
+  if (!unupgraded.length) return null;
+  for (const d of unupgraded) {
+    if (routeActorToFootprint(sq, d.gx, d.gy, d.w, d.h)) return d;
+  }
+  return null;
+}
+
+function findUnupgradedWorkshopForEscort(sq) {
+  const unupgraded = state.buildings.filter(b => b.key === 'WORKSHOP' && !b.hasSacredAltar);
+  if (!unupgraded.length) return null;
+  for (const w of unupgraded) {
+    if (routeActorToFootprint(sq, w.gx, w.gy, w.w, w.h)) return w;
+  }
+  return null;
+}
+
+function tryCreateInPlaceAnimalPen(animal, merchSquad) {
+  const g = posToGrid(animal.x, animal.y);
+  const c = state.grid[g.gy]?.[g.gx];
+  if (!c || c.entity !== null || c.fence || c.fenceQueued) return false;
+  if (getPerimeterWalkableTiles(g.gx, g.gy, 1, 1).length === 0) return false;
+
+  const penBldg = {
+    id: 'b_pen_' + Math.random().toString(36).slice(2),
+    type: 'BLDG', key: 'GOAT_PEN',
+    gx: g.gx, gy: g.gy, w: 1, h: 1,
+    mirrored: false, rawStock: 0, stock: 1,
+    produceTimer: SHELTER_PRODUCE_SECONDS,
+    goatId: animal.id, ownerUnit: null
+  };
+  state.buildings.push(penBldg);
+  c.entity = penBldg;
+  c.road = false; c.roadQueued = false;
+  invalidateGroundCache();
+
+  const center = tileCenter(g.gx, g.gy);
+  animal.state = 'PENNED';
+  animal.penBldgId = penBldg.id;
+  animal.ownerWandererId = null;
+  animal.captorSquadId = null;
+  animal.x = center.x; animal.y = center.y;
+  animal.path = [];
+
+  state.units.forEach(u => ensureActorOnWalkable(u, penBldg));
+  state.squads.forEach(sq => ensureActorOnWalkable(sq, penBldg));
+  merchSquad.path = []; merchSquad.state = 'IDLE'; merchSquad.timer = 12;
+  return true;
+}
+
+function releaseHerdAnimalToWild(animalId) {
+  const animal = state.herdAnimals.find(a => a.id === animalId);
+  if (!animal) return;
+  animal.state = 'WILD';
+  animal.ownerWandererId = null;
+  animal.captorSquadId = null;
+  animal.diningBldgId = null;
+  animal.penBldgId = null;
+  animal.templeBldgId = null;
+  animal.path = [];
+  animal.roamTimer = 25;
+  ensureActorOnWalkable(animal);
+}
+
+function updateHerdAnimals(dt) {
+  const wanderers = state.units.filter(u => u.mode === 'WANDERER');
+  const cooks = state.squads.filter(sq => sq.job === 'COOK' && !sq.escortingAnimalId && !sq.recruitingUnitId);
+  const crafters = state.squads.filter(sq => sq.job === 'CRAFTER' && !sq.escortingAnimalId);
+  const merchants = state.squads.filter(sq => sq.job === 'SHOPKEEPER');
+  const dualMode = THEME_CONFIG.rules.herdAnimalBehaviour === 'DUAL_TEMPLE_AND_MERCHANT_PEN';
+
+  state.herdAnimals.forEach(animal => {
+    animal.grazeTimer = (animal.grazeTimer || 0) + dt;
+
+    if (animal.state === 'SHELTERED') {
+      if (!state.buildings.find(b => b.id === animal.diningBldgId && b.hasShelter)) releaseHerdAnimalToWild(animal.id);
+      return;
+    }
+    if (animal.state === 'ALTAR_OFFERED') {
+      if (!state.buildings.find(b => b.id === animal.templeBldgId && b.hasSacredAltar)) releaseHerdAnimalToWild(animal.id);
+      return;
+    }
+    if (animal.state === 'PENNED') {
+      const pen = state.buildings.find(b => b.id === animal.penBldgId);
+      if (!pen) { releaseHerdAnimalToWild(animal.id); return; }
+      const center = tileCenter(pen.gx, pen.gy);
+      animal.x = center.x + Math.sin(animal.grazeTimer * 0.8) * 2.5;
+      animal.y = center.y;
+      animal.facing = Math.floor(animal.grazeTimer * 0.4) % 2 === 0 ? 1 : 3;
+      return;
+    }
+
+    if (animal.state === 'CAPTURED_ESCORT') {
+      const captorSq = state.squads.find(sq => sq.id === animal.captorSquadId);
+      if (!captorSq) { releaseHerdAnimalToWild(animal.id); return; }
+      const fVec = [{ dx: 0, dy: -1 }, { dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }][captorSq.facing ?? 1];
+      const trailX = captorSq.x - fVec.dx * 12;
+      const trailY = captorSq.y - fVec.dy * 12;
+      const dx = trailX - animal.x, dy = trailY - animal.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 2.0) {
+        const spd = Math.min(ROAD_SPEED * 1.05, Math.max(OFFROAD_SPEED * 1.15, d * 0.14));
+        animal.x += (dx / d) * spd; animal.y += (dy / d) * spd;
+        animal.walkPhase += 0.10;
+        updateCanonicalFacing(animal, dx, dy);
+      } else {
+        animal.facing = captorSq.facing ?? 1;
+      }
+      return;
+    }
+
+    if (animal.state === 'COMPANION') {
+      const owner = state.units.find(u => u.id === animal.ownerWandererId && u.mode === 'WANDERER');
+      if (!owner) { releaseHerdAnimalToWild(animal.id); return; }
+      const fVec = [{ dx: 0, dy: -1 }, { dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }][owner.facing ?? 1];
+      const trailX = owner.x - fVec.dx * 11;
+      const trailY = owner.y - fVec.dy * 11;
+      const dx = trailX - animal.x, dy = trailY - animal.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 2.2) {
+        const followSpd = Math.min(ROAD_SPEED * 1.05, Math.max(HERD_COMPANION_SPEED, d * 0.12));
+        animal.x += (dx / d) * followSpd; animal.y += (dy / d) * followSpd;
+        animal.walkPhase += 0.12;
+        updateCanonicalFacing(animal, dx, dy);
+      } else {
+        animal.facing = owner.facing ?? 1;
+      }
+      return;
+    }
+
+    // WILD CONTACT CHECKS
+    for (const w of wanderers) {
+      if (w.companionAnimalId) continue;
+      if (Math.hypot(w.x - animal.x, w.y - animal.y) <= SIM_TILE * 0.72) {
+        animal.state = 'COMPANION';
+        animal.ownerWandererId = w.id;
+        animal.path = [];
+        w.companionAnimalId = animal.id;
+        return;
+      }
+    }
+
+    if (dualMode) {
+      for (const crSq of crafters) {
+        if ((state.hallRaw + (crSq.rawHeld || 0)) < SHELTER_UPGRADE_RAW_COST) continue;
+        if (Math.hypot(crSq.x - animal.x, crSq.y - animal.y) <= SIM_TILE * 0.85) {
+          const destShop = findUnupgradedWorkshopForEscort(crSq);
+          if (destShop) {
+            animal.state = 'CAPTURED_ESCORT'; animal.captorSquadId = crSq.id; animal.path = [];
+            crSq.escortingAnimalId = animal.id; crSq.targetRef = destShop; crSq.state = 'CRAFTER_ESCORT_HERD';
+            return;
+          }
+        }
+      }
+      for (const mSq of merchants) {
+        if (Math.hypot(mSq.x - animal.x, mSq.y - animal.y) <= SIM_TILE * 0.85) {
+          if (tryCreateInPlaceAnimalPen(animal, mSq)) return;
+        }
+      }
+    } else {
+      for (const cookSq of cooks) {
+        if ((state.hallRaw + (cookSq.rawHeld || 0)) < SHELTER_UPGRADE_RAW_COST) continue;
+        if (Math.hypot(cookSq.x - animal.x, cookSq.y - animal.y) <= SIM_TILE * 0.85) {
+          const destDin = findUnupgradedDiningForEscort(cookSq);
+          if (destDin) {
+            animal.state = 'CAPTURED_ESCORT'; animal.captorSquadId = cookSq.id; animal.path = [];
+            cookSq.escortingAnimalId = animal.id; cookSq.targetRef = destDin; cookSq.state = 'COOK_ESCORT_HERD';
+            return;
+          }
+        }
+      }
+    }
+
+    if (animal.path && animal.path.length > 0) {
+      stepActor(animal, WILD_HERD_SPEED);
+      return;
+    }
+
+    animal.roamTimer--;
+    if (animal.roamTimer <= 0) {
+      routeActorToRandomRoamTile(animal, 4);
+      animal.roamTimer = 70 + Math.floor(Math.random() * 80);
+    }
+  });
+}
+
+// ============================================================================
+// ECONOMY, STOCKPILE & BUILDING COST HELPERS
+// ============================================================================
+function countBldgs(key) { return state.buildings.filter(b => b.key === key).length; }
+function hasBldg(key) { return countBldgs(key) > 0; }
+function getBldg(key) { return state.buildings.find(b => b.key === key) || null; }
+function getActiveTents() { return state.buildings.filter(b => b.key === 'TENT'); }
+function getTotalWandererCampCount() {
+  return getActiveTents().length + state.units.filter(u => u.mode === 'WANDERER' && u.packedTent).length;
+}
+function getTotalTentRaw() {
+  const inTents = getActiveTents().reduce((s, t) => s + (t.rawStock || 0), 0);
+  const inPacked = state.units.filter(u => u.mode === 'WANDERER' && u.packedTent).reduce((s, u) => s + (u.packedRaw || 0), 0);
+  return inTents + inPacked;
+}
+function getTotalCommWalletPts() { return state.squads.reduce((s, q) => s + q.pts, 0); }
+function getJobHeadcount(jobKey) { return state.squads.filter(q => q.job === jobKey).reduce((s, q) => s + q.members.length, 0); }
+function getJobMaxCap(jobKey) {
+  const def = COMMUNITY_JOBS.find(j => j.key === jobKey);
+  return (!def || !def.capKey) ? Infinity : countBldgs(def.capKey);
+}
+
+function getBuildingRawCost(key) {
+  if (key === 'TENT') return state.tentsPlacedEver === 0 ? 0 : 4;
+  if (key === 'HALL') return 20;
+  if (key === 'DINING' && THEME_CONFIG.rules.freeDiningAfterWorkshop && hasBldg('WORKSHOP')) return 0;
+  if (['WORKSHOP', 'MARKET', 'DINING'].includes(key)) return 10;
+  return 0;
+}
+
+function deductRawFromWanderers(amount, trackHallContrib = false) {
+  let rem = amount;
+  while (rem > 0) {
+    const sources = [
+      ...getActiveTents().filter(t => t.rawStock > 0).map(t => ({ get: () => t.rawStock, dec: () => t.rawStock--, owner: t.ownerUnit })),
+      ...state.units.filter(u => u.mode === 'WANDERER' && u.packedTent && u.packedRaw > 0).map(u => ({ get: () => u.packedRaw, dec: () => u.packedRaw--, owner: u }))
+    ];
+    sources.sort((a, b) => b.get() - a.get());
+    if (!sources[0] || sources[0].get() <= 0) break;
+    sources[0].dec();
+    if (trackHallContrib && sources[0].owner) sources[0].owner.hallContribution = (sources[0].owner.hallContribution || 0) + 1;
+    rem--;
+  }
+}
+
+function spendCommunityPts(cost) {
+  let rem = cost;
+  const fromPool = Math.min(state.poolPts, rem);
+  state.poolPts -= fromPool;
+  rem -= fromPool;
+  for (const sq of state.squads) {
+    if (rem <= 0) break;
+    const take = Math.min(sq.pts, rem);
+    sq.pts -= take;
+    rem -= take;
+  }
+}
+
+function isBuildingUnlocked(key) {
+  if (key === 'TENT') return true;
+  if (key === 'HALL') return !hasBldg('HALL') && (getTotalWandererCampCount() >= 4 || state.communityUnlocked);
+  if (key === 'WORKSHOP') return state.communityUnlocked && hasBldg('HALL');
+  if (key === 'MARKET' || key === 'DINING') return state.communityUnlocked && hasBldg('WORKSHOP');
+  return false;
+}
+
+function canAffordBuilding(key) {
+  if (key === 'TENT') return state.tentsPlacedEver === 0 || getTotalTentRaw() >= 4 || state.hallRaw >= 4;
+  if (key === 'HALL') return (getTotalTentRaw() + state.hallRaw) >= 20;
+  if (['WORKSHOP', 'MARKET', 'DINING'].includes(key)) {
+    const rawCost = getBuildingRawCost(key);
+    if (rawCost === 0) return true;
+    return state.payMode === 'RAW' ? state.hallRaw >= rawCost : (state.poolPts + getTotalCommWalletPts()) >= 20;
+  }
+  return false;
+}
+
+function isFootprintClear(gx, gy, w, h) {
+  if (gx < 0 || gy < 0 || gx + w > COLS || gy + h > ROWS) return false;
+  for (let dy = 0; dy < h; dy++) {
+    for (let dx = 0; dx < w; dx++) {
+      const c = state.grid[gy + dy][gx + dx];
+      if (c.entity !== null || c.fence || c.fenceQueued) return false;
+    }
+  }
+  return true;
+}
+
+// ============================================================================
+// PACKING & UNPACKING WANDERER TENT
+// ============================================================================
+function packUpWandererTent(u) {
+  if (!u || !u.home) return;
+  const oldTent = u.home;
+  u.packedTent = true;
+  u.packedRaw = Math.min(THEME_CONFIG.rules.wandererMaxRaw, oldTent.rawStock);
+  u.roamHungerTimer = ROAM_HUNGER_SECONDS;
+  state.grid[oldTent.gy][oldTent.gx].entity = null;
+  state.buildings = state.buildings.filter(b => b.id !== oldTent.id);
+  u.home = null; u.path = []; u.task = 'ROAM_PACKED';
+}
+
+function placePackedWandererTent(u, gx, gy) {
+  if (!u || !u.packedTent) return false;
+  if (!isFootprintClear(gx, gy, 1, 1) || getPerimeterWalkableTiles(gx, gy, 1, 1).length === 0) return false;
+
+  const tent = {
+    id: 'b_' + Math.random().toString(36).slice(2),
+    type: 'BLDG', key: 'TENT',
+    gx, gy, w: 1, h: 1,
+    mirrored: !!state.mirrorMap.TENT,
+    rawStock: Math.min(THEME_CONFIG.rules.wandererMaxRaw, u.packedRaw || 0),
+    stock: 0, ownerUnit: u
+  };
+  state.buildings.push(tent);
+  state.grid[gy][gx].entity = tent;
+  state.grid[gy][gx].road = false; state.grid[gy][gx].roadQueued = false;
+  invalidateGroundCache();
+
+  u.home = tent; u.packedTent = false; u.packedRaw = 0;
+  ensureActorOnWalkable(u, tent);
+  state.units.forEach(other => ensureActorOnWalkable(other, tent));
+  state.squads.forEach(sq => ensureActorOnWalkable(sq, tent));
+
+  u.justPitchedGrace = 25; u.task = 'IDLE'; u.timer = 20; u.path = [];
+  return true;
+}
+
+// ============================================================================
+// WORLD CLICK & HARVEST AREA SELECTION
+// ============================================================================
+function applyHarvestAreaRect(x0, y0, x1, y1, unmark) {
+  const minX = Math.max(0, Math.min(x0, x1));
+  const maxX = Math.min(COLS - 1, Math.max(x0, x1));
+  const minY = Math.max(0, Math.min(y0, y1));
+  const maxY = Math.min(ROWS - 1, Math.max(y0, y1));
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const ent = state.grid[y][x].entity;
+      if (ent && ent.type === 'NATURE') ent.markedForHarvest = !unmark;
+    }
+  }
+}
+
+function toggleHarvestAreaMode() {
+  state.harvestAreaActive = !state.harvestAreaActive;
+  if (state.harvestAreaActive) { state.activeTool = 'HARVEST_AREA'; state.movingWandererId = null; }
+  else if (state.activeTool === 'HARVEST_AREA') state.activeTool = null;
+}
+
+function handleWorldClick(gx, gy) {
+  if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return;
+  const tool = state.activeTool;
+  if (!tool || tool === 'HARVEST_AREA') return;
+  const cell = state.grid[gy][gx];
+
+  if (tool === 'PLACE_PACKED_TENT' && state.movingWandererId) {
+    const u = state.units.find(x => x.id === state.movingWandererId);
+    if (u && u.packedTent && placePackedWandererTent(u, gx, gy)) {
+      state.activeTool = state.harvestAreaActive ? 'HARVEST_AREA' : null;
+      state.movingWandererId = null;
+    }
+    return;
+  }
+
+  if (tool === 'MOVE_TENT' && state.movingWandererId) {
+    const u = state.units.find(x => x.id === state.movingWandererId);
+    if (!u || !u.home || u.home.rawStock < 2 || !isFootprintClear(gx, gy, 1, 1)) return;
+    if (getPerimeterWalkableTiles(gx, gy, 1, 1).length === 0) return;
+    const tent = u.home;
+    state.grid[tent.gy][tent.gx].entity = null;
+    tent.gx = gx; tent.gy = gy; tent.rawStock -= 2;
+    state.grid[gy][gx].entity = tent;
+    ensureActorOnWalkable(u, tent);
+    u.task = 'IDLE'; u.path = [];
+    state.activeTool = state.harvestAreaActive ? 'HARVEST_AREA' : null;
+    state.movingWandererId = null;
+    return;
+  }
+
+  if (tool === 'BULLDOZE') {
+    const availPts = state.poolPts + getTotalCommWalletPts();
+    if (cell.entity && cell.entity.type === 'BLDG') {
+      const b = cell.entity;
+      const cost = b.w * b.h;
+      if (availPts < cost) return;
+      spendCommunityPts(cost);
+      for (let dy = 0; dy < b.h; dy++) {
+        for (let dx = 0; dx < b.w; dx++) state.grid[b.gy + dy][b.gx + dx].entity = null;
+      }
+      state.buildings = state.buildings.filter(x => x.id !== b.id);
+
+      if (b.key === 'DINING' && b.shelterAnimalId) {
+        const cPt = tileCenter(b.gx, b.gy);
+        const anim = state.herdAnimals.find(a => a.id === b.shelterAnimalId);
+        if (anim) { anim.x = cPt.x; anim.y = cPt.y; }
+        releaseHerdAnimalToWild(b.shelterAnimalId);
+      }
+      if (b.key === 'GOAT_PEN' && b.goatId) releaseHerdAnimalToWild(b.goatId);
+      if (b.key === 'WORKSHOP' && b.altarGoatId) {
+        const cPt = tileCenter(b.gx, b.gy);
+        const anim = state.herdAnimals.find(a => a.id === b.altarGoatId);
+        if (anim) { anim.x = cPt.x; anim.y = cPt.y; }
+        releaseHerdAnimalToWild(b.altarGoatId);
+      }
+      if (b.ownerUnit) {
+        if (b.ownerUnit.companionAnimalId) releaseHerdAnimalToWild(b.ownerUnit.companionAnimalId);
+        state.units = state.units.filter(u => u.id !== b.ownerUnit.id);
+        state.squads.forEach(sq => sq.members = sq.members.filter(m => m.id !== b.ownerUnit.id));
+        state.squads = state.squads.filter(sq => sq.members.length > 0);
+      }
+      if (b.key === 'HALL') state.leaderUnit = null;
+      return;
+    }
+    if (cell.fence || cell.fenceQueued || cell.road || cell.roadQueued) {
+      if (availPts < 1) return;
+      spendCommunityPts(1);
+      cell.fence = false; cell.fenceQueued = false;
+      cell.road = false; cell.roadQueued = false;
+      invalidateGroundCache();
+    }
+    return;
+  }
+
+  if (tool === 'ROAD_PT' || tool === 'ROAD_RAW') {
+    if (!state.communityUnlocked || !hasBldg('HALL')) return;
+    if (cell.entity?.type === 'BLDG' || cell.road || cell.roadQueued || cell.fence || cell.fenceQueued) return;
+    if (tool === 'ROAD_PT') { if (state.poolPts < 1) return; state.poolPts -= 1; }
+    else { if (state.hallRaw < 5) return; state.hallRaw -= 5; }
+    if (cell.entity?.type === 'NATURE') {
+      state.nature = state.nature.filter(n => n.id !== cell.entity.id);
+      cell.entity = null; cell.stump = null;
+    }
+    cell.roadQueued = true;
+    return;
+  }
+
+  if (tool === 'FENCE_PT' || tool === 'FENCE_RAW') {
+    if (!state.communityUnlocked || !hasBldg('HALL')) return;
+    if (cell.entity !== null || cell.fence || cell.fenceQueued) return;
+    if (tool === 'FENCE_PT') { if (state.poolPts < 2) return; state.poolPts -= 2; }
+    else { if (state.hallRaw < 10) return; state.hallRaw -= 10; }
+    cell.road = false; cell.roadQueued = false; cell.fenceQueued = true;
+    invalidateGroundCache();
+    return;
+  }
+
+  const def = BUILDINGS.find(b => b.key === tool);
+  if (!def || !isBuildingUnlocked(def.key) || !canAffordBuilding(def.key)) return;
+  if (!isFootprintClear(gx, gy, def.w, def.h)) return;
+  if (getPerimeterWalkableTiles(gx, gy, def.w, def.h).length === 0) return;
+
+  if (def.key === 'TENT') {
+    if (state.tentsPlacedEver > 0) {
+      if (getTotalTentRaw() >= 4) deductRawFromWanderers(4, false);
+      else state.hallRaw -= 4;
+    }
+    state.tentsPlacedEver++;
+  } else if (def.key === 'HALL') {
+    const fromWanderers = Math.min(getTotalTentRaw(), 20);
+    deductRawFromWanderers(fromWanderers, true);
+    state.hallRaw -= (20 - fromWanderers);
+  } else {
+    const rawCost = getBuildingRawCost(def.key);
+    if (rawCost > 0) {
+      if (state.payMode === 'RAW') state.hallRaw -= rawCost;
+      else spendCommunityPts(20);
+    }
+  }
+
+  const bldg = {
+    id: 'b_' + Math.random().toString(36).slice(2),
+    type: 'BLDG', key: def.key,
+    gx, gy, w: def.w, h: def.h,
+    mirrored: !!state.mirrorMap[def.key],
+    rawStock: 0,
+    stock: def.key === 'MARKET' ? 2 : (def.key === 'DINING' ? 2 : 0),
+    hasShelter: false, shelterAnimalId: null, shelterTimer: SHELTER_PRODUCE_SECONDS,
+    hasSacredAltar: false, altarGoatId: null,
+    ownerUnit: null
+  };
+  state.buildings.push(bldg);
+  for (let dy = 0; dy < def.h; dy++) {
+    for (let dx = 0; dx < def.w; dx++) {
+      state.grid[gy + dy][gx + dx].entity = bldg;
+      state.grid[gy + dy][gx + dx].road = false; state.grid[gy + dy][gx + dx].roadQueued = false;
+    }
+  }
+  invalidateGroundCache();
+
+  state.units.forEach(u => ensureActorOnWalkable(u, bldg));
+  state.squads.forEach(sq => ensureActorOnWalkable(sq, bldg));
+  state.herdAnimals.filter(a => a.state === 'WILD').forEach(a => ensureActorOnWalkable(a, bldg));
+
+  if (def.key === 'TENT') spawnWandererForTent(bldg);
+  else if (def.key === 'HALL') foundCommunityAndElectLeader(bldg);
+}
+
+// ============================================================================
+// CITIZEN LIFECYCLE, RECRUITMENT & DESERTION
+// ============================================================================
+function spawnWandererForTent(tent) {
+  const perim = getPerimeterWalkableTiles(tent.gx, tent.gy, 1, 1);
+  const spawnPt = perim.length ? tileCenter(perim[0].gx, perim[0].gy) : tileCenter(tent.gx, tent.gy);
+  const idx = state.nextPersonIdx++;
+  const placedBeforeHall = !hasBldg('HALL') && !state.communityUnlocked;
+
+  const u = {
+    id: 'u_' + Math.random().toString(36).slice(2),
+    name: `${THEME_CONFIG.titles.wandererSingular[0]}${idx}`,
+    mode: 'WANDERER', home: tent, companionAnimalId: null,
+    packedTent: false, packedRaw: 0, roamHungerTimer: ROAM_HUNGER_SECONDS, justPitchedGrace: 0,
+    canJoinCommunity: placedBeforeHall,
+    unassignedByHunger: false, hungerUnassignedTimer: 0,
+    hunger: 5, maxHunger: 5, pts: 0, supplyUses: 0, carryingRaw: 0, hallContribution: 0,
+    x: spawnPt.x, y: spawnPt.y, facing: 2, path: [], task: 'IDLE', timer: 16, targetNode: null, walkPhase: Math.random() * 6
+  };
+  tent.ownerUnit = u;
+  state.units.push(u);
+  if (!state.selectedSubject.id) selectSubject('WANDERER', u.id);
+}
+
+function ensureHomeForCommunityUnit(u, anchorHall) {
+  if (u.home && state.buildings.includes(u.home)) return u.home;
+  for (let r = 1; r < COLS; r++) {
+    for (let dy = -r; dy <= r + 1; dy++) {
+      for (let dx = -r; dx <= r + 1; dx++) {
+        const gx = anchorHall.gx + dx, gy = anchorHall.gy + dy;
+        if (isFootprintClear(gx, gy, 1, 1) && getPerimeterWalkableTiles(gx, gy, 1, 1).length > 0) {
+          const h = {
+            id: 'b_' + Math.random().toString(36).slice(2),
+            type: 'BLDG', key: 'HOME_FRAME',
+            gx, gy, w: 1, h: 1, mirrored: false, rawStock: 0, stock: 0, ownerUnit: u
+          };
+          state.buildings.push(h);
+          state.grid[gy][gx].entity = h;
+          u.home = h;
+          return h;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function foundCommunityAndElectLeader(hallBldg) {
+  const firstCommunityEver = !state.communityUnlocked;
+  state.communityUnlocked = true;
+  state.hallSupplies += 2;
+  state.poolPts += 6;
+
+  if (firstCommunityEver) {
+    state.economy.taxEveryX = THEME_CONFIG.rules.defaultTaxEveryX;
+    state.economy.earnedCounter = 0;
+    resetEconomyToOneToOne();
+  }
+
+  const wanderers = state.units.filter(u => u.mode === 'WANDERER');
+  wanderers.forEach(u => u.canJoinCommunity = true);
+
+  let top = null;
+  wanderers.forEach(u => { if (!top || u.hallContribution > top.hallContribution) top = u; });
+
+  if (top) {
+    if (top.companionAnimalId) { releaseHerdAnimalToWild(top.companionAnimalId); top.companionAnimalId = null; }
+    top.mode = 'LEADER';
+    if (top.packedTent) {
+      state.hallRaw += top.packedRaw; top.packedRaw = 0; top.packedTent = false;
+      ensureHomeForCommunityUnit(top, hallBldg);
+    } else if (top.home) {
+      state.hallRaw += top.home.rawStock; top.home.rawStock = 0; top.home.key = 'HOME_FRAME';
+    }
+    const front = getHallFrontTile(hallBldg);
+    if (front) { const p = tileCenter(front.gx, front.gy); top.x = p.x; top.y = p.y; }
+    else ensureActorOnWalkable(top, hallBldg);
+    top.path = []; top.task = 'AT_HALL_FRONT'; top.carryingRaw = 0;
+    state.leaderUnit = top;
+    state.leaderType = THEME_CONFIG.rules.enabledLeaderModes.includes(THEME_CONFIG.rules.defaultLeaderMode)
+      ? THEME_CONFIG.rules.defaultLeaderMode
+      : THEME_CONFIG.rules.enabledLeaderModes[0];
+  }
+
+  wanderers.forEach(u => {
+    if (u.mode === 'WANDERER' && u.hallContribution > 0) transferWandererToCommunity(u.id, true);
+  });
+
+  state.leftTab = 'JOBS'; state.rightTab = 'LEADER';
+  state.docks.left.open = 1; state.docks.left.lastHover = performance.now();
+  state.docks.right.open = 1; state.docks.right.lastHover = performance.now();
+  state.activeTool = 'WORKSHOP'; state.harvestAreaActive = false;
+}
+
+function setLeaderPreset(preset) {
+  state.leaderType = preset;
+  if (state.leaderUnit) { state.leaderUnit.task = 'IDLE'; state.leaderUnit.path = []; state.leaderUnit.timer = 8; }
+}
+
+function transferWandererToCommunity(unitId, forceUnlock = false) {
+  if (!state.communityUnlocked) return;
+  const u = state.units.find(x => x.id === unitId && x.mode === 'WANDERER');
+  if (!u || (!u.canJoinCommunity && !forceUnlock)) return;
+
+  if (u.companionAnimalId) { releaseHerdAnimalToWild(u.companionAnimalId); u.companionAnimalId = null; }
+
+  const hall = getBldg('HALL');
+  u.mode = 'COMMUNITY'; u.canJoinCommunity = true;
+  u.unassignedByHunger = false; u.hungerUnassignedTimer = 0;
+  u.path = []; u.task = 'IDLE';
+
+  if (u.packedTent) {
+    const home = hall ? ensureHomeForCommunityUnit(u, hall) : null;
+    if (home) home.rawStock = Math.min(4, u.packedRaw);
+    else state.hallRaw += u.packedRaw;
+    u.packedRaw = 0; u.packedTent = false;
+  } else if (u.home && u.home.key === 'TENT') {
+    const keep = Math.min(u.home.rawStock, 4);
+    state.hallRaw += (u.home.rawStock - keep);
+    u.home.rawStock = keep; u.home.key = 'HOME_FRAME';
+  }
+
+  const sq = {
+    id: 'sq_' + Math.random().toString(36).slice(2),
+    members: [u], pts: u.pts, rawHeld: u.carryingRaw, supHeld: 0,
+    escortingAnimalId: null, recruitingUnitId: null,
+    job: 'UNASSIGNED', state: 'IDLE', timer: 18,
+    x: u.x, y: u.y, facing: 2, path: [], targetRef: null, walkPhase: u.walkPhase
+  };
+  u.pts = 0; u.carryingRaw = 0;
+  state.squads.push(sq);
+  selectSubject('SQUAD', sq.id);
+}
+
+function transferSquadToWanderers(squadId, requiresRecruit = false) {
+  const sq = state.squads.find(s => s.id === squadId);
+  if (!sq) return;
+  if (sq.escortingAnimalId) { releaseHerdAnimalToWild(sq.escortingAnimalId); sq.escortingAnimalId = null; }
+  sq.recruitingUnitId = null;
+
+  const count = sq.members.length;
+  const baseShare = Math.floor(sq.pts / count);
+  let remPts = sq.pts - baseShare * count;
+  const maxRaw = THEME_CONFIG.rules.wandererMaxRaw;
+
+  let lastWandererId = null;
+  sq.members.forEach(u => {
+    u.mode = 'WANDERER'; u.canJoinCommunity = !requiresRecruit;
+    u.unassignedByHunger = false; u.hungerUnassignedTimer = 0;
+    u.pts = baseShare + (remPts > 0 ? 1 : 0);
+    if (remPts > 0) remPts--;
+    u.carryingRaw = 0; u.x = sq.x; u.y = sq.y; u.path = []; u.task = 'IDLE'; u.timer = 18;
+    if (u.home && state.buildings.includes(u.home)) {
+      u.home.key = 'TENT';
+      if (u.home.rawStock > maxRaw) u.home.rawStock = maxRaw;
+      u.packedTent = false; u.packedRaw = 0; u.justPitchedGrace = 12;
+    } else {
+      u.packedTent = true; u.packedRaw = 0; u.roamHungerTimer = ROAM_HUNGER_SECONDS;
+    }
+    lastWandererId = u.id;
+  });
+
+  state.squads = state.squads.filter(s => s.id !== squadId);
+  if (state.selectedSquadId === squadId) state.selectedSquadId = state.squads[0]?.id || null;
+  if (state.selectedSubject.kind === 'SQUAD' && state.selectedSubject.id === squadId) {
+    if (state.squads[0]) selectSubject('SQUAD', state.squads[0].id);
+    else if (lastWandererId) selectSubject('WANDERER', lastWandererId);
+  }
+}
+
+function stepDownLeaderToWanderer() {
+  if (!state.leaderUnit || state.squads.length > 0) return;
+  const ldr = state.leaderUnit;
+  const maxRaw = THEME_CONFIG.rules.wandererMaxRaw;
+
+  ldr.mode = 'WANDERER'; ldr.canJoinCommunity = true;
+  ldr.unassignedByHunger = false; ldr.hungerUnassignedTimer = 0;
+  ldr.hallContribution = 0; ldr.carryingRaw = 0; ldr.path = []; ldr.task = 'IDLE'; ldr.timer = 18;
+
+  if (ldr.home && state.buildings.includes(ldr.home)) {
+    ldr.home.key = 'TENT'; ldr.home.rawStock = Math.min(maxRaw, ldr.home.rawStock); ldr.packedTent = false;
+  } else {
+    ldr.packedTent = true; ldr.packedRaw = 1; ldr.roamHungerTimer = ROAM_HUNGER_SECONDS;
+  }
+
+  const commBldgs = state.buildings.filter(b => b.key !== 'TENT');
+  commBldgs.forEach(b => {
+    if (b.key === 'DINING' && b.shelterAnimalId) {
+      const cPt = tileCenter(b.gx, b.gy);
+      const anim = state.herdAnimals.find(a => a.id === b.shelterAnimalId);
+      if (anim) { anim.x = cPt.x; anim.y = cPt.y; }
+      releaseHerdAnimalToWild(b.shelterAnimalId);
+    }
+    if (b.key === 'GOAT_PEN' && b.goatId) releaseHerdAnimalToWild(b.goatId);
+    if (b.key === 'WORKSHOP' && b.altarGoatId) {
+      const cPt = tileCenter(b.gx, b.gy);
+      const anim = state.herdAnimals.find(a => a.id === b.altarGoatId);
+      if (anim) { anim.x = cPt.x; anim.y = cPt.y; }
+      releaseHerdAnimalToWild(b.altarGoatId);
+    }
+    for (let dy = 0; dy < b.h; dy++) {
+      for (let dx = 0; dx < b.w; dx++) {
+        const rx = b.gx + dx, ry = b.gy + dy;
+        state.grid[ry][rx].entity = null;
+        if (b.key !== 'GOAT_PEN') spawnNatureNode('RUINS', rx, ry);
+      }
+    }
+  });
+  state.buildings = state.buildings.filter(b => b.key === 'TENT');
+
+  state.leaderUnit = null; state.communityUnlocked = false;
+  state.hallRaw = 0; state.hallSupplies = 0; state.poolPts = 0;
+  state.leftTab = 'BUILD'; state.rightTab = 'WANDERERS';
+  state.activeTool = 'TENT'; state.harvestAreaActive = false;
+  selectSubject('WANDERER', ldr.id);
+}
+
+function assignSquadToJob(squadId, jobKey) {
+  const sq = state.squads.find(s => s.id === squadId);
+  if (!sq) return;
+  if (sq.escortingAnimalId && jobKey !== 'COOK' && jobKey !== 'CRAFTER') {
+    releaseHerdAnimalToWild(sq.escortingAnimalId); sq.escortingAnimalId = null;
+  }
+  if (jobKey !== 'COOK' && jobKey !== 'SHOPKEEPER') sq.recruitingUnitId = null;
+  if (jobKey === 'TO_WANDERER') { transferSquadToWanderers(squadId, false); return; }
+
+  const jobDef = COMMUNITY_JOBS.find(j => j.key === jobKey);
+  if (!jobDef || !hasBldg(jobDef.req)) return;
+
+  const maxCap = getJobMaxCap(jobKey);
+  if (maxCap < Infinity) {
+    const currentAssigned = state.squads.filter(q => q.job === jobKey && q.id !== sq.id).reduce((s, q) => s + q.members.length, 0);
+    const openSlots = maxCap - currentAssigned;
+    if (openSlots <= 0) return;
+    while (sq.members.length > openSlots) splitCommunitySquad(sq.id);
+  }
+
+  if (jobKey !== 'UNASSIGNED') {
+    sq.members.forEach(m => { m.unassignedByHunger = false; m.hungerUnassignedTimer = 0; });
+  }
+  sq.job = jobKey; sq.state = 'IDLE'; sq.path = []; sq.timer = 12;
+}
+
+function mergeCommunitySquads(srcId, dstId) {
+  if (srcId === dstId) return;
+  const src = state.squads.find(s => s.id === srcId);
+  const dst = state.squads.find(s => s.id === dstId);
+  if (!src || !dst || getJobMaxCap(dst.job) < Infinity) return;
+  if (src.escortingAnimalId) { releaseHerdAnimalToWild(src.escortingAnimalId); src.escortingAnimalId = null; }
+  src.recruitingUnitId = null;
+
+  dst.members.push(...src.members);
+  if (dst.job !== 'UNASSIGNED') dst.members.forEach(m => { m.unassignedByHunger = false; m.hungerUnassignedTimer = 0; });
+  dst.pts += src.pts; dst.rawHeld += src.rawHeld; dst.supHeld += src.supHeld;
+  dst.state = 'IDLE'; dst.path = [];
+  state.squads = state.squads.filter(s => s.id !== srcId);
+  selectSubject('SQUAD', dst.id);
+}
+
+function splitCommunitySquad(squadId) {
+  const sq = state.squads.find(s => s.id === squadId);
+  if (!sq || sq.members.length <= 1) return;
+  const share = Math.floor(sq.pts / sq.members.length);
+  sq.pts -= share;
+  const u = sq.members.pop();
+  const ns = {
+    id: 'sq_' + Math.random().toString(36).slice(2),
+    members: [u], pts: share, rawHeld: 0, supHeld: 0,
+    escortingAnimalId: null, recruitingUnitId: null,
+    job: 'UNASSIGNED', state: 'IDLE', timer: 15,
+    x: sq.x, y: sq.y, facing: 2, path: [], targetRef: null, walkPhase: 0
+  };
+  ensureActorOnWalkable(ns, u.home);
+  state.squads.push(ns);
+  return ns;
+}
+
+function checkFamishedAutoUnassign(sq) {
+  if (sq.job === 'UNASSIGNED') return false;
+  const famIdx = sq.members.findIndex(m => m.hunger <= 0);
+  if (famIdx === -1) return false;
+
+  if (sq.members.length === 1) {
+    if (sq.escortingAnimalId) { releaseHerdAnimalToWild(sq.escortingAnimalId); sq.escortingAnimalId = null; }
+    sq.recruitingUnitId = null;
+    sq.members[0].unassignedByHunger = true; sq.members[0].hungerUnassignedTimer = 0;
+    sq.job = 'UNASSIGNED'; sq.state = 'IDLE'; sq.path = []; sq.timer = 8;
+    return true;
+  } else {
+    const share = Math.floor(sq.pts / sq.members.length);
+    sq.pts -= share;
+    const [famUnit] = sq.members.splice(famIdx, 1);
+    famUnit.unassignedByHunger = true; famUnit.hungerUnassignedTimer = 0;
+    state.squads.push({
+      id: 'sq_' + Math.random().toString(36).slice(2),
+      members: [famUnit], pts: share, rawHeld: 0, supHeld: 0,
+      escortingAnimalId: null, recruitingUnitId: null,
+      job: 'UNASSIGNED', state: 'IDLE', timer: 8,
+      x: sq.x, y: sq.y, facing: 2, path: [], targetRef: null, walkPhase: 0
+    });
+    return false;
+  }
+}
+
+function isMemberMaroonBlinking(m) {
+  if (!m.unassignedByHunger || m.hungerUnassignedTimer < HUNGER_UNASSIGNED_GRACE) return false;
+  return (Math.floor(state.tick / 10) % 2) === 0;
+}
+
+// ============================================================================
+// HARVEST COMPLETION WITH 3-STAGE SOIL DEPLETION & 5-MINUTE RESTORE
+// ============================================================================
+function completeNodeHarvest(node) {
+  if (!node || !state.nature.includes(node)) return { logs: 0, bonusPts: 0 };
+  const isRuins = node.kind === 'RUINS';
+  const c = state.grid[node.gy][node.gx];
+  c.entity = null;
+  if (!isRuins) c.lastFloraKind = node.kind;
+  c.soilDepletion = Math.min(2, c.soilDepletion + 1);
+  c.soilRestoreTimer = SOIL_RESTORE_SECONDS;
+  invalidateGroundCache();
+
+  if (c.soilDepletion < 2) c.stump = { kind: isRuins ? 'GRASS' : node.kind, timer: REGEN_SECONDS };
+  else c.stump = null;
+
+  state.nature = state.nature.filter(n => n.id !== node.id);
+  return { logs: 1, bonusPts: isRuins ? 1 : 0 };
+}
+
+// ============================================================================
+// SIMULATION LOOPS
+// ============================================================================
+function updateWanderers(dt) {
+  const mkt = getBldg('MARKET');
+  const din = getBldg('DINING');
+  const foodPrice = state.economy.foodCostPts;
+  const supPrice = state.economy.supplyCostPts;
+  const maxRaw = THEME_CONFIG.rules.wandererMaxRaw;
+
+  state.units.filter(u => u.mode === 'WANDERER').forEach(u => {
+    if (u.justPitchedGrace > 0) u.justPitchedGrace = Math.max(0, u.justPitchedGrace - dt);
+
+    if (u.packedTent) {
+      u.roamHungerTimer = (u.roamHungerTimer ?? ROAM_HUNGER_SECONDS) - dt;
+      if (u.roamHungerTimer <= 0) { u.roamHungerTimer = ROAM_HUNGER_SECONDS; u.hunger = Math.max(0, u.hunger - 1); }
+      if (u.path && u.path.length > 0) { stepActor(u); return; }
+      u.timer = (u.timer || 25) - 1;
+      if (u.timer <= 0) { routeActorToRandomRoamTile(u, 8); u.timer = 35 + Math.floor(Math.random() * 25); }
+      return;
+    }
+
+    if (!u.home) return;
+    if (u.home.rawStock >= maxRaw && u.justPitchedGrace <= 0) {
+      u.home.rawStock = maxRaw;
+      if (u.hunger <= 1) { u.home.rawStock--; u.hunger = Math.min(u.maxHunger, u.hunger + 3); }
+      else { packUpWandererTent(u); return; }
+    }
+
+    if (u.path && u.path.length > 0 && !stepActor(u)) return;
+
+    if (u.task === 'IDLE') {
+      u.timer--; if (u.timer > 0) return;
+      if (u.hunger <= 2) {
+        if (din && din.stock >= 1 && u.pts >= foodPrice && routeActorToFootprint(u, din.gx, din.gy, din.w, din.h)) { u.task = 'BUY_FOOD'; return; }
+        if ((u.home.rawStock >= 1 || u.carryingRaw >= 1) && routeActorToFootprint(u, u.home.gx, u.home.gy, 1, 1)) { u.task = 'TENT_EAT'; return; }
+      }
+      if (u.supplyUses <= 0 && u.pts >= supPrice && mkt && mkt.stock >= 1 && routeActorToFootprint(u, mkt.gx, mkt.gy, mkt.w, mkt.h)) { u.task = 'BUY_TOOLBOX'; return; }
+      if (u.carryingRaw > 0 && routeActorToFootprint(u, u.home.gx, u.home.gy, 1, 1)) { u.task = 'DROP_TENT'; return; }
+      if (u.home.rawStock >= maxRaw) { packUpWandererTent(u); return; }
+
+      const tc = tileCenter(u.home.gx, u.home.gy);
+      const node = routeActorToNearestHarvestable(u, tc.x, tc.y, isSubjectUsingHarvestArea('WANDERER', u.id));
+      if (node) { u.targetNode = node; u.task = 'TO_NODE'; }
+      else u.timer = 40;
+    } else if (u.task === 'BUY_FOOD') {
+      if (din && din.stock >= 1 && u.pts >= foodPrice) { din.stock--; u.pts -= foodPrice; state.poolPts += foodPrice; u.hunger = u.maxHunger; }
+      u.task = 'IDLE'; u.timer = 15;
+    } else if (u.task === 'BUY_TOOLBOX') {
+      if (mkt && mkt.stock >= 1 && u.pts >= supPrice) { mkt.stock--; u.pts -= supPrice; state.poolPts += supPrice; u.supplyUses = 5; }
+      u.task = 'IDLE'; u.timer = 15;
+    } else if (u.task === 'TENT_EAT') {
+      u.timer = 35; u.task = 'COOKING_TENT';
+    } else if (u.task === 'COOKING_TENT') {
+      u.timer--; u.walkPhase += 0.1;
+      if (u.timer <= 0) {
+        if (u.carryingRaw >= 1) u.carryingRaw--;
+        else if (u.home.rawStock >= 1) u.home.rawStock--;
+        u.hunger = Math.min(u.maxHunger, u.hunger + 3);
+        u.task = 'IDLE'; u.timer = 10;
+      }
+    } else if (u.task === 'TO_NODE') {
+      if (!u.targetNode || !state.nature.includes(u.targetNode)) { u.task = 'IDLE'; return; }
+      u.timer = u.supplyUses > 0 ? 46 : 92; u.task = 'HARVESTING';
+    } else if (u.task === 'HARVESTING') {
+      u.timer--; u.walkPhase += 0.15;
+      if (u.timer <= 0) {
+        const res = completeNodeHarvest(u.targetNode);
+        if (res.logs > 0) { u.carryingRaw += res.logs; u.pts += res.bonusPts; if (u.supplyUses > 0) u.supplyUses--; }
+        if (routeActorToFootprint(u, u.home.gx, u.home.gy, 1, 1)) u.task = 'DROP_TENT';
+        else u.task = 'IDLE';
+      }
+    } else if (u.task === 'DROP_TENT') {
+      u.home.rawStock = Math.min(maxRaw, u.home.rawStock + u.carryingRaw);
+      u.carryingRaw = 0; u.hunger = Math.max(0, u.hunger - 1);
+      if (u.hunger <= 1 && u.home.rawStock >= 1) u.task = 'TENT_EAT';
+      else if (u.home.rawStock >= maxRaw) { u.justPitchedGrace = 0; packUpWandererTent(u); }
+      else { u.task = 'IDLE'; u.timer = 10; }
+    }
+  });
+}
+
+function updateLeader() {
+  const hall = getBldg('HALL');
+  const ldr = state.leaderUnit;
+  if (!hall || !ldr) return;
+
+  if (ldr.path && ldr.path.length > 0 && !stepActor(ldr)) return;
+
+  if (state.leaderType === 'OFF') {
+    if (ldr.carryingRaw > 0) { state.hallRaw += ldr.carryingRaw; ldr.carryingRaw = 0; }
+    const front = getHallFrontTile(hall);
+    const curG = posToGrid(ldr.x, ldr.y);
+    if (front && (curG.gx !== front.gx || curG.gy !== front.gy)) {
+      if (!routeActorToTile(ldr, front.gx, front.gy)) { const p = tileCenter(front.gx, front.gy); ldr.x = p.x; ldr.y = p.y; }
+      ldr.task = 'TO_HALL_FRONT';
+    } else {
+      ldr.task = 'AT_HALL_FRONT';
+      if (state.tick % 95 === 0) ldr.facing = (ldr.facing + 2) % 4;
+    }
+    return;
+  }
+
+  if (state.leaderType === 'RECRUIT') {
+    // If recruitment is delegated to Cook/Shopkeeper by scenario rules, Leader holds court at Town Hall
+    if (THEME_CONFIG.rules.recruiterJobKey !== 'LEADER') {
+      const front = getHallFrontTile(hall);
+      const curG = posToGrid(ldr.x, ldr.y);
+      if (front && (curG.gx !== front.gx || curG.gy !== front.gy)) routeActorToTile(ldr, front.gx, front.gy);
+      ldr.task = 'AT_HALL_FRONT';
+      if (state.tick % 110 === 0) ldr.facing = (ldr.facing + 2) % 4;
+      return;
+    }
+
+    if (ldr.task === 'RECRUIT_CHASING') {
+      const targetW = ldr.targetNode;
+      if (!targetW || targetW.mode !== 'WANDERER' || targetW.canJoinCommunity) {
+        ldr.path = []; ldr.task = 'RECRUIT_RETURN_HALL';
+        routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h);
+        return;
+      }
+      if (Math.hypot(targetW.x - ldr.x, targetW.y - ldr.y) <= SIM_TILE * 1.15) {
+        targetW.canJoinCommunity = true; ldr.path = []; ldr.timer = 28; ldr.task = 'RECRUIT_TALKING';
+        return;
+      }
+      if (!ldr.path || ldr.path.length === 0 || state.tick % 35 === 0) {
+        const wg = posToGrid(targetW.x, targetW.y);
+        routeActorToFootprint(ldr, wg.gx, wg.gy, 1, 1, true);
+      }
+      return;
+    }
+    if (ldr.task === 'RECRUIT_TALKING') {
+      ldr.timer--;
+      if (ldr.timer <= 0) {
+        const front = getHallFrontTile(hall);
+        if (front) routeActorToTile(ldr, front.gx, front.gy);
+        else routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h);
+        ldr.task = 'RECRUIT_RETURN_HALL';
+      }
+      return;
+    }
+    if (ldr.task === 'RECRUIT_RETURN_HALL') { ldr.task = 'IDLE'; ldr.timer = 20; return; }
+
+    ldr.timer = (ldr.timer || 20) - 1;
+    if (ldr.timer > 0) return;
+
+    const unrecruited = state.units.filter(u => u.mode === 'WANDERER' && !u.canJoinCommunity);
+    if (unrecruited.length > 0) {
+      for (const cand of unrecruited) {
+        const wg = posToGrid(cand.x, cand.y);
+        if (routeActorToFootprint(ldr, wg.gx, wg.gy, 1, 1, true)) {
+          ldr.targetNode = cand; ldr.task = 'RECRUIT_CHASING'; return;
+        }
+      }
+    }
+    const front = getHallFrontTile(hall);
+    const curG = posToGrid(ldr.x, ldr.y);
+    if (front && (curG.gx !== front.gx || curG.gy !== front.gy)) routeActorToTile(ldr, front.gx, front.gy);
+    ldr.timer = 45;
+    return;
+  }
+
+  if (state.leaderType === 'STRICT') {
+    const commHomes = state.buildings.filter(b => b.key === 'HOME_FRAME' && b !== ldr.home);
+    if (ldr.task === 'IDLE' || ldr.task === 'AT_HALL_FRONT') {
+      ldr.timer = (ldr.timer || 25) - 1;
+      if (ldr.timer > 0) return;
+      if (ldr.carryingRaw > 0) { if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) ldr.task = 'STRICT_RETURN_HALL'; return; }
+      if (commHomes.length === 0) { ldr.timer = 60; return; }
+      const targetHome = commHomes[state.strictHouseCursor % commHomes.length];
+      state.strictHouseCursor = (state.strictHouseCursor + 1) % commHomes.length;
+      if (routeActorToFootprint(ldr, targetHome.gx, targetHome.gy, targetHome.w, targetHome.h)) { ldr.targetNode = targetHome; ldr.task = 'STRICT_TO_HOUSE'; }
+      else ldr.timer = 30;
+    } else if (ldr.task === 'STRICT_TO_HOUSE') {
+      const h = ldr.targetNode;
+      if (h && state.buildings.includes(h) && h.rawStock > 0) {
+        const seized = Math.ceil(h.rawStock * 0.5);
+        h.rawStock -= seized; ldr.carryingRaw += seized;
+      }
+      if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) ldr.task = 'STRICT_RETURN_HALL';
+      else ldr.task = 'IDLE';
+    } else if (ldr.task === 'STRICT_RETURN_HALL') {
+      if (ldr.carryingRaw > 0) { state.hallRaw += ldr.carryingRaw; ldr.carryingRaw = 0; }
+      ldr.task = 'IDLE'; ldr.timer = 22;
+    } else ldr.task = 'IDLE';
+    return;
+  }
+
+  if (state.leaderType === 'KIND') {
+    if (ldr.task === 'IDLE' || ldr.task === 'AT_HALL_FRONT') {
+      ldr.timer = (ldr.timer || 20) - 1;
+      if (ldr.timer > 0) return;
+      if (ldr.carryingRaw > 0) { if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) ldr.task = 'KIND_DROP_HALL'; return; }
+      const hc = tileCenter(hall.gx, hall.gy);
+      const node = routeActorToNearestHarvestable(ldr, hc.x, hc.y, false);
+      if (node) { ldr.targetNode = node; ldr.task = 'KIND_TO_NODE'; }
+      else ldr.timer = 45;
+    } else if (ldr.task === 'KIND_TO_NODE') {
+      if (!ldr.targetNode || !state.nature.includes(ldr.targetNode)) { ldr.task = 'IDLE'; return; }
+      ldr.timer = 72; ldr.task = 'KIND_HARVESTING';
+    } else if (ldr.task === 'KIND_HARVESTING') {
+      ldr.timer--; ldr.walkPhase += 0.15;
+      if (ldr.timer <= 0) {
+        const res = completeNodeHarvest(ldr.targetNode);
+        if (res.logs > 0) { ldr.carryingRaw += res.logs; state.poolPts += res.bonusPts; }
+        if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) ldr.task = 'KIND_DROP_HALL';
+        else ldr.task = 'IDLE';
+      }
+    } else if (ldr.task === 'KIND_DROP_HALL') {
+      state.hallRaw += ldr.carryingRaw; ldr.carryingRaw = 0; ldr.task = 'IDLE'; ldr.timer = 20;
+    } else ldr.task = 'IDLE';
+  }
+}
+
+function updateCommunitySquads(dt) {
+  const hall = getBldg('HALL');
+  const shop = getBldg('WORKSHOP');
+  const mkt = getBldg('MARKET');
+  const din = getBldg('DINING');
+  if (!hall) return;
+
+  const rawWage = state.economy.rawPts;
+  const supCost = state.economy.supplyCostPts;
+  const foodCost = state.economy.foodCostPts;
+  const altarActive = isTempleAltarActive();
+
+  [...state.squads].forEach(sq => {
+    if (!state.squads.includes(sq)) return;
+    checkFamishedAutoUnassign(sq);
+
+    if (sq.job === 'UNASSIGNED') {
+      let desertedMember = null;
+      sq.members.forEach(m => {
+        if (m.unassignedByHunger) {
+          m.hungerUnassignedTimer = (m.hungerUnassignedTimer || 0) + dt;
+          if (m.hungerUnassignedTimer >= HUNGER_UNASSIGNED_GRACE + HUNGER_MAROON_BLINK) desertedMember = m;
+        }
+      });
+      if (desertedMember) {
+        if (sq.members.length === 1) { transferSquadToWanderers(sq.id, true); return; }
+        const idx = sq.members.indexOf(desertedMember);
+        const share = Math.floor(sq.pts / sq.members.length);
+        sq.pts -= share; sq.members.splice(idx, 1);
+        const tempSq = { id: 'sq_des_' + Math.random().toString(36).slice(2), members: [desertedMember], pts: share, x: sq.x, y: sq.y };
+        state.squads.push(tempSq);
+        transferSquadToWanderers(tempSq.id, true);
+      }
+    }
+
+    const N = sq.members.length;
+    if (sq.path && sq.path.length > 0 && !stepActor(sq)) return;
+
+    const useArea = isSubjectUsingHarvestArea('SQUAD', sq.id);
+    const anchorBldg = sq.members[0]?.home || hall;
+    const homeCenter = tileCenter(anchorBldg.gx, anchorBldg.gy);
+
+    if (sq.job === 'UNASSIGNED') {
+      const leadMember = sq.members.find(m => m.hunger <= 2 && m.home) || sq.members[0];
+      const home = leadMember?.home;
+      if (!home || !state.buildings.includes(home)) { sq.timer = 40; return; }
+
+      if (sq.state === 'IDLE') {
+        sq.timer--; if (sq.timer > 0) return;
+        const hungryMember = sq.members.find(m => m.hunger <= 3);
+        if (hungryMember && (home.rawStock + sq.rawHeld) >= 2 && routeActorToFootprint(sq, home.gx, home.gy, home.w, home.h)) {
+          sq.targetRef = home; sq.state = 'HOME_COOK_ARRIVE'; return;
+        }
+        if (sq.rawHeld > 0 && home.rawStock < 10 && routeActorToFootprint(sq, home.gx, home.gy, home.w, home.h)) {
+          sq.targetRef = home; sq.state = 'HOME_STOCK_DROP'; return;
+        }
+        if (home.rawStock < 10) {
+          const hc = tileCenter(home.gx, home.gy);
+          const node = routeActorToNearestHarvestable(sq, hc.x, hc.y, useArea);
+          if (node) { sq.targetRef = node; sq.state = 'SELF_TO_NODE'; return; }
+        }
+        sq.timer = 45;
+      } else if (sq.state === 'SELF_TO_NODE') {
+        if (!sq.targetRef || !state.nature.includes(sq.targetRef)) { sq.state = 'IDLE'; return; }
+        sq.timer = 88; sq.state = 'SELF_CHOP';
+      } else if (sq.state === 'SELF_CHOP') {
+        sq.timer--; sq.walkPhase += 0.14;
+        if (sq.timer <= 0) {
+          const res = completeNodeHarvest(sq.targetRef);
+          sq.rawHeld += res.logs;
+          if (res.bonusPts > 0) awardRelicBonusPts(sq, res.bonusPts);
+          if (routeActorToFootprint(sq, home.gx, home.gy, home.w, home.h)) sq.state = 'HOME_STOCK_DROP';
+          else sq.state = 'IDLE';
+        }
+      } else if (sq.state === 'HOME_STOCK_DROP') {
+        const space = Math.max(0, 10 - home.rawStock);
+        const stored = Math.min(space, sq.rawHeld);
+        home.rawStock += stored; sq.rawHeld -= stored;
+        sq.members.forEach(m => { if (m.hunger > 1) m.hunger--; });
+        if (sq.members.some(m => m.hunger <= 3) && home.rawStock >= 2) { sq.timer = 36; sq.state = 'HOME_COOKING'; }
+        else { sq.state = 'IDLE'; sq.timer = 18; }
+      } else if (sq.state === 'HOME_COOK_ARRIVE') {
+        sq.timer = 36; sq.state = 'HOME_COOKING';
+      } else if (sq.state === 'HOME_COOKING') {
+        sq.timer--; sq.walkPhase += 0.1;
+        if (sq.timer <= 0) {
+          if ((home.rawStock + sq.rawHeld) >= 2) {
+            let need = 2;
+            const fromHeld = Math.min(sq.rawHeld, need);
+            sq.rawHeld -= fromHeld; need -= fromHeld; home.rawStock -= need;
+            const hungriest = [...sq.members].sort((a, b) => a.hunger - b.hunger)[0];
+            if (hungriest) hungriest.hunger = Math.min(hungriest.maxHunger, hungriest.hunger + 4);
+          }
+          sq.state = 'IDLE'; sq.timer = 16;
+        }
+      }
+      return;
+    }
+
+    if (!sq.escortingAnimalId && !sq.recruitingUnitId) {
+      const totalMealCost = N * foodCost;
+      if (sq.state === 'IDLE' && sq.members.some(m => m.hunger <= 2) && din && din.stock >= N && sq.pts >= totalMealCost) {
+        if (routeActorToFootprint(sq, din.gx, din.gy, din.w, din.h)) { sq.state = 'WORK_EAT_DINING'; return; }
+      }
+      if (sq.state === 'WORK_EAT_DINING') {
+        if (din && din.stock >= N && sq.pts >= totalMealCost) {
+          din.stock -= N; sq.pts -= totalMealCost; state.poolPts += totalMealCost;
+          const cook = state.squads.find(s => s.job === 'COOK' && s.id !== sq.id);
+          if (cook) payWorkerFromPot(cook, N);
+          sq.members.forEach(m => m.hunger = m.maxHunger);
+        }
+        sq.state = 'IDLE'; sq.timer = 15; return;
+      }
+
+      const needTools = sq.members.filter(m => m.supplyUses <= 0).length;
+      const totalToolCost = needTools * supCost;
+      if (sq.state === 'IDLE' && (sq.job === 'HARVESTER' || sq.job === 'CRAFTER') && needTools > 0 && mkt && mkt.stock >= needTools && sq.pts >= totalToolCost) {
+        if (routeActorToFootprint(sq, mkt.gx, mkt.gy, mkt.w, mkt.h)) { sq.state = 'WORK_BUY_TOOLS'; return; }
+      }
+      if (sq.state === 'WORK_BUY_TOOLS') {
+        const need = sq.members.filter(m => m.supplyUses <= 0).length;
+        const cost = need * supCost;
+        if (mkt && mkt.stock >= need && sq.pts >= cost) {
+          mkt.stock -= need; sq.pts -= cost; state.poolPts += cost;
+          const keeper = state.squads.find(s => s.job === 'SHOPKEEPER' && s.id !== sq.id);
+          if (keeper) payWorkerFromPot(keeper, need);
+          sq.members.forEach(m => { if (m.supplyUses <= 0) m.supplyUses = 5; });
+        }
+        sq.state = 'IDLE'; sq.timer = 15; return;
+      }
+    }
+
+    const workDuration = sq.members.every(m => m.supplyUses > 0) ? 48 : 96;
+
+    if (sq.job === 'HARVESTER') {
+      if (sq.state === 'IDLE') {
+        sq.timer--; if (sq.timer > 0) return;
+        if (sq.rawHeld > 0 && routeActorToFootprint(sq, hall.gx, hall.gy, hall.w, hall.h)) { sq.state = 'HARV_DROP'; return; }
+        const node = routeActorToNearestHarvestable(sq, homeCenter.x, homeCenter.y, useArea);
+        if (node) { sq.targetRef = node; sq.state = 'HARV_TO_NODE'; }
+        else sq.timer = 40;
+      } else if (sq.state === 'HARV_TO_NODE') {
+        if (!sq.targetRef || !state.nature.includes(sq.targetRef)) { sq.state = 'IDLE'; return; }
+        sq.timer = workDuration; sq.state = 'HARV_WORK';
+      } else if (sq.state === 'HARV_WORK') {
+        sq.timer--; sq.walkPhase += 0.15;
+        if (sq.timer <= 0) {
+          const res = completeNodeHarvest(sq.targetRef);
+          if (res.logs > 0) { sq.rawHeld += N; if (res.bonusPts > 0) awardRelicBonusPts(sq, res.bonusPts); sq.members.forEach(m => { if (m.supplyUses > 0) m.supplyUses--; }); }
+          if (routeActorToFootprint(sq, hall.gx, hall.gy, hall.w, hall.h)) sq.state = 'HARV_DROP';
+          else sq.state = 'IDLE';
+        }
+      } else if (sq.state === 'HARV_DROP') {
+        state.hallRaw += sq.rawHeld; sq.rawHeld = 0;
+        payWorkerFromPot(sq, N * rawWage);
+        if (!altarActive) sq.members.forEach(m => m.hunger = Math.max(0, m.hunger - 1));
+        sq.state = 'IDLE'; sq.timer = 22;
+      }
+      return;
+    }
+
+    if (sq.job === 'CRAFTER') {
+      if (sq.state === 'CRAFTER_ESCORT_HERD') {
+        const destShop = sq.targetRef;
+        const anim = state.herdAnimals.find(a => a.id === sq.escortingAnimalId);
+        if (destShop && state.buildings.includes(destShop) && !destShop.hasSacredAltar && anim && (state.hallRaw + (sq.rawHeld || 0)) >= SHELTER_UPGRADE_RAW_COST) {
+          let rem = SHELTER_UPGRADE_RAW_COST;
+          const fromHall = Math.min(state.hallRaw, rem); state.hallRaw -= fromHall; rem -= fromHall;
+          if (rem > 0) sq.rawHeld -= rem;
+          destShop.hasSacredAltar = true; destShop.altarGoatId = anim.id;
+          anim.state = 'ALTAR_OFFERED'; anim.templeBldgId = destShop.id; anim.captorSquadId = null;
+          sq.escortingAnimalId = null;
+          payWorkerFromPot(sq, N * rawWage);
+        } else if (anim) { releaseHerdAnimalToWild(anim.id); sq.escortingAnimalId = null; }
+        sq.state = 'IDLE'; sq.timer = 22; return;
+      }
+
+      if (sq.state === 'IDLE') {
+        sq.timer--; if (sq.timer > 0) return;
+        const buildSite = routeCrafterToNearestBuildSite(sq);
+        if (buildSite) { sq.targetRef = buildSite; sq.state = 'CRAFT_TO_SITE'; return; }
+        if (shop) {
+          if (sq.supHeld > 0 && routeActorToFootprint(sq, hall.gx, hall.gy, hall.w, hall.h)) { sq.state = 'CNV_DROP'; return; }
+          if (sq.rawHeld >= N && routeActorToFootprint(sq, shop.gx, shop.gy, shop.w, shop.h)) { sq.state = 'CNV_TO_SHOP'; return; }
+          if (state.hallRaw >= N && routeActorToFootprint(sq, hall.gx, hall.gy, hall.w, hall.h)) { sq.state = 'CNV_FETCH'; return; }
+        }
+        sq.timer = 35;
+      } else if (sq.state === 'CRAFT_TO_SITE') {
+        const s = sq.targetRef; const c = state.grid[s.gy]?.[s.gx];
+        if (!c || (!c.roadQueued && !c.fenceQueued)) { sq.state = 'IDLE'; return; }
+        sq.timer = Math.max(24, Math.round(workDuration / N)); sq.state = 'CRAFT_BUILDING_SITE';
+      } else if (sq.state === 'CRAFT_BUILDING_SITE') {
+        sq.timer--; sq.walkPhase += 0.16;
+        if (sq.timer <= 0) {
+          const s = sq.targetRef; const c = state.grid[s.gy]?.[s.gx];
+          if (c) {
+            if (c.fenceQueued) { c.fenceQueued = false; c.fence = true; state.units.forEach(u => ensureActorOnWalkable(u)); state.squads.forEach(q => ensureActorOnWalkable(q)); }
+            else if (c.roadQueued) { c.roadQueued = false; c.road = true; invalidateGroundCache(); }
+            payWorkerFromPot(sq, N * rawWage);
+            sq.members.forEach(m => { if (m.supplyUses > 0) m.supplyUses--; m.hunger = Math.max(0, m.hunger - 1); });
+          }
+          sq.state = 'IDLE'; sq.timer = 18;
+        }
+      } else if (sq.state === 'CNV_FETCH') {
+        if (state.hallRaw >= N && shop && routeActorToFootprint(sq, shop.gx, shop.gy, shop.w, shop.h)) {
+          state.hallRaw -= N; sq.rawHeld += N; sq.state = 'CNV_TO_SHOP';
+        } else { sq.state = 'IDLE'; sq.timer = 30; }
+      } else if (sq.state === 'CNV_TO_SHOP') {
+        sq.timer = workDuration; sq.state = 'CNV_WORK';
+      } else if (sq.state === 'CNV_WORK') {
+        sq.timer--; sq.walkPhase += 0.15;
+        if (sq.timer <= 0) {
+          sq.supHeld += sq.rawHeld; sq.rawHeld = 0;
+          sq.members.forEach(m => { if (m.supplyUses > 0) m.supplyUses--; });
+          if (routeActorToFootprint(sq, hall.gx, hall.gy, hall.w, hall.h)) sq.state = 'CNV_DROP';
+          else sq.state = 'IDLE';
+        }
+      } else if (sq.state === 'CNV_DROP') {
+        state.hallSupplies += sq.supHeld; sq.supHeld = 0;
+        payWorkerFromPot(sq, N * rawWage);
+        if (!altarActive) sq.members.forEach(m => m.hunger = Math.max(0, m.hunger - 1));
+        sq.state = 'IDLE'; sq.timer = 22;
+      }
+      return;
+    }
+
+    if (sq.job === 'SHOPKEEPER' && mkt) {
+      const targetMkt = [...state.buildings.filter(b => b.key === 'MARKET')].sort((a, b) => a.stock - b.stock)[0];
+      const readyPens = state.buildings.filter(b => b.key === 'GOAT_PEN' && (b.stock || 0) >= 1);
+      if (sq.state === 'IDLE') {
+        sq.timer--; if (sq.timer > 0) return;
+        if (sq.supHeld > 0 && routeActorToFootprint(sq, targetMkt.gx, targetMkt.gy, targetMkt.w, targetMkt.h)) { sq.targetRef = targetMkt; sq.state = 'MKT_DROP'; return; }
+        if (readyPens.length > 0 && targetMkt.stock < 12 && routeActorToFootprint(sq, readyPens[0].gx, readyPens[0].gy, 1, 1)) {
+          sq.targetRef = readyPens[0]; sq.state = 'MERCH_HARVEST_PEN'; return;
+        }
+        if (state.hallSupplies >= 1 && targetMkt.stock < 10 && routeActorToFootprint(sq, hall.gx, hall.gy, hall.w, hall.h)) { sq.targetRef = targetMkt; sq.state = 'MKT_FETCH'; }
+        else sq.timer = 40;
+      } else if (sq.state === 'MERCH_HARVEST_PEN') {
+        const pen = sq.targetRef;
+        if (pen && state.buildings.includes(pen) && pen.stock >= 1) {
+          pen.stock--; sq.supHeld = 1;
+          if (routeActorToFootprint(sq, targetMkt.gx, targetMkt.gy, targetMkt.w, targetMkt.h)) { sq.targetRef = targetMkt; sq.state = 'MKT_DROP'; return; }
+        }
+        sq.state = 'IDLE'; sq.timer = 25;
+      } else if (sq.state === 'MKT_FETCH') {
+        if (state.hallSupplies >= 1 && sq.targetRef && routeActorToFootprint(sq, sq.targetRef.gx, sq.targetRef.gy, sq.targetRef.w, sq.targetRef.h)) {
+          state.hallSupplies--; sq.supHeld = 1; sq.state = 'MKT_DROP';
+        } else { sq.state = 'IDLE'; sq.timer = 35; }
+      } else if (sq.state === 'MKT_DROP') {
+        if (sq.targetRef) sq.targetRef.stock += sq.supHeld;
+        sq.supHeld = 0; payWorkerFromPot(sq, 1);
+        sq.members.forEach(m => m.hunger = Math.max(0, m.hunger - 1));
+        sq.state = 'IDLE'; sq.timer = 35;
+      }
+      return;
+    }
+
+    if (sq.job === 'COOK' && din) {
+      if (sq.state === 'COOK_RECRUIT_WALK') {
+        const wUnit = sq.targetRef;
+        if (state.leaderType !== 'RECRUIT' || !wUnit || wUnit.mode !== 'WANDERER' || wUnit.canJoinCommunity) {
+          sq.recruitingUnitId = null; sq.path = []; sq.state = 'IDLE'; sq.timer = 15; return;
+        }
+        if (Math.hypot(wUnit.x - sq.x, wUnit.y - sq.y) <= SIM_TILE * 1.15) {
+          wUnit.canJoinCommunity = true; sq.recruitingUnitId = null; sq.path = []; sq.timer = 22; sq.state = 'IDLE'; return;
+        }
+        if (!sq.path || sq.path.length === 0 || state.tick % 35 === 0) {
+          const wg = posToGrid(wUnit.x, wUnit.y);
+          routeActorToFootprint(sq, wg.gx, wg.gy, 1, 1, true);
+        }
+        return;
+      }
+
+      if (sq.state === 'COOK_ESCORT_HERD') {
+        const destDin = sq.targetRef;
+        const anim = state.herdAnimals.find(a => a.id === sq.escortingAnimalId);
+        if (destDin && state.buildings.includes(destDin) && !destDin.hasShelter && anim && (state.hallRaw + (sq.rawHeld || 0)) >= SHELTER_UPGRADE_RAW_COST) {
+          let rem = SHELTER_UPGRADE_RAW_COST;
+          const fromHall = Math.min(state.hallRaw, rem); state.hallRaw -= fromHall; rem -= fromHall;
+          if (rem > 0) sq.rawHeld -= rem;
+          destDin.hasShelter = true; destDin.shelterAnimalId = anim.id;
+          destDin.shelterTimer = SHELTER_PRODUCE_SECONDS; destDin.stock += 2;
+          anim.state = 'SHELTERED'; anim.diningBldgId = destDin.id; anim.captorSquadId = null;
+          sq.escortingAnimalId = null;
+          payWorkerFromPot(sq, 1);
+          sq.members.forEach(m => m.hunger = Math.max(0, m.hunger - 1));
+        } else if (anim) { releaseHerdAnimalToWild(anim.id); sq.escortingAnimalId = null; }
+        sq.state = 'IDLE'; sq.timer = 25; return;
+      }
+
+      const targetDin = [...state.buildings.filter(b => b.key === 'DINING')].sort((a, b) => a.stock - b.stock)[0];
+      const unrecruited = (state.leaderType === 'RECRUIT' && THEME_CONFIG.rules.recruiterJobKey === 'COOK')
+        ? state.units.filter(u => u.mode === 'WANDERER' && !u.canJoinCommunity)
+        : [];
+
+      if (sq.state === 'IDLE') {
+        sq.timer--; if (sq.timer > 0) return;
+        if (sq.supHeld > 0 && routeActorToFootprint(sq, targetDin.gx, targetDin.gy, targetDin.w, targetDin.h)) { sq.targetRef = targetDin; sq.state = 'DIN_DROP'; return; }
+        if (unrecruited.length > 0) {
+          for (const serf of unrecruited) {
+            const sg = posToGrid(serf.x, serf.y);
+            if (routeActorToFootprint(sq, sg.gx, sg.gy, 1, 1, true)) {
+              sq.recruitingUnitId = serf.id; sq.targetRef = serf; sq.state = 'COOK_RECRUIT_WALK'; return;
+            }
+          }
+        }
+        if (state.hallSupplies >= 1 && targetDin.stock < 12 && routeActorToFootprint(sq, hall.gx, hall.gy, hall.w, hall.h)) { sq.targetRef = targetDin; sq.state = 'DIN_FETCH'; }
+        else sq.timer = 35;
+      } else if (sq.state === 'DIN_FETCH') {
+        if (state.hallSupplies >= 1 && sq.targetRef && routeActorToFootprint(sq, sq.targetRef.gx, sq.targetRef.gy, sq.targetRef.w, sq.targetRef.h)) {
+          state.hallSupplies--; sq.supHeld = 1; sq.state = 'DIN_DROP';
+        } else { sq.state = 'IDLE'; sq.timer = 35; }
+      } else if (sq.state === 'DIN_DROP') {
+        if (sq.targetRef) sq.targetRef.stock += sq.supHeld * 2;
+        sq.supHeld = 0; payWorkerFromPot(sq, 1);
+        sq.members.forEach(m => m.hunger = Math.max(0, m.hunger - 1));
+        sq.state = 'IDLE'; sq.timer = 35;
+      }
+    }
+  });
+}
+
+// ============================================================================
+// 2.5D EXTRUDED ISOMETRIC PRISM HELPERS & PROCEDURAL RENDERERS
+// ============================================================================
+function drawIsoPrism(rx, ry, rw, rh, zBase, zHeight, topCol, leftCol, rightCol, edgeCol = '#141a24') {
+  const hw = (ISO_TILE_W * 0.5) * camera.zoom;
+  const hh = (ISO_TILE_H * 0.5) * camera.zoom;
+  const zs = Z_SCALE * camera.zoom;
+  const project = (x, y, z) => ({ x: (x - y) * hw + camera.offsetX, y: (x + y) * hh - z * zs + camera.offsetY });
+
+  const zTop = zBase + zHeight;
+  const tN = project(rx, ry, zTop), tE = project(rx + rw, ry, zTop);
+  const tS = project(rx + rw, ry + rh, zTop), tW = project(rx, ry + rh, zTop);
+  const bE = project(rx + rw, ry, zBase), bS = project(rx + rw, ry + rh, zBase), bW = project(rx, ry + rh, zBase);
+
+  ctx.beginPath(); ctx.moveTo(tW.x, tW.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(bS.x, bS.y); ctx.lineTo(bW.x, bW.y); ctx.closePath();
+  ctx.fillStyle = leftCol; ctx.fill();
+  if (edgeCol) { ctx.strokeStyle = edgeCol; ctx.lineWidth = 1; ctx.stroke(); }
+
+  ctx.beginPath(); ctx.moveTo(tS.x, tS.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(bE.x, bE.y); ctx.lineTo(bS.x, bS.y); ctx.closePath();
+  ctx.fillStyle = rightCol; ctx.fill();
+  if (edgeCol) { ctx.strokeStyle = edgeCol; ctx.lineWidth = 1; ctx.stroke(); }
+
+  ctx.beginPath(); ctx.moveTo(tN.x, tN.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(tW.x, tW.y); ctx.closePath();
+  ctx.fillStyle = topCol; ctx.fill();
+  if (edgeCol) { ctx.strokeStyle = edgeCol; ctx.lineWidth = 1; ctx.stroke(); }
+}
+
+function drawIsoShadow(rx, ry, rw, rh, alpha = 0.34) {
+  const hw = (ISO_TILE_W * 0.5) * camera.zoom;
+  const hh = (ISO_TILE_H * 0.5) * camera.zoom;
+  const project = (x, y) => ({ x: (x - y) * hw + camera.offsetX, y: (x + y) * hh + camera.offsetY });
+  const pN = project(rx, ry), pE = project(rx + rw, ry), pS = project(rx + rw, ry + rh), pW = project(rx, ry + rh);
+  ctx.beginPath(); ctx.moveTo(pN.x, pN.y); ctx.lineTo(pE.x, pE.y); ctx.lineTo(pS.x, pS.y); ctx.lineTo(pW.x, pW.y); ctx.closePath();
+  ctx.fillStyle = `rgba(6, 12, 22, ${alpha})`; ctx.fill();
+}
+
+function drawIsoPitchedRoof(rx, ry, rw, rh, zBase, ridgeH, topCol, leftCol, rightCol, ridgeAlongX = true) {
+  const hw = (ISO_TILE_W * 0.5) * camera.zoom;
+  const hh = (ISO_TILE_H * 0.5) * camera.zoom;
+  const zs = Z_SCALE * camera.zoom;
+  const project = (x, y, z) => ({ x: (x - y) * hw + camera.offsetX, y: (x + y) * hh - z * zs + camera.offsetY });
+
+  const eN = project(rx, ry, zBase), eE = project(rx + rw, ry, zBase);
+  const eS = project(rx + rw, ry + rh, zBase), eW = project(rx, ry + rh, zBase);
+  const r1 = ridgeAlongX ? project(rx + 0.08, ry + rh * 0.5, zBase + ridgeH) : project(rx + rw * 0.5, ry + 0.08, zBase + ridgeH);
+  const r2 = ridgeAlongX ? project(rx + rw - 0.08, ry + rh * 0.5, zBase + ridgeH) : project(rx + rw * 0.5, ry + rh - 0.08, zBase + ridgeH);
+
+  ctx.beginPath();
+  if (ridgeAlongX) { ctx.moveTo(eN.x, eN.y); ctx.lineTo(eE.x, eE.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(r1.x, r1.y); }
+  else { ctx.moveTo(eN.x, eN.y); ctx.lineTo(eW.x, eW.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(r1.x, r1.y); }
+  ctx.closePath(); ctx.fillStyle = leftCol; ctx.fill(); ctx.strokeStyle = '#141a24'; ctx.lineWidth = 1; ctx.stroke();
+
+  ctx.beginPath();
+  if (ridgeAlongX) { ctx.moveTo(eW.x, eW.y); ctx.lineTo(eS.x, eS.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(r1.x, r1.y); }
+  else { ctx.moveTo(eE.x, eE.y); ctx.lineTo(eS.x, eS.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(r1.x, r1.y); }
+  ctx.closePath(); ctx.fillStyle = topCol; ctx.fill(); ctx.stroke();
+
+  ctx.beginPath();
+  if (ridgeAlongX) { ctx.moveTo(eE.x, eE.y); ctx.lineTo(eS.x, eS.y); ctx.lineTo(r2.x, r2.y); }
+  else { ctx.moveTo(eW.x, eW.y); ctx.lineTo(eS.x, eS.y); ctx.lineTo(r2.x, r2.y); }
+  ctx.closePath(); ctx.fillStyle = rightCol; ctx.fill(); ctx.stroke();
+}
+
+function drawIsoFence(gx, gy) {
+  const { rx, ry } = rotateGridCoords(gx, gy, COLS, ROWS, camera.rotation);
+  const F = THEME_CONFIG.backdrop.fences;
+  drawIsoShadow(rx + 0.15, ry + 0.15, 0.7, 0.7, 0.28);
+  drawIsoPrism(rx + 0.38, ry + 0.38, 0.24, 0.24, 0, 0.85, F.post, F.post, F.postShade);
+  drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, 0.85, 0.15, '#fef08a', F.finial, '#854d0e');
+
+  const conns = [
+    state.grid[gy - 1]?.[gx]?.fence,
+    state.grid[gy]?.[gx + 1]?.fence,
+    state.grid[gy + 1]?.[gx]?.fence,
+    state.grid[gy]?.[gx - 1]?.fence
+  ];
+  for (let dir = 0; dir < 4; dir++) {
+    if (!conns[dir]) continue;
+    const sDir = (dir + camera.rotation) & 3;
+    if (sDir === 0) drawIsoPrism(rx, ry + 0.44, 0.42, 0.12, 0.34, 0.20, F.rail, F.rail, F.railShade);
+    if (sDir === 1) drawIsoPrism(rx + 0.44, ry, 0.12, 0.42, 0.34, 0.20, F.rail, F.rail, F.railShade);
+    if (sDir === 2) drawIsoPrism(rx + 0.58, ry + 0.44, 0.42, 0.12, 0.34, 0.20, F.rail, F.rail, F.railShade);
+    if (sDir === 3) drawIsoPrism(rx + 0.44, ry + 0.58, 0.12, 0.42, 0.34, 0.20, F.rail, F.rail, F.railShade);
+  }
+}
+
+function drawIsoNature(node) {
+  const { rx, ry } = rotateGridCoords(node.gx, node.gy, COLS, ROWS, camera.rotation);
+  const anchorSc = gridToScreen(rx + 0.5, ry + 0.5, 0);
+
+  // Use external atlas sprite if loaded, else fall back to 2.5D procedural isometric prisms
+  if (!spriteAtlas.drawNature(ctx, node.kind, anchorSc.x, anchorSc.y, camera.zoom)) {
+    const N = THEME_CONFIG.nature;
+    const kind = node.kind;
+    drawIsoShadow(rx + 0.18, ry + 0.18, 0.64, 0.64, 0.30);
+
+    if (kind === 'TREE1') {
+      drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, 0, 0.40, '#78350f', N.tree1.trunk, '#3b2516');
+      drawIsoPrism(rx + 0.18, ry + 0.18, 0.64, 0.64, 0.40, 0.38, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
+      drawIsoPrism(rx + 0.28, ry + 0.28, 0.44, 0.44, 0.78, 0.36, '#81c784', N.tree1.hi, N.tree1.foliage);
+    } else if (kind === 'TREE2') {
+      drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, 0, 0.62, '#f8fafc', N.tree2.trunk, '#94a3b8');
+      drawIsoPrism(rx + 0.16, ry + 0.16, 0.68, 0.68, 0.58, 0.52, N.tree2.hi, N.tree2.foliage, N.tree2.shade);
+    } else if (kind === 'SHRUB') {
+      drawIsoPrism(rx + 0.20, ry + 0.20, 0.60, 0.60, 0, 0.44, N.shrub.highlight, N.shrub.foliage, N.shrub.shade);
+    } else if (kind === 'ROCK') {
+      drawIsoPrism(rx + 0.20, ry + 0.22, 0.60, 0.56, 0, 0.52, N.rock.highlight, N.rock.left, N.rock.right);
+    } else if (kind === 'RUINS') {
+      drawIsoPrism(rx + 0.14, ry + 0.14, 0.72, 0.72, 0, 0.22, '#cbd5e1', N.ruins.left, N.ruins.right);
+      drawIsoPrism(rx + 0.20, ry + 0.20, 0.24, 0.24, 0.22, 0.68, '#f8fafc', N.ruins.stone, N.ruins.right);
+      drawIsoPrism(rx + 0.56, ry + 0.56, 0.24, 0.24, 0.22, 0.42, N.ruins.moss, N.ruins.stone, N.ruins.right);
+    } else {
+      drawIsoPrism(rx + 0.26, ry + 0.30, 0.14, 0.14, 0, 0.34, N.grass.tip, N.grass.blade, '#2e6f21', null);
+      drawIsoPrism(rx + 0.52, ry + 0.26, 0.14, 0.14, 0, 0.40, N.grass.tip, N.grass.blade, '#2e6f21', null);
+    }
+  }
+
+  if (node.markedForHarvest) {
+    const pt = gridToScreen(rx + 0.5, ry + 0.5, 0.85);
+    const sz = Math.round(9 * camera.zoom);
+    ctx.strokeStyle = state.harvestAreaActive
+      ? ((Math.floor(state.tick / 16) % 2 === 0) ? '#fde047' : '#f59e0b')
+      : 'rgba(148, 163, 184, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(Math.round(pt.x - sz), Math.round(pt.y - sz * 0.6), sz * 2, sz * 1.2);
+  }
+}
+
+function drawIsoBuilding(b, isGhost = false) {
+  const B = THEME_CONFIG.buildings;
+  const fp = rotateFootprint(b.gx, b.gy, b.w, b.h, COLS, ROWS, camera.rotation);
+  const { rx, ry, rotW, rotH } = fp;
+  const ridgeAlongX = rotW >= rotH;
+  const anchorSc = gridToScreen(rx + rotW * 0.5, ry + rotH * 0.5, 0);
+
+  ctx.save();
+  if (isGhost) ctx.globalAlpha = 0.62;
+  else drawIsoShadow(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, 0.36);
+
+  // Try external atlas sprite first
+  if (spriteAtlas.drawBuilding(ctx, b.key, anchorSc.x, anchorSc.y, camera.rotation, camera.zoom, {
+    upgraded: !!(b.hasShelter || b.hasSacredAltar),
+    mirrored: !!b.mirrored
+  })) {
+    ctx.restore();
+    return;
+  }
+
+  // Procedural 2.5D Isometric Prism Fallback
+  if (b.key === 'TENT') {
+    drawIsoPrism(rx + 0.14, ry + 0.14, 0.72, 0.72, 0, 0.52, B.tent.walls, B.tent.walls, B.tent.wallsShade);
+    drawIsoPitchedRoof(rx + 0.08, ry + 0.08, 0.84, 0.84, 0.50, 0.48, B.tent.roof, B.tent.roofLeft, B.tent.roofRight, !b.mirrored);
+    if (b.rawStock > 0) drawIsoPrism(rx + 0.72, ry + 0.72, 0.22, 0.22, 0, 0.26, '#fcd34d', '#78350f', '#451a03');
+  } else if (b.key === 'HOME_FRAME') {
+    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, 0, 0.74, B.framedHome.stone, B.framedHome.stoneLeft, B.framedHome.stoneRight);
+    drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, 0.74, 0.38, B.framedHome.accent, B.framedHome.roof, B.framedHome.roofShade, !b.mirrored);
+    if (b.rawStock > 0) drawIsoPrism(rx + 0.74, ry + 0.74, 0.20, 0.20, 0, 0.24, '#fcd34d', '#78350f', '#451a03');
+  } else if (b.key === 'HALL') {
+    drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, 0, 0.20, B.hall.facade, B.hall.courtyard, '#94a3b8');
+    drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, 0.20, 1.05, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
+    drawIsoPitchedRoof(rx + 0.10, ry + 0.10, rotW - 0.20, rotH - 0.20, 1.25, 0.55, '#f87171', B.hall.mansardRoof, B.hall.roofRight, !b.mirrored);
+    drawIsoPrism(rx + rotW * 0.5 - 0.20, ry + rotH * 0.5 - 0.20, 0.40, 0.40, 1.75, 0.32, '#fef08a', B.hall.goldTrim, '#a16207');
+  } else if (b.key === 'WORKSHOP') {
+    drawIsoPrism(rx + 0.08, ry + 0.08, rotW - 0.16, rotH - 0.16, 0, 0.80, B.workshop.stone, B.workshop.wallLeft, B.workshop.wallRight);
+    drawIsoPitchedRoof(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, 0.80, 0.44, '#94a3b8', B.workshop.roof, B.workshop.roofRight, ridgeAlongX);
+    if (b.hasSacredAltar) {
+      const ax = rx + rotW - 0.42, ay = ry + rotH - 0.42;
+      drawIsoPrism(ax, ay, 0.36, 0.36, 0, 0.36, '#FAF8F2', '#E6B83A', '#B88A1E');
+      const flicker = (Math.floor(state.tick / 7) % 3) * 0.08;
+      drawIsoPrism(ax + 0.07, ay + 0.07, 0.22, 0.22, 0.36, 0.34 + flicker, B.workshop.fireInner, B.workshop.fireOuter, '#C93B1B', null);
+    }
+  } else if (b.key === 'MARKET') {
+    drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, 0, 0.18, '#92400e', B.market.dockWood, '#451a03');
+    drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, 0.18, 0.64, '#fef9c3', B.market.wallLeft, B.market.wallRight);
+    const strips = 4;
+    for (let s = 0; s < strips; s++) {
+      const col = (s & 1) === 0 ? B.market.awningPrimary : B.market.awningSecondary;
+      const shade = (s & 1) === 0 ? '#1e293b' : '#cbd5e1';
+      if (ridgeAlongX) {
+        const sw = (rotW - 0.12) / strips;
+        drawIsoPrism(rx + 0.06 + s * sw, ry + 0.06, sw, rotH - 0.12, 0.80, 0.16, col, col, shade);
+      } else {
+        const sh = (rotH - 0.12) / strips;
+        drawIsoPrism(rx + 0.06, ry + 0.06 + s * sh, rotW - 0.12, sh, 0.80, 0.16, col, col, shade);
+      }
+    }
+  } else if (b.key === 'DINING') {
+    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, 0, 0.82, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
+    drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, 0.82, 0.46, '#fb923c', B.dining.spireRoof, B.dining.roofRight, !b.mirrored);
+    if (b.hasShelter) {
+      drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, 0, 0.08, B.shelter.hay, '#ca8a04', '#854d0e', null);
+      drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, 0.46, 0.10, B.shelter.thatch, B.shelter.thatch, B.shelter.thatchShade);
+    }
+  } else if (b.key === 'GOAT_PEN') {
+    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, 0, 0.06, '#E8CE74', '#C7A663', '#9C7B49', null);
+    drawIsoPrism(rx + 0.06, ry + 0.06, 0.14, 0.14, 0, 0.65, '#FAF8F2', '#F5F2EB', '#C7C1B4');
+    drawIsoPrism(rx + 0.80, ry + 0.80, 0.14, 0.14, 0, 0.68, '#FAF8F2', '#F5F2EB', '#C7C1B4');
+    const oxSc = gridToScreen(rx + 0.5, ry + 0.5, 0.06);
+    drawIsoHerdSprite(oxSc.x, oxSc.y, 1, Math.sin(state.tick * 0.05) * 0.4, false, false, null);
+  }
+  ctx.restore();
+}
+
+function drawIsoHerdSprite(sx, sy, screenFacing, walkPhase, carryingPack, hasLeadRope, ropeTarget) {
+  const z = camera.zoom;
+  if (spriteAtlas.drawActor(ctx, 'HERD_ANIMAL', sx, sy, screenFacing, Math.floor(walkPhase), z)) return;
+
+  const P = THEME_CONFIG.herdAnimal;
+  const dirX = (screenFacing === 1 || screenFacing === 2) ? 1 : -1;
+
+  if (hasLeadRope && ropeTarget) {
+    ctx.strokeStyle = P.horns; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(ropeTarget.x, ropeTarget.y - 10 * z); ctx.lineTo(sx + dirX * 7 * z, sy - 9 * z); ctx.stroke();
+  }
+
+  const stride = Math.round(Math.sin(walkPhase) * 2 * z);
+  const bob = Math.abs(Math.round(Math.sin(walkPhase) * z));
+
+  ctx.save();
+  ctx.translate(Math.round(sx), Math.round(sy));
+  ctx.scale(dirX * z, z);
+
+  ctx.fillStyle = 'rgba(6, 12, 22, 0.42)'; ctx.fillRect(-9, -2, 18, 4);
+  ctx.fillStyle = P.mane;
+  ctx.fillRect(-7 + stride, -6, 3, 6); ctx.fillRect(-3 - stride, -6, 2, 5);
+  ctx.fillRect(2 - stride, -6, 3, 6);  ctx.fillRect(5 + stride, -6, 2, 5);
+
+  const by = -13 - bob;
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(-9, by - 1, 17, 9);
+  ctx.fillStyle = P.coatShade; ctx.fillRect(-8, by, 15, 8);
+  ctx.fillStyle = P.coat; ctx.fillRect(-7, by, 13, 6);
+
+  ctx.fillStyle = P.mane; ctx.fillRect(6, by, 6, 7);
+  ctx.fillStyle = P.coat; ctx.fillRect(7, by + 1, 5, 5);
+  ctx.fillStyle = P.horns; ctx.fillRect(8, by - 2, 3, 3);
+
+  if (carryingPack) {
+    ctx.fillStyle = '#991b1b'; ctx.fillRect(-2, by, 2, 8);
+    ctx.fillStyle = '#5C4028'; ctx.fillRect(-11, by - 4, 15, 3);
+    ctx.fillStyle = P.packKit; ctx.fillRect(-6, by - 6, 10, 5);
+  }
+  ctx.restore();
+}
+
+function drawIsoCharacter(sx, sy, opts) {
+  const {
+    base, hi, shade, walkPhase = 0, canonicalFacing = 2,
+    isWanderer = false, isLeader = false, isPointing = false,
+    famished = false, carryType = null, jobKey = null, isSelected = false
+  } = opts;
+
+  const z = camera.zoom;
+  const screenFacing = (canonicalFacing + camera.rotation) & 3;
+  const roleAtlasKey = isLeader ? 'LEADER' : (isWanderer ? 'WANDERER' : (jobKey || 'UNASSIGNED'));
+
+  if (spriteAtlas.drawActor(ctx, roleAtlasKey, sx, sy, screenFacing, Math.floor(walkPhase), z)) {
+    if (carryType) drawHudIcon(carryType, Math.round(sx - 6), Math.round(sy - 32 * z));
+    return;
+  }
+
+  const dirX = (screenFacing === 1 || screenFacing === 2) ? 1 : -1;
+  const C = THEME_CONFIG.characters;
+  const swing = isPointing ? 0 : Math.sin(walkPhase) * 2.2;
+  const bob = isPointing ? (Math.floor(state.tick / 22) % 2) : Math.abs(Math.sin(walkPhase)) * 1.1;
+
+  ctx.save();
+  ctx.translate(Math.round(sx), Math.round(sy));
+  ctx.scale(z, z);
+
+  if (isSelected) {
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(-7, -3, 14, 6);
+  }
+
+  ctx.fillStyle = 'rgba(6, 12, 22, 0.44)'; ctx.fillRect(-5, -1, 10, 3);
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-3 - Math.round(swing * 0.5), -7, 3, 7);
+  ctx.fillRect(1 + Math.round(swing * 0.5), -7, 3, 7);
+  ctx.fillStyle = shade; ctx.fillRect(-2 - Math.round(swing * 0.5), -6, 2, 6);
+  ctx.fillStyle = base;  ctx.fillRect(1 + Math.round(swing * 0.5), -6, 2, 6);
+
+  const ty = Math.round(-15 - bob + (famished ? 2 : 0));
+  const torsoHalfW = isLeader ? 5 : 4;
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(-torsoHalfW - 1, ty - 1, torsoHalfW * 2 + 2, 9);
+  ctx.fillStyle = isLeader ? C.leader.mantle : shade; ctx.fillRect(-torsoHalfW, ty, torsoHalfW * 2, 8);
+  ctx.fillStyle = isLeader ? C.leader.mantle : base;  ctx.fillRect(-torsoHalfW, ty, torsoHalfW * 2 - 2, 8);
+
+  if (isPointing) {
+    const waveY = (Math.floor(state.tick / 16) % 2 === 0) ? 0 : -1;
+    if (dirX >= 0) { ctx.fillStyle = hi; ctx.fillRect(torsoHalfW, ty + 1 + waveY, 7, 2); }
+    else { ctx.fillStyle = hi; ctx.fillRect(-torsoHalfW - 7, ty + 1 + waveY, 7, 2); }
+  } else {
+    ctx.fillStyle = shade; ctx.fillRect(-torsoHalfW - 2, ty + 1 - Math.round(swing * 0.4), 2, 6);
+    ctx.fillStyle = hi;    ctx.fillRect(torsoHalfW, ty + 1 + Math.round(swing * 0.4), 2, 6);
+  }
+
+  const hy = ty - 8;
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(-4, hy, 8, 8);
+  ctx.fillStyle = isLeader ? C.leader.skin : (isWanderer ? C.wanderer.skin : C.citizen.skin);
+  ctx.fillRect(-3, hy + 1, 6, 6);
+  if (isLeader) { ctx.fillStyle = C.leader.goldTrim; ctx.fillRect(-4, hy - 3, 8, 3); }
+
+  if (carryType) drawHudIcon(carryType, -6, hy - 9);
+  ctx.restore();
+}
+
+// ============================================================================
+// HUD ICONS, TOP CAMERA / PACK BAR & DOCKS
+// ============================================================================
+function drawHudIcon(type, x, y) {
+  const IC = THEME_CONFIG.hudIcons;
+  if (type === 'RAW') {
+    ctx.fillStyle = '#3b2614'; ctx.fillRect(x, y + 2, 12, 7);
+    ctx.fillStyle = IC.raw.primary; ctx.fillRect(x + 1, y + 2, 8, 6);
+    ctx.fillStyle = IC.raw.secondary; ctx.fillRect(x + 9, y + 3, 2, 5);
+  } else if (type === 'SUP') {
+    ctx.fillStyle = '#3b2614'; ctx.fillRect(x + 3, y, 6, 3);
+    ctx.fillStyle = IC.supplies.primary; ctx.fillRect(x, y + 3, 12, 7);
+    ctx.fillStyle = IC.supplies.secondary; ctx.fillRect(x + 2, y + 5, 8, 3);
+  } else if (type === 'FOOD') {
+    ctx.fillStyle = IC.food.secondary; ctx.fillRect(x + 9, y + 1, 2, 2);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(x, y + 3, 11, 4); ctx.fillRect(x + 2, y + 7, 7, 3);
+    ctx.fillStyle = IC.food.primary; ctx.fillRect(x + 1, y + 3, 9, 2);
+  } else if (type === 'PT') {
+    ctx.fillStyle = '#8f6f38'; ctx.fillRect(x + 1, y + 1, 9, 9);
+    ctx.fillStyle = IC.points.primary; ctx.fillRect(x + 2, y + 2, 7, 7);
+    ctx.fillStyle = IC.points.secondary; ctx.fillRect(x + 3, y + 3, 2, 2);
+  } else if (type === 'PACKED_TENT') {
+    ctx.fillStyle = IC.packedTent.secondary; ctx.fillRect(x - 1, y + 3, 14, 2);
+    ctx.fillStyle = IC.packedTent.primary; ctx.fillRect(x + 1, y + 1, 10, 7);
+  } else if (type === 'HERD') {
+    ctx.fillStyle = '#3b2416'; ctx.fillRect(x + 1, y + 3, 10, 6);
+    ctx.fillStyle = IC.herd.primary; ctx.fillRect(x + 2, y + 2, 6, 4);
+    ctx.fillStyle = IC.herd.secondary; ctx.fillRect(x + 9, y + 1, 2, 2);
+  }
+}
+
+let uiCameraRects = [];
+
+function drawTopControls() {
+  uiCameraRects = [];
+
+  const b = PAUSE_BTN;
+  ctx.fillStyle = state.paused ? '#7f1d1d' : 'rgba(14, 20, 32, 0.96)';
+  ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = state.paused ? '#fde047' : '#3b4b63';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+
+  if (state.paused) {
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(b.x + 10, b.y + 7, 2, 10); ctx.fillRect(b.x + 12, b.y + 8, 2, 8);
+    ctx.fillRect(b.x + 14, b.y + 9, 2, 6);  ctx.fillRect(b.x + 16, b.y + 11, 2, 2);
+    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 9.5px monospace';
+    ctx.fillText('RESUME', b.x + 26, b.y + 15);
+  } else {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(b.x + 10, b.y + 7, 3, 10); ctx.fillRect(b.x + 15, b.y + 7, 3, 10);
+    ctx.font = 'bold 9.5px monospace';
+    ctx.fillText('PAUSE', b.x + 26, b.y + 15);
+  }
+
+  // Top-Center Camera & Scenario Pack Bar
+  const barW = 286, barH = 22;
+  const barX = Math.floor((W - barW) * 0.5);
+  const barY = 6;
+  ctx.fillStyle = 'rgba(14, 20, 32, 0.92)';
+  ctx.fillRect(barX, barY, barW, barH);
+  ctx.strokeStyle = '#3b4b63';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(barX + 0.5, barY + 0.5, barW - 1, barH - 1);
+
+  const mkCamBtn = (bx, bw, label, fn, highlight = false) => {
+    ctx.fillStyle = highlight ? '#065f46' : '#243146';
+    ctx.fillRect(bx, barY + 3, bw, 16);
+    ctx.strokeStyle = highlight ? '#34d399' : '#64748b';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx + 0.5, barY + 3.5, bw - 1, 15);
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 8.5px monospace';
+    ctx.fillText(label, bx + 5, barY + 14);
+    uiCameraRects.push({ x: bx, y: barY + 3, w: bw, h: 16, fn });
+  };
+
+  mkCamBtn(barX + 4, 34, '↺ Q', () => rotateCamera(-1));
+  ctx.fillStyle = '#fde047'; ctx.font = 'bold 9px monospace';
+  ctx.fillText(`${camera.rotation * 90}°`, barX + 44, barY + 14);
+  mkCamBtn(barX + 70, 34, '↻ E', () => rotateCamera(1));
+  mkCamBtn(barX + 110, 22, '-', () => stepCameraZoom(-1));
+  ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 8.5px monospace';
+  ctx.fillText(`${camera.zoom.toFixed(2)}x`, barX + 135, barY + 14);
+  mkCamBtn(barX + 170, 22, '+', () => stepCameraZoom(1));
+  mkCamBtn(barX + 196, 22, '⌂', resetCameraView);
+  mkCamBtn(barX + 224, 56, '📂 Pack', () => document.getElementById('packFileInput').click(), true);
+
+  if (state.paused) {
+    ctx.font = 'bold 12px monospace';
+    ctx.fillStyle = '#020409'; ctx.fillText('— PAUSED —', Math.floor(W * 0.5) - 39, 43);
+    ctx.fillStyle = '#fde047'; ctx.fillText('— PAUSED —', Math.floor(W * 0.5) - 40, 42);
+  }
+}
+
+function drawBoxlessBottomHUD() {
+  const hudY = H - 22;
+  const totalMeals = state.buildings.filter(b => b.key === 'DINING').reduce((s, d) => s + d.stock, 0);
+  const herdCount = state.buildings.filter(b => (b.key === 'DINING' && b.hasShelter) || b.key === 'GOAT_PEN' || (b.key === 'WORKSHOP' && b.hasSacredAltar)).length;
+
+  const items = [
+    { icon: 'RAW',  prefix: '⛺', val: getTotalTentRaw(), col: '#fcd34d' },
+    { icon: 'RAW',  prefix: '🏛', val: state.hallRaw,      col: '#34d399' },
+    { icon: 'SUP',  prefix: '',   val: state.hallSupplies, col: '#c4b5fd' },
+    { icon: 'FOOD', prefix: '',   val: totalMeals,         col: '#fdba74' },
+    { icon: 'HERD', prefix: '',   val: herdCount,          col: '#fde68a' },
+    { icon: 'PT',   prefix: '',   val: state.poolPts,      col: '#fde047' }
+  ];
+
+  const spacing = 82;
+  const startX = Math.floor(W * 0.5 - ((items.length - 1) * spacing) * 0.5) - 18;
+  ctx.font = 'bold 11px monospace';
+  items.forEach((it, idx) => {
+    const ix = startX + idx * spacing;
+    drawHudIcon(it.icon, ix, hudY);
+    const txt = `${it.prefix}${it.val}`;
+    ctx.fillStyle = '#020409'; ctx.fillText(txt, ix + 15, hudY + 10);
+    ctx.fillStyle = it.col;    ctx.fillText(txt, ix + 14, hudY + 9);
+  });
+}
+
+// ============================================================================
+// LEFT & RIGHT DOCKS
+// ============================================================================
+let uiLeftRects = [];
+let uiSquadCards = [];
+let uiJobBoxes = [];
+
+function drawMiniDockBuildingIcon(key, cx, cy) {
+  const B = THEME_CONFIG.buildings;
+  if (key === 'TENT') {
+    ctx.fillStyle = B.tent.walls; ctx.fillRect(cx + 4, cy + 10, 18, 10);
+    ctx.fillStyle = B.tent.roof; ctx.fillRect(cx + 2, cy + 4, 22, 7);
+  } else if (key === 'HALL') {
+    ctx.fillStyle = B.hall.facade; ctx.fillRect(cx + 2, cy + 9, 24, 13);
+    ctx.fillStyle = B.hall.mansardRoof; ctx.fillRect(cx + 1, cy + 3, 26, 6);
+    ctx.fillStyle = B.hall.goldTrim; ctx.fillRect(cx + 10, cy, 8, 4);
+  } else if (key === 'WORKSHOP') {
+    ctx.fillStyle = B.workshop.stone; ctx.fillRect(cx + 2, cy + 10, 24, 11);
+    ctx.fillStyle = B.workshop.roof; ctx.fillRect(cx + 1, cy + 4, 26, 6);
+  } else if (key === 'MARKET') {
+    ctx.fillStyle = '#fef3c7'; ctx.fillRect(cx + 2, cy + 10, 24, 11);
+    ctx.fillStyle = B.market.awningPrimary; ctx.fillRect(cx + 1, cy + 4, 13, 6);
+    ctx.fillStyle = B.market.awningSecondary; ctx.fillRect(cx + 14, cy + 4, 13, 6);
+  } else if (key === 'DINING') {
+    ctx.fillStyle = B.dining.stone; ctx.fillRect(cx + 4, cy + 10, 18, 11);
+    ctx.fillStyle = B.dining.spireRoof; ctx.fillRect(cx + 3, cy + 4, 20, 6);
+  }
+}
+
+function drawLeftProductionDock() {
+  uiLeftRects = []; uiSquadCards = []; uiJobBoxes = [];
+  const L = state.docks.left;
+  const xOff = -Math.round((DOCK_W - TAB_W) * (1 - L.open));
+
+  ctx.save();
+  ctx.translate(xOff, 0);
+
+  ctx.fillStyle = 'rgba(14, 20, 32, 0.96)';
+  ctx.fillRect(0, DOCK_TOP_Y, DOCK_W, DOCK_H);
+  ctx.strokeStyle = '#3b4b63'; ctx.lineWidth = 2;
+  ctx.strokeRect(1, DOCK_TOP_Y + 1, DOCK_W - 2, DOCK_H - 2);
+
+  if (L.open < 0.25) {
+    ctx.fillStyle = '#fde047'; ctx.font = 'bold 10px monospace'; ctx.fillText('▶', DOCK_W - 15, 280);
+    ctx.restore(); return;
+  }
+
+  const commCount = state.squads.reduce((s, q) => s + q.members.length, 0);
+  const jbTab = { x: 8, y: DOCK_TOP_Y + 7, w: 96, h: 23 };
+  const bdTab = { x: 108, y: DOCK_TOP_Y + 7, w: 96, h: 23 };
+
+  ctx.fillStyle = !state.communityUnlocked ? '#0b101b' : (state.leftTab === 'JOBS' ? '#047857' : '#1e293b');
+  ctx.fillRect(jbTab.x, jbTab.y, jbTab.w, jbTab.h);
+  ctx.fillStyle = state.communityUnlocked ? '#ffffff' : '#475569'; ctx.font = 'bold 9px monospace';
+  ctx.fillText(state.communityUnlocked ? `⚒ JOBS (${commCount})` : '🔒 JOBS', jbTab.x + 8, jbTab.y + 15);
+  if (state.communityUnlocked) uiLeftRects.push({ x: jbTab.x + xOff, y: jbTab.y, w: jbTab.w, h: jbTab.h, fn: () => state.leftTab = 'JOBS' });
+
+  ctx.fillStyle = state.leftTab === 'BUILD' ? '#1d4ed8' : '#1e293b';
+  ctx.fillRect(bdTab.x, bdTab.y, bdTab.w, bdTab.h);
+  ctx.fillStyle = '#ffffff'; ctx.fillText('🏗 BUILD', bdTab.x + 16, bdTab.y + 15);
+  uiLeftRects.push({ x: bdTab.x + xOff, y: bdTab.y, w: bdTab.w, h: bdTab.h, fn: () => state.leftTab = 'BUILD' });
+
+  if (state.leftTab === 'BUILD' || !state.communityUnlocked) {
+    let curY = DOCK_TOP_Y + 37;
+    if (state.communityUnlocked) {
+      const px = 8, pw = DOCK_W - 16, ph = 20;
+      ctx.fillStyle = state.payMode === 'RAW' ? '#065f46' : '#1b2434'; ctx.fillRect(px, curY, pw / 2, ph);
+      ctx.fillStyle = state.payMode === 'PTS' ? '#713f12' : '#1b2434'; ctx.fillRect(px + pw / 2, curY, pw / 2, ph);
+      drawHudIcon('RAW', px + 8, curY + 5); ctx.fillStyle = '#ecfdf5'; ctx.font = 'bold 9px monospace'; ctx.fillText('x10', px + 24, curY + 14);
+      drawHudIcon('PT', px + pw / 2 + 8, curY + 5); ctx.fillStyle = '#fef9c3'; ctx.fillText('x20', px + pw / 2 + 24, curY + 14);
+      uiLeftRects.push({ x: px + xOff, y: curY, w: pw / 2, h: ph, fn: () => state.payMode = 'RAW' });
+      uiLeftRects.push({ x: px + pw / 2 + xOff, y: curY, w: pw / 2, h: ph, fn: () => state.payMode = 'PTS' });
+      curY += 25;
+    }
+
+    BUILDINGS.forEach((b, i) => {
+      const bx = 8, by = curY + i * 62, bw = DOCK_W - 16, bh = 56;
+      const unlocked = isBuildingUnlocked(b.key);
+      const afford = canAffordBuilding(b.key);
+      const sel = state.activeTool === b.key;
+      const isMirrored = !!state.mirrorMap[b.key];
+
+      ctx.fillStyle = !unlocked ? '#0c111c' : (sel ? '#25344d' : '#151e2e');
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = !unlocked ? '#1e293b' : (sel ? '#fde047' : '#334155');
+      ctx.lineWidth = sel ? 2 : 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+
+      ctx.save(); if (!unlocked) ctx.globalAlpha = 0.28; drawMiniDockBuildingIcon(b.key, bx + 8, by + 16); ctx.restore();
+
+      ctx.fillStyle = unlocked ? '#f8fafc' : '#475569'; ctx.font = 'bold 9.5px monospace';
+      ctx.fillText(b.name, bx + 46, by + 17);
+
+      ctx.font = 'bold 9px monospace';
+      if (!unlocked) {
+        ctx.fillStyle = '#64748b'; ctx.fillText(b.key === 'HALL' ? `🔒 ${getTotalWandererCampCount()}/4` : '🔒 Locked', bx + 46, by + 38);
+      } else if (b.key === 'TENT') {
+        if (state.tentsPlacedEver === 0) { ctx.fillStyle = '#4ade80'; ctx.fillText('FREE', bx + 46, by + 38); }
+        else { drawHudIcon('RAW', bx + 46, by + 28); ctx.fillStyle = afford ? '#fcd34d' : '#f87171'; ctx.fillText('x4', bx + 61, by + 37); }
+      } else if (b.key === 'HALL') {
+        drawHudIcon('RAW', bx + 46, by + 28); ctx.fillStyle = afford ? '#fcd34d' : '#f87171'; ctx.fillText('x20', bx + 61, by + 37);
+      } else {
+        const rawCost = getBuildingRawCost(b.key);
+        if (rawCost === 0) { drawHudIcon('RAW', bx + 46, by + 28); ctx.fillStyle = '#4ade80'; ctx.fillText('x0', bx + 61, by + 37); }
+        else { drawHudIcon(state.payMode === 'RAW' ? 'RAW' : 'PT', bx + 46, by + 28); ctx.fillStyle = afford ? '#fde047' : '#f87171'; ctx.fillText(state.payMode === 'RAW' ? `x${rawCost}` : 'x20', bx + 61, by + 37); }
+      }
+
+      if (unlocked) {
+        const mx = bx + bw - 30, my = by + 15, mw = 24, mh = 22;
+        ctx.fillStyle = isMirrored ? '#0284c7' : '#263449'; ctx.fillRect(mx, my, mw, mh);
+        ctx.strokeStyle = isMirrored ? '#bae6fd' : '#64748b'; ctx.lineWidth = 1; ctx.strokeRect(mx + 0.5, my + 0.5, mw - 1, mh - 1);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px monospace'; ctx.fillText('⇄', mx + 5, my + 15);
+        uiLeftRects.push({ x: mx + xOff, y: my, w: mw, h: mh, fn: () => { state.mirrorMap[b.key] = !state.mirrorMap[b.key]; state.activeTool = b.key; } });
+        uiLeftRects.push({ x: bx + xOff, y: by, w: bw - 34, h: bh, fn: () => { state.activeTool = b.key; state.movingWandererId = null; } });
+      }
+    });
+
+    const hx = 8, hy = DOCK_TOP_Y + DOCK_H - 90, hw = DOCK_W - 16, hh = 38;
+    const harvOn = state.harvestAreaActive;
+    ctx.fillStyle = harvOn ? '#365314' : '#16221e'; ctx.fillRect(hx, hy, hw, hh);
+    ctx.strokeStyle = harvOn ? '#fde047' : '#4d7c0f'; ctx.lineWidth = harvOn ? 2 : 1; ctx.strokeRect(hx + 0.5, hy + 0.5, hw - 1, hh - 1);
+    drawHudIcon('RAW', hx + 12, hy + 14);
+    ctx.fillStyle = harvOn ? '#fef08a' : '#ecfccb'; ctx.font = 'bold 10.5px monospace';
+    ctx.fillText('Harvest Area', hx + 38, hy + 23);
+    uiLeftRects.push({ x: hx + xOff, y: hy, w: hw, h: hh, fn: toggleHarvestAreaMode });
+
+    const dx = 8, dy = DOCK_TOP_Y + DOCK_H - 46, dw = DOCK_W - 16, dh = 38;
+    const bullSel = state.activeTool === 'BULLDOZE';
+    ctx.fillStyle = bullSel ? '#4c1d1d' : '#1b1824'; ctx.fillRect(dx, dy, dw, dh);
+    ctx.strokeStyle = bullSel ? '#f87171' : '#7f1d1d'; ctx.lineWidth = bullSel ? 2 : 1; ctx.strokeRect(dx + 0.5, dy + 0.5, dw - 1, dh - 1);
+    ctx.fillStyle = '#f59e0b'; ctx.fillRect(dx + 10, dy + 12, 15, 12);
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(dx + 25, dy + 10, 4, 16);
+    ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 9.5px monospace'; ctx.fillText('Bulldoze', dx + 38, dy + 16);
+    drawHudIcon('PT', dx + 38, dy + 21);
+    ctx.fillStyle = '#fde047'; ctx.font = 'bold 8.5px monospace'; ctx.fillText('1 / tile', dx + 52, dy + 30);
+    uiLeftRects.push({ x: dx + xOff, y: dy, w: dw, h: dh, fn: () => { state.activeTool = 'BULLDOZE'; state.movingWandererId = null; } });
+
+    ctx.restore(); return;
+  }
+
+  let jy = DOCK_TOP_Y + 38;
+  const allSlots = [
+    ...COMMUNITY_JOBS,
+    { key: 'TO_WANDERER', label: `⛺→${THEME_CONFIG.titles.wanderers}`, col: THEME_CONFIG.characters.wanderer.outfit, req: null, capKey: null }
+  ];
+  allSlots.forEach((jb, idx) => {
+    const sx = 8 + (idx % 2) * 99, sy = jy + Math.floor(idx / 2) * 25, sw = 95, sh = 22;
+    const unlocked = !jb.req || hasBldg(jb.req);
+    const cap = jb.capKey ? getJobMaxCap(jb.key) : Infinity;
+    const cur = jb.capKey ? getJobHeadcount(jb.key) : 0;
+
+    uiJobBoxes.push({ key: jb.key, x: sx + xOff, y: sy, w: sw, h: sh, unlocked });
+    ctx.fillStyle = unlocked ? '#182334' : '#0d131e'; ctx.fillRect(sx, sy, sw, sh);
+    ctx.strokeStyle = unlocked ? jb.col : '#1e293b'; ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1);
+    ctx.fillStyle = unlocked ? jb.col : '#334155'; ctx.fillRect(sx + 2, sy + 3, 3, sh - 6);
+    ctx.fillStyle = unlocked ? '#f8fafc' : '#475569'; ctx.font = 'bold 8px monospace';
+    const capTxt = cap < Infinity ? ` ${cur}/${cap}` : '';
+    ctx.fillText(unlocked ? `${jb.label}${capTxt}` : `🔒${jb.label.slice(0, 8)}`, sx + 7, sy + 14);
+  });
+
+  const listTop = jy + 84;
+  const maxVisible = 4;
+  state.jobsScroll = Math.max(0, Math.min(Math.max(0, state.squads.length - maxVisible), state.jobsScroll));
+
+  state.squads.slice(state.jobsScroll, state.jobsScroll + maxVisible).forEach((sq, i) => {
+    const cx = 8, cy = listTop + i * 86, cw = DOCK_W - 16, ch = 80;
+    const splitRect = sq.members.length > 1 ? { x: cx + cw - 26 + xOff, y: cy + 4, w: 22, h: 15 } : null;
+    const donateRect = { x: cx + cw - 66 + xOff, y: cy + 25, w: 62, h: 20 };
+    uiSquadCards.push({ id: sq.id, x: cx + xOff, y: cy, w: cw, h: ch, splitRect, donateRect });
+
+    const isSel = state.selectedSubject.kind === 'SQUAD' && state.selectedSubject.id === sq.id;
+    const jbDef = COMMUNITY_JOBS.find(j => j.key === sq.job) || COMMUNITY_JOBS[0];
+    const anyMaroon = sq.members.some(isMemberMaroonBlinking);
+
+    ctx.fillStyle = anyMaroon ? '#5c0a1b' : (isSel ? '#24344d' : '#151f2e'); ctx.fillRect(cx, cy, cw, ch);
+    ctx.strokeStyle = anyMaroon ? '#f43f5e' : (isSel ? '#fde047' : jbDef.col);
+    ctx.lineWidth = (isSel || anyMaroon) ? 2 : 1; ctx.strokeRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1);
+
+    drawIsoCharacter(cx + 15, cy + 31, {
+      base: anyMaroon ? '#800020' : jbDef.col, hi: '#e2e8f0', shade: '#1e293b',
+      canonicalFacing: (2 - camera.rotation + 4) & 3, jobKey: sq.job
+    });
+
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9.5px monospace';
+    ctx.fillText(sq.members.length > 1 ? `Grp x${sq.members.length}` : sq.members[0].name, cx + 28, cy + 15);
+    ctx.fillStyle = anyMaroon ? '#fda4af' : jbDef.col; ctx.font = 'bold 8px monospace';
+    ctx.fillText(jbDef.label, cx + 84, cy + 15);
+
+    if (splitRect) {
+      ctx.fillStyle = '#334155'; ctx.fillRect(cx + cw - 26, cy + 4, 22, 15);
+      ctx.fillStyle = '#fde047'; ctx.font = 'bold 8.5px monospace'; ctx.fillText('-1', cx + cw - 22, cy + 14);
+    }
+
+    drawHudIcon('PT', cx + 28, cy + 24); ctx.fillStyle = '#fde047'; ctx.font = 'bold 9.5px monospace'; ctx.fillText(`${sq.pts}`, cx + 41, cy + 33);
+    const leadHome = sq.members[0]?.home;
+    if (sq.job === 'UNASSIGNED' && leadHome) {
+      drawHudIcon('RAW', cx + 66, cy + 24); ctx.fillStyle = '#fcd34d'; ctx.font = 'bold 8.5px monospace'; ctx.fillText(`${leadHome.rawStock}/10`, cx + 80, cy + 33);
+    }
+
+    const canGivePt = sq.pts >= 1;
+    ctx.fillStyle = canGivePt ? '#713f12' : '#101622'; ctx.fillRect(cx + cw - 66, cy + 24, 62, 20);
+    ctx.strokeStyle = canGivePt ? '#eab308' : '#334155'; ctx.strokeRect(cx + cw - 65.5, cy + 24.5, 61, 19);
+    ctx.fillStyle = canGivePt ? '#fef08a' : '#475569'; ctx.font = 'bold 8.5px monospace'; ctx.fillText('+1 Pool', cx + cw - 59, cy + 37);
+
+    const minH = Math.min(...sq.members.map(m => m.hunger));
+    const minS = Math.min(...sq.members.map(m => m.supplyUses));
+    drawHudIcon('FOOD', cx + 8, cy + 52);
+    for (let k = 0; k < 5; k++) { ctx.fillStyle = k < minH ? '#fb923c' : '#293548'; ctx.fillRect(cx + 23 + k * 8, cy + 55, 6, 5); }
+    drawHudIcon('SUP', cx + 102, cy + 52);
+    for (let k = 0; k < 5; k++) { ctx.fillStyle = k < minS ? '#38bdf8' : '#1e293b'; ctx.fillRect(cx + 117 + k * 8, cy + 56, 6, 4); }
+  });
+
+  ctx.restore();
+}
+
+let uiRightRects = [];
+
+function drawRightCensusDock() {
+  uiRightRects = [];
+  const R = state.docks.right;
+  const xPos = W - DOCK_W + Math.round((DOCK_W - TAB_W) * (1 - R.open));
+
+  ctx.save();
+  ctx.translate(xPos, 0);
+
+  ctx.fillStyle = 'rgba(14, 20, 32, 0.96)';
+  ctx.fillRect(0, DOCK_TOP_Y, DOCK_W, DOCK_H);
+  ctx.strokeStyle = '#3b4b63'; ctx.lineWidth = 2;
+  ctx.strokeRect(1, DOCK_TOP_Y + 1, DOCK_W - 2, DOCK_H - 2);
+
+  if (R.open < 0.25) {
+    ctx.fillStyle = '#86efac'; ctx.font = 'bold 10px monospace'; ctx.fillText('◀', 5, 280);
+    ctx.restore(); return;
+  }
+
+  const wanderers = state.units.filter(u => u.mode === 'WANDERER');
+  const wTab = { x: 8, y: DOCK_TOP_Y + 7, w: 108, h: 23 };
+  const lTab = { x: 120, y: DOCK_TOP_Y + 7, w: 84, h: 23 };
+
+  ctx.fillStyle = state.rightTab === 'WANDERERS' ? '#b45309' : '#1e293b'; ctx.fillRect(wTab.x, wTab.y, wTab.w, wTab.h);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 8.5px monospace';
+  ctx.fillText(`⛺ ${THEME_CONFIG.titles.wanderers}(${wanderers.length})`, wTab.x + 5, wTab.y + 15);
+  uiRightRects.push({ x: wTab.x + xPos, y: wTab.y, w: wTab.w, h: wTab.h, fn: () => state.rightTab = 'WANDERERS' });
+
+  ctx.fillStyle = !state.communityUnlocked ? '#0b101b' : (state.rightTab === 'LEADER' ? '#a16207' : '#1e293b');
+  ctx.fillRect(lTab.x, lTab.y, lTab.w, lTab.h);
+  ctx.fillStyle = state.communityUnlocked ? '#fef08a' : '#475569';
+  ctx.fillText(state.communityUnlocked ? `👑 ${THEME_CONFIG.titles.leader.slice(0, 8)}` : `🔒 ${THEME_CONFIG.titles.leader.slice(0, 8)}`, lTab.x + 8, lTab.y + 15);
+  if (state.communityUnlocked) uiRightRects.push({ x: lTab.x + xPos, y: lTab.y, w: lTab.w, h: lTab.h, fn: () => state.rightTab = 'LEADER' });
+
+  if (state.rightTab === 'WANDERERS' || !state.communityUnlocked) {
+    const startY = DOCK_TOP_Y + 38;
+    const maxRaw = THEME_CONFIG.rules.wandererMaxRaw;
+    if (wanderers.length === 0) {
+      ctx.fillStyle = '#94a3b8'; ctx.font = '9px monospace';
+      ctx.fillText(`Stamp your FREE ${THEME_CONFIG.titles.buildings.tent.name}`, 14, startY + 28);
+      ctx.fillText('on the Left Build Bar', 14, startY + 44);
+      ctx.restore(); return;
+    }
+
+    const maxVis = 4;
+    state.wanderScroll = Math.max(0, Math.min(Math.max(0, wanderers.length - maxVis), state.wanderScroll));
+
+    wanderers.slice(state.wanderScroll, state.wanderScroll + maxVis).forEach((u, idx) => {
+      const cx = 8, cy = startY + 12 + idx * 109, cw = DOCK_W - 16, ch = 102;
+      const isPlacingPacked = state.activeTool === 'PLACE_PACKED_TENT' && state.movingWandererId === u.id;
+      const isMoving = state.activeTool === 'MOVE_TENT' && state.movingWandererId === u.id;
+      const isSel = state.selectedSubject.kind === 'WANDERER' && state.selectedSubject.id === u.id;
+      const hasCompanion = !!u.companionAnimalId;
+
+      ctx.fillStyle = (isPlacingPacked || isMoving) ? '#3b2f1e' : (isSel ? '#24344d' : '#162030');
+      ctx.fillRect(cx, cy, cw, ch);
+      ctx.strokeStyle = isSel ? '#fde047' : (u.packedTent ? '#f59e0b' : '#b45309');
+      ctx.lineWidth = isSel ? 2 : 1; ctx.strokeRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1);
+
+      drawIsoCharacter(cx + 15, cy + 31, {
+        base: THEME_CONFIG.characters.wanderer.outfit, hi: '#c4a882', shade: THEME_CONFIG.characters.wanderer.accent,
+        canonicalFacing: (2 - camera.rotation + 4) & 3, isWanderer: true,
+        carryType: (!hasCompanion && u.packedTent) ? 'PACKED_TENT' : null
+      });
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9.5px monospace'; ctx.fillText(u.name, cx + 28, cy + 15);
+
+      const curRaw = u.packedTent ? u.packedRaw : (u.home ? u.home.rawStock : 0);
+      drawHudIcon('RAW', cx + 58, cy + 6);
+      ctx.fillStyle = curRaw >= maxRaw ? '#fde047' : '#fcd34d'; ctx.fillText(`${curRaw}/${maxRaw}`, cx + 73, cy + 15);
+      if (hasCompanion) drawHudIcon('HERD', cx + 108, cy + 6);
+
+      if (u.pts > 0) { drawHudIcon('PT', cx + 132, cy + 6); ctx.fillStyle = '#fde047'; ctx.fillText(`${u.pts}`, cx + 144, cy + 15); }
+      else if (u.hallContribution > 0) { ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 8.5px monospace'; ctx.fillText(`🏛${u.hallContribution}`, cx + 136, cy + 15); }
+
+      drawHudIcon('FOOD', cx + 28, cy + 22);
+      for (let k = 0; k < 5; k++) { ctx.fillStyle = k < u.hunger ? '#fb923c' : '#293548'; ctx.fillRect(cx + 44 + k * 9, cy + 25, 7, 5); }
+      drawHudIcon('SUP', cx + 28, cy + 34);
+      for (let k = 0; k < 5; k++) { ctx.fillStyle = k < u.supplyUses ? '#38bdf8' : '#1e293b'; ctx.fillRect(cx + 44 + k * 9, cy + 37, 7, 4); }
+
+      const mRect = { x: cx + 6, y: cy + 50, w: cw - 12, h: 21 };
+      if (u.packedTent) {
+        ctx.fillStyle = isPlacingPacked ? '#ca8a04' : '#92400e'; ctx.fillRect(mRect.x, mRect.y, mRect.w, mRect.h);
+        ctx.strokeStyle = '#fde047'; ctx.strokeRect(mRect.x + 0.5, mRect.y + 0.5, mRect.w - 1, mRect.h - 1);
+        drawHudIcon(hasCompanion ? 'HERD' : 'PACKED_TENT', mRect.x + 6, mRect.y + 6);
+        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 9px monospace';
+        ctx.fillText(isPlacingPacked ? 'Click Map Tile...' : '⛺ Pitch New', mRect.x + 23, mRect.y + 14);
+        uiRightRects.push({ x: mRect.x + xPos, y: mRect.y, w: mRect.w, h: mRect.h, fn: () => { selectSubject('WANDERER', u.id); state.activeTool = 'PLACE_PACKED_TENT'; state.movingWandererId = u.id; } });
+      } else {
+        const canMove = u.home && u.home.rawStock >= 2;
+        ctx.fillStyle = isMoving ? '#ca8a04' : (canMove ? '#263449' : '#101622'); ctx.fillRect(mRect.x, mRect.y, mRect.w, mRect.h);
+        drawHudIcon('RAW', mRect.x + 8, mRect.y + 6);
+        ctx.fillStyle = canMove ? '#fde68a' : '#475569'; ctx.font = 'bold 9px monospace';
+        ctx.fillText(isMoving ? 'Click Clearing...' : 'x2 Move', mRect.x + 25, mRect.y + 14);
+        if (canMove) uiRightRects.push({ x: mRect.x + xPos, y: mRect.y, w: mRect.w, h: mRect.h, fn: () => { selectSubject('WANDERER', u.id); state.activeTool = 'MOVE_TENT'; state.movingWandererId = u.id; } });
+      }
+
+      if (state.communityUnlocked) {
+        const jRect = { x: cx + 6, y: cy + 75, w: cw - 12, h: 20 };
+        const unlockedJoin = !!u.canJoinCommunity;
+        ctx.fillStyle = unlockedJoin ? '#1e3a8a' : '#111824'; ctx.fillRect(jRect.x, jRect.y, jRect.w, jRect.h);
+        ctx.fillStyle = unlockedJoin ? '#bfdbfe' : '#64748b'; ctx.font = 'bold 8.5px monospace';
+        ctx.fillText(unlockedJoin ? '→ Join Community' : '🔒 Locked Recruit', jRect.x + 28, jRect.y + 13);
+        if (unlockedJoin) uiRightRects.push({ x: jRect.x + xPos, y: jRect.y, w: jRect.w, h: jRect.h, fn: () => transferWandererToCommunity(u.id) });
+      }
+      uiRightRects.push({ x: cx + xPos, y: cy, w: cw, h: ch, fn: () => selectSubject('WANDERER', u.id) });
+    });
+
+    ctx.restore(); return;
+  }
+
+  let ly = DOCK_TOP_Y + 36;
+  ctx.fillStyle = '#141d2c'; ctx.fillRect(8, ly, DOCK_W - 16, 100);
+  ctx.strokeStyle = '#334155'; ctx.strokeRect(8.5, ly + 0.5, DOCK_W - 17, 99);
+  ctx.fillStyle = '#fde047'; ctx.font = 'bold 8.5px monospace'; ctx.fillText('ECONOMY RATIOS (PTS)', 13, ly + 13);
+
+  const canRaisePay = canIncreaseRawPayRate();
+  const econRows = [
+    { icon: 'RAW', label: 'Harvest/Craft', val: state.economy.rawPts, canDec: state.economy.rawPts > 1, canInc: canRaisePay, dec: () => state.economy.rawPts = Math.max(1, state.economy.rawPts - 1), inc: () => { if (canIncreaseRawPayRate()) state.economy.rawPts++; } },
+    { icon: 'SUP', label: 'Supply Cost',   val: state.economy.supplyCostPts, canDec: state.economy.supplyCostPts > 1, canInc: state.economy.supplyCostPts < 5, dec: () => state.economy.supplyCostPts = Math.max(1, state.economy.supplyCostPts - 1), inc: () => state.economy.supplyCostPts = Math.min(5, state.economy.supplyCostPts + 1) },
+    { icon: 'FOOD', label: 'Meal Cost',    val: state.economy.foodCostPts, canDec: state.economy.foodCostPts > 1, canInc: state.economy.foodCostPts < 5, dec: () => state.economy.foodCostPts = Math.max(1, state.economy.foodCostPts - 1), inc: () => state.economy.foodCostPts = Math.min(5, state.economy.foodCostPts + 1) }
+  ];
+  econRows.forEach((er, idx) => {
+    const ry = ly + 20 + idx * 25;
+    drawHudIcon(er.icon, 13, ry + 5); ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 8px monospace'; ctx.fillText(er.label, 28, ry + 13);
+    const bMin = { x: 128, y: ry + 2, w: 19, h: 17 }, bPls = { x: 179, y: ry + 2, w: 19, h: 17 };
+    ctx.fillStyle = er.canDec ? '#263449' : '#111824'; ctx.fillRect(bMin.x, bMin.y, bMin.w, bMin.h);
+    ctx.fillStyle = er.canInc ? '#263449' : '#111824'; ctx.fillRect(bPls.x, bPls.y, bPls.w, bPls.h);
+    ctx.fillStyle = er.canDec ? '#fff' : '#475569'; ctx.font = 'bold 10px monospace'; ctx.fillText('-', bMin.x + 6, bMin.y + 12);
+    ctx.fillStyle = er.canInc ? '#fff' : '#475569'; ctx.fillText('+', bPls.x + 6, bPls.y + 12);
+    ctx.fillStyle = '#fde047'; ctx.font = 'bold 9px monospace'; ctx.fillText(`${er.val}pt`, 151, ry + 13);
+    if (er.canDec) uiRightRects.push({ x: bMin.x + xPos, y: bMin.y, w: bMin.w, h: bMin.h, fn: er.dec });
+    if (er.canInc) uiRightRects.push({ x: bPls.x + xPos, y: bPls.y, w: bPls.w, h: bPls.h, fn: er.inc });
+  });
+  ly += 105;
+
+  ctx.fillStyle = '#141d2c'; ctx.fillRect(8, ly, DOCK_W - 16, 52);
+  ctx.strokeStyle = '#334155'; ctx.strokeRect(8.5, ly + 0.5, DOCK_W - 17, 51);
+  const X = state.economy.taxEveryX;
+  ctx.fillStyle = '#86efac'; ctx.font = 'bold 8.5px monospace';
+  ctx.fillText(X > 0 ? `Tax: Every ${X} earned` : 'Tax: OFF', 13, ly + 15);
+  const txMinus = { x: 156, y: ly + 4, w: 20, h: 17 }, txPlus = { x: 179, y: ly + 4, w: 20, h: 17 };
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(txMinus.x, txMinus.y, txMinus.w, txMinus.h); ctx.fillRect(txPlus.x, txPlus.y, txPlus.w, txPlus.h);
+  ctx.strokeStyle = '#4ade80'; ctx.strokeRect(txMinus.x + 0.5, txMinus.y + 0.5, txMinus.w - 1, txMinus.h - 1); ctx.strokeRect(txPlus.x + 0.5, txPlus.y + 0.5, txPlus.w - 1, txPlus.h - 1);
+  ctx.fillStyle = '#4ade80'; ctx.font = 'bold 11px monospace'; ctx.fillText('-', txMinus.x + 6, txMinus.y + 12); ctx.fillText('+', txPlus.x + 6, txPlus.y + 12);
+  ctx.fillStyle = '#cbd5e1'; ctx.font = '8px monospace'; ctx.fillText(X > 0 ? `1 pt -> Pool (${state.economy.earnedCounter}/${X})` : '0 pt -> Pool', 13, ly + 29);
+  const txOff = { x: 128, y: ly + 31, w: 71, h: 17 };
+  ctx.fillStyle = X === 0 ? '#7f1d1d' : '#263449'; ctx.fillRect(txOff.x, txOff.y, txOff.w, txOff.h);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 8px monospace'; ctx.fillText(X === 0 ? `SET X=${THEME_CONFIG.rules.defaultTaxEveryX}` : 'TAX OFF', txOff.x + 11, txOff.y + 12);
+  uiRightRects.push({ x: txMinus.x + xPos, y: txMinus.y, w: txMinus.w, h: txMinus.h, fn: () => { state.economy.taxEveryX = state.economy.taxEveryX > 2 ? state.economy.taxEveryX - 1 : 2; } });
+  uiRightRects.push({ x: txPlus.x + xPos, y: txPlus.y, w: txPlus.w, h: txPlus.h, fn: () => { state.economy.taxEveryX = state.economy.taxEveryX === 0 ? THEME_CONFIG.rules.defaultTaxEveryX : Math.min(12, state.economy.taxEveryX + 1); } });
+  uiRightRects.push({ x: txOff.x + xPos, y: txOff.y, w: txOff.w, h: txOff.h, fn: () => { state.economy.taxEveryX = state.economy.taxEveryX === 0 ? THEME_CONFIG.rules.defaultTaxEveryX : 0; state.economy.earnedCounter = 0; } });
+  ly += 57;
+
+  ctx.fillStyle = '#141d2c'; ctx.fillRect(8, ly, DOCK_W - 16, 106);
+  ctx.strokeStyle = '#334155'; ctx.strokeRect(8.5, ly + 0.5, DOCK_W - 17, 105);
+  const stakes = [
+    { tool: 'ROAD_PT',   x: 12,  y: ly + 5,  ic: 'PT',  t: 'x1 Road',   ok: state.poolPts >= 1 },
+    { tool: 'ROAD_RAW',  x: 108, y: ly + 5,  ic: 'RAW', t: 'x5 Road',   ok: state.hallRaw >= 5 },
+    { tool: 'FENCE_PT',  x: 12,  y: ly + 34, ic: 'PT',  t: 'x2 Fence',  ok: state.poolPts >= 2 },
+    { tool: 'FENCE_RAW', x: 108, y: ly + 34, ic: 'RAW', t: 'x10 Fence', ok: state.hallRaw >= 10 }
+  ];
+  stakes.forEach(sb => {
+    const sel = state.activeTool === sb.tool;
+    ctx.fillStyle = sel ? '#1e3a8a' : (sb.ok ? '#253348' : '#101724'); ctx.fillRect(sb.x, sb.y, 91, 25);
+    ctx.strokeStyle = sel ? '#fde047' : '#334155'; ctx.strokeRect(sb.x + 0.5, sb.y + 0.5, 90, 24);
+    drawHudIcon(sb.ic, sb.x + 4, sb.y + 7);
+    ctx.fillStyle = sb.ok ? '#f8fafc' : '#475569'; ctx.font = 'bold 8px monospace'; ctx.fillText(sb.t, sb.x + 19, sb.y + 16);
+    uiRightRects.push({ x: sb.x + xPos, y: sb.y, w: 91, h: 25, fn: () => state.activeTool = sb.tool });
+  });
+
+  const selSq = state.squads.find(s => s.id === state.selectedSquadId) || state.squads[0];
+  ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 8px monospace';
+  const targetLabel = selSq ? (selSq.members.length > 1 ? `Grp x${selSq.members.length}` : selSq.members[0].name) : 'None';
+  ctx.fillText(`GRANT [${targetLabel}]:`, 13, ly + 72);
+  if (selSq) {
+    const grants = [
+      { x: 12,  ic: 'PT',   ok: state.poolPts >= 1,      fn: () => { state.poolPts--; selSq.pts++; } },
+      { x: 76,  ic: 'SUP',  ok: state.hallSupplies >= 1, fn: () => { state.hallSupplies--; (selSq.members.find(m => m.supplyUses <= 0) || selSq.members[0]).supplyUses = 5; } },
+      { x: 140, ic: 'FOOD', ok: state.hallSupplies >= 1 || state.poolPts >= 1, fn: () => {
+        if (state.hallSupplies >= 1) state.hallSupplies--; else state.poolPts--;
+        selSq.members.forEach(m => m.hunger = Math.min(m.maxHunger, m.hunger + 3));
+      }}
+    ];
+    grants.forEach(g => {
+      ctx.fillStyle = g.ok ? '#263449' : '#101724'; ctx.fillRect(g.x, ly + 77, 59, 23);
+      drawHudIcon(g.ic, g.x + 8, ly + 83);
+      ctx.fillStyle = g.ok ? '#fde047' : '#475569'; ctx.font = 'bold 9px monospace'; ctx.fillText('+1', g.x + 26, ly + 92);
+      if (g.ok) uiRightRects.push({ x: g.x + xPos, y: ly + 77, w: 59, h: 23, fn: g.fn });
+    });
+  }
+  ly += 111;
+
+  // Dynamic Leader Preset Card (supports 3 or 4 enabled modes from Scenario Pack)
+  ctx.fillStyle = '#162030'; ctx.fillRect(8, ly, DOCK_W - 16, 78);
+  ctx.strokeStyle = '#eab308'; ctx.strokeRect(8.5, ly + 0.5, DOCK_W - 17, 77);
+  ctx.fillStyle = '#fef08a'; ctx.font = 'bold 8.5px monospace';
+  ctx.fillText(`${THEME_CONFIG.titles.leader} (${state.leaderUnit ? state.leaderUnit.name : ''})`, 13, ly + 13);
+
+  const modeColors = { STRICT: '#7f1d1d', KIND: '#065f46', RECRUIT: '#1e3a8a', OFF: '#3730a3' };
+  const presets = THEME_CONFIG.rules.enabledLeaderModes.map(k => ({
+    key: k,
+    label: THEME_CONFIG.titles.leaderModes[k.toLowerCase()] || k,
+    col: modeColors[k] || '#243146'
+  }));
+  const isSingleRow = presets.length <= 3;
+  presets.forEach((p, idx) => {
+    const bw = isSingleRow ? Math.floor((186 - (presets.length - 1) * 4) / presets.length) : 91;
+    const bh = isSingleRow ? 44 : 24;
+    const bx = isSingleRow ? (13 + idx * (bw + 4)) : (13 + (idx % 2) * 95);
+    const by = isSingleRow ? (ly + 22) : (ly + 19 + Math.floor(idx / 2) * 27);
+    const active = state.leaderType === p.key;
+
+    ctx.fillStyle = active ? p.col : '#243146'; ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = active ? '#fde047' : '#475569'; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9px monospace';
+    ctx.fillText(p.label, bx + Math.floor((bw - p.label.length * 5.6) * 0.5), by + Math.floor(bh * 0.62));
+    uiRightRects.push({ x: bx + xPos, y: by, w: bw, h: bh, fn: () => setLeaderPreset(p.key) });
+  });
+  ly += 84;
+
+  const commLeft = state.squads.reduce((s, q) => s + q.members.length, 0);
+  const canStepDown = state.squads.length === 0;
+  const sdRect = { x: 8, y: ly, w: DOCK_W - 16, h: 32 };
+  ctx.fillStyle = canStepDown ? '#7c2d12' : '#0f1623'; ctx.fillRect(sdRect.x, sdRect.y, sdRect.w, sdRect.h);
+  ctx.strokeStyle = canStepDown ? '#fb923c' : '#334155'; ctx.strokeRect(sdRect.x + 0.5, sdRect.y + 0.5, sdRect.w - 1, sdRect.h - 1);
+  ctx.fillStyle = canStepDown ? '#ffedd5' : '#475569'; ctx.font = 'bold 8.5px monospace';
+  ctx.fillText(canStepDown ? '⛺ Step Down (To Ruins)' : `🔒 Step Down (${commLeft} Left)`, sdRect.x + 12, sdRect.y + 20);
+  if (canStepDown) uiRightRects.push({ x: sdRect.x + xPos, y: sdRect.y, w: sdRect.w, h: sdRect.h, fn: stepDownLeaderToWanderer });
+
+  ctx.restore();
+}
+
+function updateDockTimers(now, dt) {
+  const mx = state.mouse.x, my = state.mouse.y;
+  const L = state.docks.left, R = state.docks.right;
+  const leftActiveW = TAB_W + (DOCK_W - TAB_W) * L.open;
+  const rightActiveW = TAB_W + (DOCK_W - TAB_W) * R.open;
+  if ((mx <= leftActiveW && my >= DOCK_TOP_Y) || state.drag.active) L.lastHover = now;
+  if (mx >= W - rightActiveW && my >= DOCK_TOP_Y) R.lastHover = now;
+  [L, R].forEach(d => {
+    if (now - d.lastHover <= HOVER_HOLD_MS) d.open = Math.min(1, d.open + dt * PAN_OPEN_SPEED);
+    else d.open = Math.max(0, d.open - dt * PAN_CLOSE_SPEED);
+  });
+}
+
+// ============================================================================
+// MAIN RENDER LOOP (PAINTER'S ALGORITHM DEPTH SORTING)
+// ============================================================================
+const keysHeld = {};
+function updateCameraPan(dt) {
+  const panSpd = 240 * dt;
+  if (keysHeld['KeyW'] || keysHeld['ArrowUp']) camera.offsetY += panSpd;
+  if (keysHeld['KeyS'] || keysHeld['ArrowDown']) camera.offsetY -= panSpd;
+  if (keysHeld['KeyA'] || keysHeld['ArrowLeft']) camera.offsetX += panSpd;
+  if (keysHeld['KeyD'] || keysHeld['ArrowRight']) camera.offsetX -= panSpd;
+}
+
+function loop(now) {
+  const dt = Math.min(0.1, (now - state.lastTime) / 1000);
+  state.lastTime = now;
+
+  updateDockTimers(now, dt);
+  updateCameraPan(dt);
+
+  if (!state.paused) {
+    state.tick++;
+    updateNatureSoilAndSpawns(dt);
+    updateHerdAnimals(dt);
+    updateWanderers(dt);
+    updateLeader();
+    updateCommunitySquads(dt);
+  }
+
+  const B = THEME_CONFIG.backdrop;
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, B.voidSkyTop);
+  grad.addColorStop(0.58, B.voidSkyBottom);
+  grad.addColorStop(1, '#04060c');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  VOID_MOTES.forEach(m => {
+    if (!state.paused) { m.y -= m.spd; if (m.y < 0) m.y = H; }
+    ctx.fillStyle = B.ambientDust; ctx.globalAlpha = m.alpha;
+    ctx.fillRect(Math.round(m.x), Math.round(m.y), m.s, m.s);
+  });
+  ctx.globalAlpha = 1;
+
+  if (groundCache.dirty) bakeGroundLayer();
+  ctx.drawImage(
+    groundCache.canvas,
+    Math.round(camera.offsetX - groundCache.padX * camera.zoom),
+    Math.round(camera.offsetY - groundCache.padY * camera.zoom),
+    Math.round(groundCache.canvas.width * camera.zoom),
+    Math.round(groundCache.canvas.height * camera.zoom)
+  );
+
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const cell = state.grid[y][x];
+      const { rx, ry } = rotateGridCoords(x, y, COLS, ROWS, camera.rotation);
+      if (cell.stump && !cell.entity && !cell.road && !cell.fence) drawIsoPrism(rx + 0.36, ry + 0.36, 0.28, 0.28, 0, 0.22, '#b07d52', '#5c4028', '#3d2817');
+      if (cell.roadQueued) drawIsoPrism(rx + 0.2, ry + 0.2, 0.6, 0.6, 0, 0.05, 'rgba(230,184,58,0.45)', '#E6B83A', '#B88A1E', '#E6B83A');
+      if (cell.fenceQueued) drawIsoPrism(rx + 0.35, ry + 0.35, 0.3, 0.3, 0, 0.22, '#FAF8F2', '#E6B83A', '#B88A1E');
+    }
+  }
+
+  const drawList = [];
+
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (state.grid[y][x].fence) {
+        const { rx, ry } = rotateGridCoords(x, y, COLS, ROWS, camera.rotation);
+        drawList.push({ depth: (rx + ry) + 0.45, fn: () => drawIsoFence(x, y) });
+      }
+    }
+  }
+
+  state.nature.forEach(n => {
+    const { rx, ry } = rotateGridCoords(n.gx, n.gy, COLS, ROWS, camera.rotation);
+    drawList.push({ depth: (rx + ry) + 0.50, fn: () => drawIsoNature(n) });
+  });
+
+  state.buildings.forEach(b => {
+    const fp = rotateFootprint(b.gx, b.gy, b.w, b.h, COLS, ROWS, camera.rotation);
+    drawList.push({ depth: (fp.rx + fp.rotW - 1) + (fp.ry + fp.rotH - 1) + 0.52, fn: () => drawIsoBuilding(b, false) });
+  });
+
+  state.herdAnimals.forEach(animal => {
+    if (animal.state === 'ALTAR_OFFERED' || animal.state === 'PENNED' || animal.state === 'SHELTERED') return;
+    const rot = rotateContinuousCoords(animal.x / SIM_TILE, animal.y / SIM_TILE, COLS, ROWS, camera.rotation);
+    const sc = simPosToScreen(animal.x, animal.y, 0);
+    const owner = animal.state === 'COMPANION' ? state.units.find(u => u.id === animal.ownerWandererId) : null;
+    const captor = animal.state === 'CAPTURED_ESCORT' ? state.squads.find(sq => sq.id === animal.captorSquadId) : null;
+    const ropeTarget = captor ? simPosToScreen(captor.x, captor.y, 0) : null;
+
+    drawList.push({
+      depth: (rot.rx + rot.ry) + 0.05,
+      fn: () => drawIsoHerdSprite(
+        sc.x, sc.y, (animal.facing + camera.rotation) & 3, animal.walkPhase,
+        !!(owner && (owner.packedTent || owner.carryingRaw > 0)), !!captor, ropeTarget
+      )
+    });
+  });
+
+  state.units.filter(u => u.mode === 'WANDERER').forEach(u => {
+    const rot = rotateContinuousCoords(u.x / SIM_TILE, u.y / SIM_TILE, COLS, ROWS, camera.rotation);
+    const sc = simPosToScreen(u.x, u.y, 0);
+    const carryVisual = u.companionAnimalId ? null : (u.packedTent ? 'PACKED_TENT' : (u.carryingRaw > 0 ? 'RAW' : null));
+    drawList.push({
+      depth: (rot.rx + rot.ry) + 0.08,
+      fn: () => drawIsoCharacter(sc.x, sc.y, {
+        base: THEME_CONFIG.characters.wanderer.outfit, hi: '#c4a882', shade: THEME_CONFIG.characters.wanderer.accent,
+        walkPhase: u.walkPhase, canonicalFacing: u.facing, isWanderer: true, famished: u.hunger <= 0,
+        carryType: carryVisual, isSelected: state.selectedSubject.kind === 'WANDERER' && state.selectedSubject.id === u.id
+      })
+    });
+  });
+
+  if (state.leaderUnit) {
+    const ldr = state.leaderUnit;
+    const rot = rotateContinuousCoords(ldr.x / SIM_TILE, ldr.y / SIM_TILE, COLS, ROWS, camera.rotation);
+    const sc = simPosToScreen(ldr.x, ldr.y, 0);
+    drawList.push({
+      depth: (rot.rx + rot.ry) + 0.10,
+      fn: () => drawIsoCharacter(sc.x, sc.y, {
+        base: THEME_CONFIG.characters.leader.mantle, hi: THEME_CONFIG.characters.leader.goldTrim, shade: '#11264b',
+        walkPhase: ldr.walkPhase, canonicalFacing: ldr.facing ?? 2, isLeader: true,
+        isPointing: state.leaderType === 'OFF' && ldr.task === 'AT_HALL_FRONT',
+        carryType: ldr.carryingRaw > 0 ? 'RAW' : null
+      })
+    });
+  }
+
+  state.squads.forEach(sq => {
+    const jbDef = COMMUNITY_JOBS.find(j => j.key === sq.job) || COMMUNITY_JOBS[0];
+    const rot = rotateContinuousCoords(sq.x / SIM_TILE, sq.y / SIM_TILE, COLS, ROWS, camera.rotation);
+    const sc = simPosToScreen(sq.x, sq.y, 0);
+    const offsets = [{ dx: 0, dy: 0 }, { dx: -8, dy: -3 }, { dx: 8, dy: -3 }, { dx: 0, dy: -6 }];
+    drawList.push({
+      depth: (rot.rx + rot.ry) + 0.09,
+      fn: () => {
+        const vis = Math.min(sq.members.length, 4);
+        for (let i = vis - 1; i >= 0; i--) {
+          const m = sq.members[i];
+          const maroon = isMemberMaroonBlinking(m);
+          drawIsoCharacter(sc.x + offsets[i].dx * camera.zoom, sc.y + offsets[i].dy * camera.zoom, {
+            base: maroon ? '#800020' : jbDef.col, hi: maroon ? '#fda4af' : '#e2e8f0', shade: maroon ? '#450a0a' : '#1e293b',
+            walkPhase: sq.walkPhase + i, canonicalFacing: sq.facing ?? 2,
+            carryType: i === 0 ? (sq.rawHeld > 0 ? 'RAW' : (sq.supHeld > 0 ? 'SUP' : null)) : null,
+            jobKey: sq.job, isSelected: i === 0 && state.selectedSubject.kind === 'SQUAD' && state.selectedSubject.id === sq.id
+          });
+        }
+      }
+    });
+  });
+
+  drawList.sort((a, b) => a.depth - b.depth).forEach(item => item.fn());
+
+  const { gx, gy } = state.mouse;
+  if (state.harvestDrag.active) {
+    const minX = Math.min(state.harvestDrag.x0, state.harvestDrag.x1), maxX = Math.max(state.harvestDrag.x0, state.harvestDrag.x1);
+    const minY = Math.min(state.harvestDrag.y0, state.harvestDrag.y1), maxY = Math.max(state.harvestDrag.y0, state.harvestDrag.y1);
+    const fp = rotateFootprint(minX, minY, maxX - minX + 1, maxY - minY + 1, COLS, ROWS, camera.rotation);
+    const col = state.harvestDrag.unmarkMode ? 'rgba(148, 163, 184, 0.35)' : 'rgba(250, 204, 21, 0.38)';
+    drawIsoPrism(fp.rx, fp.ry, fp.rotW, fp.rotH, 0, 0.04, col, col, col, '#fde047');
+  } else if (state.activeTool && gx >= 0 && gy >= 0 && gx < COLS && gy < ROWS) {
+    let w = 1, h = 1, valid = false;
+    const cell = state.grid[gy][gx];
+    const bDef = BUILDINGS.find(b => b.key === state.activeTool);
+    if (state.activeTool === 'HARVEST_AREA') valid = cell.entity?.type === 'NATURE';
+    else if (bDef) {
+      w = bDef.w; h = bDef.h;
+      valid = isBuildingUnlocked(bDef.key) && canAffordBuilding(bDef.key) && isFootprintClear(gx, gy, w, h) && getPerimeterWalkableTiles(gx, gy, w, h).length > 0;
+      if (gx + w <= COLS && gy + h <= ROWS) drawIsoBuilding({ key: bDef.key, gx, gy, w, h, mirrored: !!state.mirrorMap[bDef.key], rawStock: 0 }, true);
+    } else if (state.activeTool === 'MOVE_TENT' || state.activeTool === 'PLACE_PACKED_TENT') {
+      valid = isFootprintClear(gx, gy, 1, 1) && getPerimeterWalkableTiles(gx, gy, 1, 1).length > 0;
+      drawIsoBuilding({ key: 'TENT', gx, gy, w: 1, h: 1, mirrored: !!state.mirrorMap.TENT, rawStock: 0 }, true);
+    } else if (state.activeTool === 'ROAD_PT' || state.activeTool === 'ROAD_RAW') {
+      const afford = state.activeTool === 'ROAD_PT' ? state.poolPts >= 1 : state.hallRaw >= 5;
+      valid = afford && cell.entity?.type !== 'BLDG' && !cell.road && !cell.roadQueued && !cell.fence && !cell.fenceQueued;
+    } else if (state.activeTool === 'FENCE_PT' || state.activeTool === 'FENCE_RAW') {
+      const afford = state.activeTool === 'FENCE_PT' ? state.poolPts >= 2 : state.hallRaw >= 10;
+      valid = afford && cell.entity === null && !cell.fence && !cell.fenceQueued;
+    } else if (state.activeTool === 'BULLDOZE') {
+      valid = (cell.entity?.type === 'BLDG') || cell.road || cell.roadQueued || cell.fence || cell.fenceQueued;
+      if (cell.entity?.type === 'BLDG') { w = cell.entity.w; h = cell.entity.h; }
+    }
+    const fp = rotateFootprint(gx, gy, w, h, COLS, ROWS, camera.rotation);
+    const fillCol = state.activeTool === 'BULLDOZE' ? (valid ? 'rgba(239,68,68,0.38)' : 'rgba(100,116,139,0.22)')
+      : (state.activeTool === 'HARVEST_AREA' ? 'rgba(250, 204, 21, 0.35)' : (valid ? 'rgba(74,222,128,0.34)' : 'rgba(248,113,113,0.34)'));
+    drawIsoPrism(fp.rx, fp.ry, fp.rotW, fp.rotH, 0, 0.03, fillCol, fillCol, fillCol, valid ? '#4ade80' : '#f87171');
+  }
+
+  drawBoxlessBottomHUD();
+  drawTopControls();
+  drawLeftProductionDock();
+  drawRightCensusDock();
+
+  if (state.drag.active && state.drag.squadId) {
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.94)'; ctx.fillRect(state.drag.x - 46, state.drag.y - 15, 92, 30);
+    ctx.strokeStyle = '#fde047'; ctx.strokeRect(state.drag.x - 46, state.drag.y - 15, 92, 30);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9px monospace'; ctx.fillText('Drop Slot/Grp', state.drag.x - 38, state.drag.y + 3);
+  }
+
+  requestAnimationFrame(loop);
+}
+
+// ============================================================================
+// INPUTS & SCENARIO PACK FILE/URL BOOTLOADER
+// ============================================================================
+function toCanvas(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+}
+function hit(pt, r) { return r && pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h; }
+
+canvas.addEventListener('mousemove', e => {
+  const pt = toCanvas(e);
+  state.mouse.x = pt.x; state.mouse.y = pt.y;
+  if (camera.isPanning) { camera.offsetX = camera.panOrigX + (pt.x - camera.panStartX); camera.offsetY = camera.panOrigY + (pt.y - camera.panStartY); return; }
+  const picked = screenToGrid(pt.x, pt.y);
+  state.mouse.gx = picked.gx; state.mouse.gy = picked.gy;
+  if (state.drag.active) { state.drag.x = pt.x; state.drag.y = pt.y; }
+  if (state.harvestDrag.active && state.mouse.gx >= 0 && state.mouse.gy >= 0) { state.harvestDrag.x1 = state.mouse.gx; state.harvestDrag.y1 = state.mouse.gy; }
+});
+
+canvas.addEventListener('wheel', e => {
+  const pt = toCanvas(e);
+  if (pt.x <= DOCK_W && pt.y >= DOCK_TOP_Y && state.leftTab === 'JOBS') { state.jobsScroll += e.deltaY > 0 ? 1 : -1; e.preventDefault(); return; }
+  if (pt.x >= W - DOCK_W && pt.y >= DOCK_TOP_Y && state.rightTab === 'WANDERERS') { state.wanderScroll += e.deltaY > 0 ? 1 : -1; e.preventDefault(); return; }
+  e.preventDefault();
+  stepCameraZoom(e.deltaY < 0 ? 1 : -1);
+}, { passive: false });
+
+canvas.addEventListener('mousedown', e => {
+  const pt = toCanvas(e);
+  if (e.button === 1 || e.button === 2) {
+    camera.isPanning = true; camera.panStartX = pt.x; camera.panStartY = pt.y;
+    camera.panOrigX = camera.offsetX; camera.panOrigY = camera.offsetY; return;
+  }
+  if (hit(pt, PAUSE_BTN)) { state.paused = !state.paused; return; }
+  for (const r of uiCameraRects) if (hit(pt, r)) { r.fn(); return; }
+
+  const L = state.docks.left;
+  const leftEdge = TAB_W + (DOCK_W - TAB_W) * L.open;
+  if (pt.x <= leftEdge && pt.y >= DOCK_TOP_Y && L.open > 0.4) {
+    for (const r of uiLeftRects) if (hit(pt, r)) { r.fn(); return; }
+    for (const card of uiSquadCards) {
+      if (card.donateRect && hit(pt, card.donateRect)) {
+        const sq = state.squads.find(s => s.id === card.id);
+        if (sq && sq.pts >= 1) { sq.pts -= 1; state.poolPts += 1; }
+        return;
+      }
+      if (card.splitRect && hit(pt, card.splitRect)) { splitCommunitySquad(card.id); return; }
+      if (hit(pt, card)) { selectSubject('SQUAD', card.id); state.drag.active = true; state.drag.squadId = card.id; state.drag.x = pt.x; state.drag.y = pt.y; return; }
+    }
+    for (const jb of uiJobBoxes) if (jb.unlocked && hit(pt, jb) && state.selectedSquadId) { assignSquadToJob(state.selectedSquadId, jb.key); return; }
+    return;
+  }
+
+  const R = state.docks.right;
+  const rightEdge = W - (TAB_W + (DOCK_W - TAB_W) * R.open);
+  if (pt.x >= rightEdge && pt.y >= DOCK_TOP_Y && R.open > 0.4) {
+    for (const r of uiRightRects) if (hit(pt, r)) { r.fn(); return; }
+    return;
+  }
+
+  if (state.mouse.gx >= 0 && state.mouse.gy >= 0) {
+    if (state.harvestAreaActive && state.activeTool === 'HARVEST_AREA') {
+      const firstEnt = state.grid[state.mouse.gy][state.mouse.gx].entity;
+      state.harvestDrag.active = true; state.harvestDrag.x0 = state.mouse.gx; state.harvestDrag.y0 = state.mouse.gy;
+      state.harvestDrag.x1 = state.mouse.gx; state.harvestDrag.y1 = state.mouse.gy;
+      state.harvestDrag.unmarkMode = !!(firstEnt && firstEnt.type === 'NATURE' && firstEnt.markedForHarvest);
+      return;
+    }
+    handleWorldClick(state.mouse.gx, state.mouse.gy);
+  }
+});
+
+window.addEventListener('mouseup', e => {
+  camera.isPanning = false;
+  if (state.harvestDrag.active) {
+    applyHarvestAreaRect(state.harvestDrag.x0, state.harvestDrag.y0, state.harvestDrag.x1, state.harvestDrag.y1, state.harvestDrag.unmarkMode);
+    state.harvestDrag.active = false; return;
+  }
+  if (!state.drag.active) return;
+  const pt = toCanvas(e);
+  const srcId = state.drag.squadId;
+  state.drag.active = false; state.drag.squadId = null;
+  for (const card of uiSquadCards) if (card.id !== srcId && hit(pt, card)) { mergeCommunitySquads(srcId, card.id); return; }
+  for (const jb of uiJobBoxes) if (jb.unlocked && hit(pt, jb)) { assignSquadToJob(srcId, jb.key); return; }
+});
+
+window.addEventListener('keydown', e => {
+  keysHeld[e.code] = true;
+  if (e.code === 'Space' || e.key === 'Escape') { e.preventDefault(); state.paused = !state.paused; return; }
+  if (e.key.toLowerCase() === 'q') { rotateCamera(-1); return; }
+  if (e.key.toLowerCase() === 'e') { rotateCamera(1); return; }
+  if (e.key.toLowerCase() === 'm' || e.key.toLowerCase() === 'r') {
+    if (state.activeTool && state.mirrorMap.hasOwnProperty(state.activeTool)) state.mirrorMap[state.activeTool] = !state.mirrorMap[state.activeTool];
+  }
+});
+window.addEventListener('keyup', e => { keysHeld[e.code] = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// File input handler for Scenario Packs (*.scenario.json) exported from studio.html
+document.getElementById('packFileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try { applyScenarioPack(JSON.parse(ev.target.result)); }
+    catch (err) { console.error('Invalid scenario pack:', err); }
+  };
+  reader.readAsText(file);
+});
+
+// Auto-load ?pack=<scenario_id> from URL if launched from index.html
+async function boot() {
+  initWorld();
+  const packParam = new URLSearchParams(window.location.search).get('pack');
+  if (packParam) {
+    try {
+      const res = await fetch(`scenarios/${packParam}.scenario.json`);
+      if (res.ok) applyScenarioPack(await res.json());
+    } catch (err) {
+      console.warn('Could not auto-fetch scenario pack:', err);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+boot();
+</script>
+</body>
+</html>
