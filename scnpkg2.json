@@ -5,20 +5,20 @@
     "pageTitle": "Tiny Hearths — Antiquity",
     "wanderers": "Barbarians",
     "wandererSingular": "Barbarian",
-    "citizens": "Citizens",
+    "citizens": "Plebeians",
     "leader": "Caesar",
-    "herdAnimal": "Oxen / Bull",
+    "herdAnimal": "Sacred Ox",
     "buildings": {
-      "TENT": "Barbarian Camp",
-      "HOME_FRAME": "Atrium Domus",
-      "HALL": "Pantheon / Acropolis",
-      "WORKSHOP": "Ziggurat (Temple)",
+      "TENT": "Hide Tent",
+      "HOME_FRAME": "Roman Domus",
+      "HALL": "Pantheon",
+      "WORKSHOP": "Ziggurat Temple",
       "MARKET": "Forum",
-      "DINING": "Bath (Thermae)"
+      "DINING": "Thermae Baths"
     },
     "jobs": {
-      "UNASSIGNED": "Citizen",
-      "HARVESTER": "Forager",
+      "UNASSIGNED": "Plebeian",
+      "HARVESTER": "Coloni",
       "CRAFTER": "Scribe",
       "SHOPKEEPER": "Mercator",
       "COOK": "Cult Leader"
@@ -31,102 +31,103 @@
     }
   },
   "terrain": {
-    "stage0Lush":     { "base": "#489652", "shade": "#2E6B38", "highlight": "#70BA68" },
-    "stage1Patchy":   { "patch": "#B89B54", "underRim": "#7D6136" },
-    "stage2Depleted": { "base": "#EBD8B0", "ripple": "#CFB88C", "pebble": "#AD9468" },
-    "waterA":         "#0284c7",
-    "waterB":         "#0ea5e9",
-    "waterFoam":      "#bae6fd"
+    "stage0Lush":     { "base": "#489652", "shade": "#35733D", "highlight": "#72BD6A" },
+    "stage1Patchy":   { "patch": "#B89B54", "underRim": "#856836" },
+    "stage2Depleted": { "base": "#EBD4A7", "ripple": "#D4B985", "pebble": "#B09464" },
+    "waterA":         "#1A65B8",
+    "waterB":         "#2E8BE6",
+    "waterFoam":      "#BAE6FD"
   },
   "backdrop": {
-    "voidSkyTop": "#0F4C81",
-    "voidSkyBottom": "#4DA8DA",
-    "ambientDust": "#FFE89E",
+    "voidSkyTop": "#104E8B",
+    "voidSkyBottom": "#4FA3E3",
+    "ambientDust": "#FFE999",
     "islandCrust": {
-      "turfLip": "#58A65C",
-      "soilLeft": "#9C5A38",
-      "soilRight": "#784226",
-      "bedrockLeft": "#EAE6DC",
-      "bedrockRight": "#C4BEB2"
+      "turfLip": "#5BA860",
+      "soilLeft": "#C85A32",
+      "soilRight": "#9E4222",
+      "bedrockLeft": "#F7F4EB",
+      "bedrockRight": "#D9D4C7"
     },
     "roads": {
-      "fill": "#D4CFC4",
-      "border": "#9E998E",
-      "highlight": "#F5F2EB",
-      "bridgeDeck": "#C4BEB2",
-      "bridgeRail": "#E6B83A"
+      "fill": "#F7F4EB",
+      "border": "#2E8BE6",
+      "highlight": "#FFFFFF",
+      "bridgeDeck": "#D9D4C7",
+      "bridgeRail": "#1A65B8"
     },
     "fences": {
-      "post": "#F5F2EB",
-      "postShade": "#C7C1B4",
-      "rail": "#8C5E38",
-      "railShade": "#664224",
-      "finial": "#E6B83A"
+      "post": "#F7F4EB",
+      "postShade": "#D9D4C7",
+      "rail": "#C85A32",
+      "railShade": "#9E4222",
+      "finial": "#2E8BE6"
     }
   },
   "buildings": {
-    "tent":       { "walls": "#9E7B4F", "wallsShade": "#7A5634", "timber": "#5C4028", "roof": "#B89262", "roofLeft": "#9E7B4F", "roofRight": "#6E4B2E" },
-    "framedHome": { "stone": "#FAF8F2", "stoneLeft": "#E2DDD2", "stoneRight": "#C2BCB0", "timber": "#6E4B2E", "roof": "#C95B3B", "roofShade": "#963E25", "accent": "#E6B83A" },
-    "hall":       { "facade": "#FAF8F2", "wallLeft": "#E6E1D6", "wallRight": "#C4BEB2", "mansardRoof": "#C95B3B", "roofRight": "#963E25", "goldTrim": "#E6B83A", "courtyard": "#DED9CE" },
-    "workshop":   { "stone": "#C99A5B", "wallLeft": "#B38446", "wallRight": "#8C632E", "roof": "#2B7BBA", "roofRight": "#1C5482", "skylight": "#5CA4DF", "fireOuter": "#FF6B2B", "fireInner": "#FFF3B0" },
-    "market":     { "dockWood": "#8C5E38", "wallLeft": "#FAF8F2", "wallRight": "#DED9CE", "awningPrimary": "#2B7BBA", "awningSecondary": "#F2B84B" },
-    "dining":     { "stone": "#F5F2EB", "wallLeft": "#DFDBD0", "wallRight": "#BDB8AC", "spireRoof": "#8C2438", "roofRight": "#5E1422", "goldCross": "#E6B83A" },
-    "shelter":    { "timber": "#6E4B2E", "thatch": "#B89262", "thatchShade": "#8C5E38", "hay": "#E8CE74" }
+    "tent":       { "walls": "#C85A32", "wallsShade": "#9E4222", "timber": "#6E472B", "roof": "#E07A48", "roofLeft": "#C85A32", "roofRight": "#8F391B" },
+    "framedHome": { "stone": "#F7F4EB", "stoneLeft": "#E6E1D5", "stoneRight": "#C9C3B4", "timber": "#6E472B", "roof": "#C85A32", "roofShade": "#9E4222", "accent": "#2E8BE6" },
+    "hall":       { "facade": "#F7F4EB", "wallLeft": "#EAE5D8", "wallRight": "#CCC6B6", "mansardRoof": "#C85A32", "roofRight": "#9E4222", "goldTrim": "#E6B83A", "courtyard": "#E0DCD0" },
+    "workshop":   { "stone": "#E07A48", "wallLeft": "#C85A32", "wallRight": "#9E4222", "roof": "#F7F4EB", "roofRight": "#D9D4C7", "skylight": "#2E8BE6", "fireOuter": "#FF6B2B", "fireInner": "#FFF3B0" },
+    "market":     { "dockWood": "#D9D4C7", "wallLeft": "#F7F4EB", "wallRight": "#DDD8CA", "awningPrimary": "#1A65B8", "awningSecondary": "#F7F4EB" },
+    "dining":     { "stone": "#F7F4EB", "wallLeft": "#E6E1D5", "wallRight": "#C9C3B4", "spireRoof": "#C85A32", "roofRight": "#9E4222", "goldCross": "#2E8BE6" },
+    "shelter":    { "timber": "#6E472B", "thatch": "#E07A48", "thatchShade": "#C85A32", "hay": "#EBD4A7" }
   },
   "nature": {
-    "tree1": { "foliage": "#2E5E36", "shade": "#1B3B20", "hi": "#4A8554", "trunk": "#5C4028" },
-    "tree2": { "foliage": "#3B8A4A", "shade": "#266131", "hi": "#64B874", "trunk": "#8C5E38" },
-    "shrub": { "foliage": "#3D8247", "shade": "#295930", "flower": "#D94E78", "highlight": "#63AD6E" },
-    "rock":  { "base": "#EAE6DC", "left": "#CFCAC0", "right": "#ABA69B", "highlight": "#FAF8F2" },
-    "grass": { "blade": "#70BA68", "tip": "#D9C27E" },
-    "ruins": { "stone": "#DED9CE", "left": "#C4BEB2", "right": "#9E998E", "moss": "#58A65C", "water": "#38C9D9" }
+    "tree1": { "foliage": "#2E6B38", "shade": "#1D4724", "hi": "#4D9459", "trunk": "#6E472B" },
+    "tree2": { "foliage": "#5E8C4A", "shade": "#3E6130", "hi": "#8BB874", "trunk": "#8C5E38" },
+    "shrub": { "foliage": "#3B7A47", "shade": "#265330", "flower": "#E07A48", "highlight": "#66AD73" },
+    "rock":  { "base": "#F7F4EB", "left": "#DFDBD0", "right": "#B8C2CC", "highlight": "#FFFFFF" },
+    "grass": { "blade": "#72BD6A", "tip": "#EBD4A7" },
+    "ruins": { "stone": "#EAE5D8", "left": "#D4CFC2", "right": "#B5AFA2", "moss": "#489652", "water": "#2E8BE6" }
   },
   "characters": {
-    "leader":   { "wig": "#E6B83A", "wigShade": "#B88A1E", "mantle": "#FAF8F2", "ermine": "#781D4E", "goldTrim": "#E6B83A", "skin": "#E0AC8B" },
-    "wanderer": { "outfit": "#9E7B4F", "accent": "#5C4028", "skin": "#D69E7C" },
-    "citizen":  { "outfit": "#EAE4D7", "accent": "#C95B3B", "skin": "#E0AC8B" },
+    "leader":   { "wig": "#E6B83A", "wigShade": "#B88A1E", "mantle": "#F7F4EB", "ermine": "#1A65B8", "goldTrim": "#C85A32", "skin": "#E6B28E" },
+    "wanderer": { "outfit": "#C85A32", "accent": "#6E472B", "skin": "#D99E77" },
+    "citizen":  { "outfit": "#F7F4EB", "accent": "#2E8BE6", "skin": "#E6B28E" },
     "jobs": {
-      "unassigned": "#2B7BBA",
-      "harvester":  "#6B8242",
-      "crafter":    "#F5F2EB",
-      "shopKeeper": "#1E5B94",
-      "cook":       "#8C2438",
-      "cookCollar": "#E6B83A"
+      "unassigned": "#F7F4EB",
+      "harvester":  "#E07A48",
+      "crafter":    "#2E8BE6",
+      "shopKeeper": "#1A65B8",
+      "cook":       "#C85A32",
+      "cookCollar": "#2E8BE6"
     }
   },
   "herdAnimal": {
-    "species": "Oxen / Bull",
-    "coat": "#C79B63",
-    "coatShade": "#8C6332",
-    "mane": "#5C3D1A",
-    "horns": "#FAF8F2",
-    "snout": "#8C5E38",
-    "packKit": "#B89262"
+    "species": "Sacred Ox",
+    "coat": "#F7F4EB",
+    "coatShade": "#E07A48",
+    "mane": "#C85A32",
+    "horns": "#EAE5D8",
+    "snout": "#D99E77",
+    "packKit": "#1A65B8"
   },
   "hudIcons": {
-    "raw":        { "primary": "#FAF8F2", "secondary": "#8C5E38" },
-    "supplies":   { "primary": "#E6B83A", "secondary": "#2B7BBA" },
-    "food":       { "primary": "#C95B3B", "secondary": "#70BA68" },
-    "points":     { "primary": "#E6B83A", "secondary": "#FFF2A6" },
-    "packedTent": { "primary": "#9E7B4F", "secondary": "#5C4028" },
-    "herd":       { "primary": "#C79B63", "secondary": "#FAF8F2" }
+    "raw":        { "primary": "#F7F4EB", "secondary": "#8C5E38" },
+    "supplies":   { "primary": "#EBD4A7", "secondary": "#1A65B8" },
+    "food":       { "primary": "#C85A32", "secondary": "#E6B83A" },
+    "points":     { "primary": "#E6B83A", "secondary": "#FFF3B0" },
+    "packedTent": { "primary": "#C85A32", "secondary": "#6E472B" },
+    "herd":       { "primary": "#F7F4EB", "secondary": "#1A65B8" }
   },
   "rules": {
     "enabledLeaderModes": ["STRICT", "KIND", "RECRUIT", "OFF"],
     "defaultLeaderMode": "OFF",
     "recruiterJobKey": "LEADER",
-    "defaultTaxEveryX": 4,
+    "defaultTaxEveryX": 5,
     "wandererMaxRaw": 5,
-    "herdAnimalBehaviour": "TEMPLE_EXCLUSIVE_HERD",
+    "herdAnimalBehaviour": "ZIGGURAT_TEMPLE_ALTAR",
     "freeDiningAfterWorkshop": false,
     "freeDiningAlways": false,
     "terrainPreset": "EUPHRATES_GRADIENT",
     "waterWalkableForWanderers": false,
     "shopkeeperCrossesWater": false,
     "leaderNeedsShopkeeperEscortAcrossWater": false,
-    "herdRequiredForElevation": false,
+    "marketPlacementRule": "any",
+    "herdRequiredForElevation": true,
     "thermaeDecadenceEnabled": true,
-    "thermaeDecadenceThreshold": 3,
+    "thermaeDecadenceThreshold": 12,
     "customAtlasRenderer": "antiquity"
   }
 }
