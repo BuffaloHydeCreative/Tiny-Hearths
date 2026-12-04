@@ -83,6 +83,12 @@ const THEME_CONFIG = {
     stage0Lush:     { base: '#4d8f3a', shade: '#396e29', highlight: '#62ab49' },
     stage1Patchy:   { patch: '#7b8a42', underRim: '#594227' },
     stage2Depleted: { base: '#c29b61', ripple: '#b58e55', pebble: '#6e5a44' },
+    waterA:         '#1d6fa5',
+    waterB:         '#2589bd',
+    waterFoam:      '#bae6fd',
+    elevCliffLeft:  '#64748b',
+    elevCliffRight: '#475569',
+    frostTop:       '#f1f5f9',
   },
   backdrop: {
     voidSkyTop: '#050811',
@@ -95,7 +101,7 @@ const THEME_CONFIG = {
       bedrockLeft: '#323b4d',
       bedrockRight: '#272e3d',
     },
-    roads: { fill: '#94a3b8', border: '#475569', highlight: '#cbd5e1' },
+    roads: { fill: '#94a3b8', border: '#475569', highlight: '#cbd5e1', bridgeDeck: '#8c5e38', bridgeRail: '#d6a87c' },
     fences: { post: '#b07d4f', postShade: '#5c3a1e', rail: '#9a6538', railShade: '#4a2c14', finial: '#d6a87c' },
   },
   buildings: {
@@ -148,16 +154,22 @@ const THEME_CONFIG = {
   rules: {
     enabledLeaderModes: ['STRICT', 'KIND', 'RECRUIT', 'OFF'],
     defaultLeaderMode: 'OFF',
-    recruiterJobKey: 'LEADER', // 'LEADER' | 'COOK' | 'SHOPKEEPER'
+    recruiterJobKey: 'LEADER',
     defaultTaxEveryX: 5,
     wandererMaxRaw: 5,
-    herdAnimalBehaviour: 'ESCORT_TO_DINING', // 'ESCORT_TO_DINING' | 'DUAL_TEMPLE_AND_MERCHANT_PEN'
+    herdAnimalBehaviour: 'ESCORT_TO_DINING',
     freeDiningAfterWorkshop: false,
+    // Water & Elevation Scenario Rules
+    terrainPreset: 'MEADOW',              // 'MEADOW' | 'RIVER' | 'HIGHLAND' | 'FROST_ANDES'
+    waterWalkableForWanderers: false,     // False by default: Crafter must build Bridge (Road) over river!
+    herdRequiredForElevation: true,       // True by default: Actor needs bonded Herd Animal to change elevation!
+    herdAllowedInTown: true,              // False in Andes: Herd animals stay in upper elevation zones
+    frostLineElevation: 99,               // Tiles >= frostLineElevation render snow-dusted & restrict town crops
   }
 };
 
 // ============================================================================
-// EXTERNAL SPRITE ATLAS LOADER (SUPPORTS BASE64 PACKS & FILE PATHS)
+// EXTERNAL SPRITE ATLAS LOADER
 // ============================================================================
 const spriteAtlas = {
   image: null,
@@ -255,9 +267,11 @@ function applyScenarioPack(pack) {
     if (state.communityUnlocked && THEME_CONFIG.rules.enabledLeaderModes.includes(THEME_CONFIG.rules.defaultLeaderMode)) {
       state.leaderType = THEME_CONFIG.rules.defaultLeaderMode;
     }
+    if (pack.rules.terrainPreset) {
+      applyTerrainPreset(pack.rules.terrainPreset);
+    }
   }
 
-  // Refresh building & job arrays
   BUILDINGS[0].name = THEME_CONFIG.titles.buildings.tent.name;
   BUILDINGS[1].name = THEME_CONFIG.titles.buildings.hall.name;
   BUILDINGS[2].name = THEME_CONFIG.titles.buildings.workshop.name;
@@ -286,13 +300,13 @@ const COLS = 15, ROWS = 15;
 const SIM_TILE = 32;
 const ISO_TILE_W = 52;
 const ISO_TILE_H = 26;
-const Z_SCALE = 15;
+const Z_SCALE = 14;
 
 const camera = {
   rotation: 0,
   zoom: 1.0,
   offsetX: Math.floor(W * 0.5),
-  offsetY: 54,
+  offsetY: 58,
   isPanning: false,
   panStartX: 0,
   panStartY: 0,
@@ -386,14 +400,42 @@ function gridToScreen(rx, ry, rz = 0) {
   };
 }
 
-function simPosToScreen(simX, simY, rz = 0) {
-  const rot = rotateContinuousCoords(simX / SIM_TILE, simY / SIM_TILE, COLS, ROWS, camera.rotation);
-  return gridToScreen(rot.rx, rot.ry, rz);
+function getElevationAtSimPos(simX, simY) {
+  const g = posToGrid(simX, simY);
+  const cell = state.grid[g.gy]?.[g.gx];
+  if (!cell) return 0;
+  if (cell.water) return cell.bridge ? 0.08 : -0.15;
+  return cell.elevation || 0;
 }
 
+function simPosToScreen(simX, simY, extraZ = 0) {
+  const baseZ = getElevationAtSimPos(simX, simY);
+  const rot = rotateContinuousCoords(simX / SIM_TILE, simY / SIM_TILE, COLS, ROWS, camera.rotation);
+  return gridToScreen(rot.rx, rot.ry, baseZ + extraZ);
+}
+
+// Elevation-aware inverse mouse picking (checks elevation tiers 2 -> 1 -> 0 so raised plateaus pick accurately)
 function screenToGrid(mouseX, mouseY) {
   const hw = (ISO_TILE_W * 0.5) * camera.zoom;
   const hh = (ISO_TILE_H * 0.5) * camera.zoom;
+  const zs = Z_SCALE * camera.zoom;
+
+  for (let testZ = 2; testZ >= 0; testZ--) {
+    const adjY = mouseY + testZ * zs;
+    const dx = (mouseX - camera.offsetX) / hw;
+    const dy = (adjY - camera.offsetY) / hh;
+    const rx = Math.floor((dx + dy) * 0.5);
+    const ry = Math.floor((dy - dx) * 0.5);
+    if (rx >= 0 && ry >= 0 && rx < COLS && ry < ROWS) {
+      const cand = inverseRotateGridCoords(rx, ry, COLS, ROWS, camera.rotation);
+      const cell = state.grid[cand.gy]?.[cand.gx];
+      if (cell && (cell.elevation || 0) === testZ) {
+        return cand;
+      }
+    }
+  }
+
+  // Fallback to ground plane z=0
   const dx = (mouseX - camera.offsetX) / hw;
   const dy = (mouseY - camera.offsetY) / hh;
   const rx = Math.floor((dx + dy) * 0.5);
@@ -416,20 +458,20 @@ function stepCameraZoom(dir) {
 function resetCameraView() {
   camera.zoom = 1.0;
   camera.offsetX = Math.floor(W * 0.5);
-  camera.offsetY = 54;
+  camera.offsetY = 58;
 }
 
 // ============================================================================
-// OFFSCREEN GROUND DIAMOND & FLOATING ISLAND CRUST CACHE
+// OFFSCREEN GROUND DIAMOND, WATER, BRIDGES & ELEVATION CLIFF CACHE
 // ============================================================================
 const groundCache = {
   canvas: document.createElement('canvas'),
   dirty: true,
   padX: 460,
-  padY: 120
+  padY: 140
 };
 groundCache.canvas.width = 920;
-groundCache.canvas.height = 560;
+groundCache.canvas.height = 600;
 const gCtx = groundCache.canvas.getContext('2d');
 gCtx.imageSmoothingEnabled = false;
 
@@ -444,19 +486,23 @@ function localIsoPt(rx, ry, rz = 0) {
   };
 }
 
-function fillIsoDiamond(c, rx, ry, w, h, color, strokeCol = null) {
-  const top = localIsoPt(rx, ry);
-  const right = localIsoPt(rx + w, ry);
-  const bottom = localIsoPt(rx + w, ry + h);
-  const left = localIsoPt(rx, ry + h);
+function drawCachePrism(c, rx, ry, w, h, zBase, zHeight, topCol, leftCol, rightCol, strokeCol = null) {
+  const zTop = zBase + zHeight;
+  const tN = localIsoPt(rx, ry, zTop), tE = localIsoPt(rx + w, ry, zTop);
+  const tS = localIsoPt(rx + w, ry + h, zTop), tW = localIsoPt(rx, ry + h, zTop);
+
+  if (zHeight > 0) {
+    const bE = localIsoPt(rx + w, ry, zBase), bS = localIsoPt(rx + w, ry + h, zBase), bW = localIsoPt(rx, ry + h, zBase);
+    c.beginPath(); c.moveTo(tW.x, tW.y); c.lineTo(tS.x, tS.y); c.lineTo(bS.x, bS.y); c.lineTo(bW.x, bW.y); c.closePath();
+    c.fillStyle = leftCol; c.fill();
+    c.beginPath(); c.moveTo(tS.x, tS.y); c.lineTo(tE.x, tE.y); c.lineTo(bE.x, bE.y); c.lineTo(bS.x, bS.y); c.closePath();
+    c.fillStyle = rightCol; c.fill();
+  }
 
   c.beginPath();
-  c.moveTo(top.x, top.y);
-  c.lineTo(right.x, right.y);
-  c.lineTo(bottom.x, bottom.y);
-  c.lineTo(left.x, left.y);
+  c.moveTo(tN.x, tN.y); c.lineTo(tE.x, tE.y); c.lineTo(tS.x, tS.y); c.lineTo(tW.x, tW.y);
   c.closePath();
-  c.fillStyle = color;
+  c.fillStyle = topCol;
   c.fill();
   if (strokeCol) { c.strokeStyle = strokeCol; c.lineWidth = 1; c.stroke(); }
 }
@@ -496,44 +542,68 @@ function bakeGroundLayer() {
   drawCliffFace(frontSouth, frontTip, B.islandCrust.turfLip, B.islandCrust.soilLeft, B.islandCrust.bedrockLeft);
   drawCliffFace(frontTip, frontEast, B.islandCrust.turfLip, B.islandCrust.soilRight, B.islandCrust.bedrockRight);
 
+  // Render in Painter's Order (ry = 0..14, rx = 0..14) so elevated blocks overlap cleanly
   for (let ry = 0; ry < ROWS; ry++) {
     for (let rx = 0; rx < COLS; rx++) {
       const { gx, gy } = inverseRotateGridCoords(rx, ry, COLS, ROWS, camera.rotation);
       const cell = state.grid[gy][gx];
-      const top = localIsoPt(rx, ry);
-      const cx = top.x;
-      const cy = top.y + ISO_TILE_H * 0.5;
+      const elev = cell.elevation || 0;
       const hash = (gx * 19 + gy * 37) % 17;
 
-      let baseCol = ((gx + gy) & 1) === 0 ? T.stage0Lush.base : T.stage0Lush.shade;
-      if (cell.soilDepletion === 1) baseCol = T.stage2Depleted.base;
-      else if (cell.soilDepletion >= 2) baseCol = ((gx + gy) & 1) === 0 ? T.stage2Depleted.base : T.stage2Depleted.ripple;
+      // 1. WATER TILE + OPTIONAL CRAFTER-BUILT BRIDGE
+      if (cell.water) {
+        const wCol = ((gx + gy) & 1) === 0 ? T.waterA : T.waterB;
+        drawCachePrism(c, rx, ry, 1, 1, -0.15, 0.15, wCol, '#164e63', '#0e7490', 'rgba(186,230,253,0.18)');
+        const top = localIsoPt(rx, ry, 0);
+        c.fillStyle = T.waterFoam;
+        c.globalAlpha = 0.35;
+        c.fillRect(Math.round(top.x - 6 + (hash % 5)), Math.round(top.y + 11), 8, 2);
+        c.globalAlpha = 1;
 
-      fillIsoDiamond(c, rx, ry, 1, 1, baseCol, 'rgba(15, 35, 18, 0.14)');
-
-      if (cell.soilDepletion === 0) {
-        c.fillStyle = T.stage0Lush.highlight;
-        c.fillRect(Math.round(cx - 8 + (hash % 7)), Math.round(cy - 3), 4, 2);
-        c.fillRect(Math.round(cx + 3), Math.round(cy + 2 - (hash % 4)), 3, 2);
-      } else if (cell.soilDepletion === 1) {
-        c.fillStyle = T.stage1Patchy.underRim;
-        c.fillRect(Math.round(cx - 9), Math.round(cy - 2), 9, 5);
-        c.fillRect(Math.round(cx + 2), Math.round(cy + 1), 8, 4);
-        c.fillStyle = T.stage1Patchy.patch;
-        c.fillRect(Math.round(cx - 9), Math.round(cy - 3), 9, 4);
-        c.fillRect(Math.round(cx + 2), Math.round(cy), 8, 4);
-        c.fillStyle = T.stage0Lush.highlight;
-        c.fillRect(Math.round(cx - 7), Math.round(cy - 3), 5, 2);
-      } else {
-        c.fillStyle = T.stage2Depleted.ripple;
-        c.fillRect(Math.round(cx - 8), Math.round(cy - 1), 14, 2);
-        c.fillStyle = T.stage2Depleted.pebble;
-        c.fillRect(Math.round(cx - 5 + (hash % 6)), Math.round(cy + 3), 2, 2);
-        c.fillRect(Math.round(cx + 4), Math.round(cy - 4), 2, 2);
+        if (cell.bridge) {
+          // Arched Timber & Stone Bridge Deck over Water
+          drawCachePrism(c, rx + 0.08, ry + 0.08, 0.84, 0.84, 0, 0.14, R.bridgeRail, R.bridgeDeck, '#5c3a1e', '#29170b');
+        }
+        continue;
       }
 
+      // 2. LAND TILE (WITH EXTRUDED CLIFF SIDE-WALLS IF ELEVATION > 0)
+      let baseCol = ((gx + gy) & 1) === 0 ? T.stage0Lush.base : T.stage0Lush.shade;
+      if (elev >= THEME_CONFIG.rules.frostLineElevation) {
+        baseCol = ((gx + gy) & 1) === 0 ? T.frostTop : '#cbd5e1';
+      } else if (cell.soilDepletion === 1) {
+        baseCol = T.stage2Depleted.base;
+      } else if (cell.soilDepletion >= 2) {
+        baseCol = ((gx + gy) & 1) === 0 ? T.stage2Depleted.base : T.stage2Depleted.ripple;
+      }
+
+      drawCachePrism(c, rx, ry, 1, 1, 0, elev, baseCol, T.elevCliffLeft, T.elevCliffRight, 'rgba(15, 35, 18, 0.18)');
+
+      const top = localIsoPt(rx, ry, elev);
+      const cx = top.x;
+      const cy = top.y + ISO_TILE_H * 0.5;
+
+      if (elev < THEME_CONFIG.rules.frostLineElevation) {
+        if (cell.soilDepletion === 0) {
+          c.fillStyle = T.stage0Lush.highlight;
+          c.fillRect(Math.round(cx - 8 + (hash % 7)), Math.round(cy - 3), 4, 2);
+          c.fillRect(Math.round(cx + 3), Math.round(cy + 2 - (hash % 4)), 3, 2);
+        } else if (cell.soilDepletion === 1) {
+          c.fillStyle = T.stage1Patchy.underRim;
+          c.fillRect(Math.round(cx - 9), Math.round(cy - 2), 9, 5);
+          c.fillStyle = T.stage1Patchy.patch;
+          c.fillRect(Math.round(cx - 9), Math.round(cy - 3), 9, 4);
+        } else {
+          c.fillStyle = T.stage2Depleted.ripple;
+          c.fillRect(Math.round(cx - 8), Math.round(cy - 1), 14, 2);
+          c.fillStyle = T.stage2Depleted.pebble;
+          c.fillRect(Math.round(cx - 5 + (hash % 6)), Math.round(cy + 3), 2, 2);
+        }
+      }
+
+      // 3. PAVED ROAD / ELEVATION STAIR RAMP
       if (cell.road) {
-        fillIsoDiamond(c, rx + 0.14, ry + 0.14, 0.72, 0.72, R.fill, R.border);
+        drawCachePrism(c, rx + 0.14, ry + 0.14, 0.72, 0.72, elev, 0.03, R.fill, R.border, R.border, R.border);
         const dirs = [
           state.grid[gy - 1]?.[gx]?.road,
           state.grid[gy]?.[gx + 1]?.road,
@@ -543,10 +613,10 @@ function bakeGroundLayer() {
         for (let d = 0; d < 4; d++) {
           if (!dirs[d]) continue;
           const sDir = (d + camera.rotation) & 3;
-          if (sDir === 0) fillIsoDiamond(c, rx, ry + 0.18, 0.35, 0.64, R.fill);
-          if (sDir === 1) fillIsoDiamond(c, rx + 0.18, ry, 0.64, 0.35, R.fill);
-          if (sDir === 2) fillIsoDiamond(c, rx + 0.65, ry + 0.18, 0.35, 0.64, R.fill);
-          if (sDir === 3) fillIsoDiamond(c, rx + 0.18, ry + 0.65, 0.64, 0.35, R.fill);
+          if (sDir === 0) drawCachePrism(c, rx, ry + 0.18, 0.35, 0.64, elev, 0.03, R.fill, R.fill, R.fill);
+          if (sDir === 1) drawCachePrism(c, rx + 0.18, ry, 0.64, 0.35, elev, 0.03, R.fill, R.fill, R.fill);
+          if (sDir === 2) drawCachePrism(c, rx + 0.65, ry + 0.18, 0.35, 0.64, elev, 0.03, R.fill, R.fill, R.fill);
+          if (sDir === 3) drawCachePrism(c, rx + 0.18, ry + 0.65, 0.64, 0.35, elev, 0.03, R.fill, R.fill, R.fill);
         }
         c.fillStyle = R.highlight;
         c.fillRect(Math.round(cx - 5), Math.round(cy - 2), 4, 2);
@@ -620,6 +690,9 @@ const state = {
 
   grid: Array.from({ length: ROWS }, () =>
     Array.from({ length: COLS }, () => ({
+      water: false,
+      bridge: false,
+      elevation: 0,
       road: false, roadQueued: false,
       fence: false, fenceQueued: false,
       entity: null,
@@ -659,6 +732,65 @@ function isSubjectUsingHarvestArea(kind, id) {
 
 function isTempleAltarActive() {
   return state.buildings.some(b => b.key === 'WORKSHOP' && b.hasSacredAltar);
+}
+
+// ============================================================================
+// TERRAIN PRESETS (MEADOW, RIVER VALLEY WITH BRIDGE CROSSING, HIGHLAND PLATEAU)
+// ============================================================================
+const TERRAIN_PRESETS = ['MEADOW', 'RIVER', 'HIGHLAND'];
+
+function applyTerrainPreset(presetName) {
+  THEME_CONFIG.rules.terrainPreset = presetName;
+
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const c = state.grid[y][x];
+      c.water = false;
+      c.bridge = false;
+      c.elevation = 0;
+    }
+  }
+
+  if (presetName === 'RIVER') {
+    // Winding river dividing West and East banks (requires Crafter Bridge!)
+    for (let y = 0; y < ROWS; y++) {
+      const rx = 6 + Math.round(Math.sin(y * 0.55) * 1);
+      [rx, rx + 1].forEach(wx => {
+        if (wx >= 0 && wx < COLS) {
+          const c = state.grid[y][wx];
+          if (c.entity?.type === 'BLDG') return;
+          if (c.entity?.type === 'NATURE') {
+            state.nature = state.nature.filter(n => n.id !== c.entity.id);
+            c.entity = null;
+          }
+          c.water = true;
+          c.bridge = c.road; // Keep bridge if a road was already built here
+        }
+      });
+    }
+  } else if (presetName === 'HIGHLAND') {
+    // Raised NE Highland Plateau (Elevation 1) & Peak (Elevation 2) — requires Herd Animal companion to climb!
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const c = state.grid[y][x];
+        if (c.entity?.type === 'BLDG') continue;
+        if (x >= 9 && y <= 6) {
+          c.elevation = (x >= 12 && y <= 3) ? 2 : 1;
+        }
+      }
+    }
+  }
+
+  state.units.forEach(u => ensureActorOnWalkable(u));
+  state.squads.forEach(sq => ensureActorOnWalkable(sq));
+  state.herdAnimals.filter(a => a.state === 'WILD').forEach(a => ensureActorOnWalkable(a));
+  invalidateGroundCache();
+}
+
+function cycleTerrainPreset() {
+  const cur = THEME_CONFIG.rules.terrainPreset || 'MEADOW';
+  const next = TERRAIN_PRESETS[(TERRAIN_PRESETS.indexOf(cur) + 1) % TERRAIN_PRESETS.length];
+  applyTerrainPreset(next);
 }
 
 // ============================================================================
@@ -739,6 +871,7 @@ function initWorld() {
     }
   }
 
+  applyTerrainPreset(THEME_CONFIG.rules.terrainPreset || 'MEADOW');
   spawnOneWildHerdAnimalAnywhere();
   state.herdSpawnTimer = HERD_SPAWN_INTERVAL;
   invalidateGroundCache();
@@ -746,7 +879,7 @@ function initWorld() {
 
 function spawnNatureNode(kind, gx, gy) {
   const c = state.grid[gy][gx];
-  if (c.entity || c.road || c.roadQueued || c.fence || c.fenceQueued) return;
+  if (c.entity || c.water || c.road || c.roadQueued || c.fence || c.fenceQueued) return;
   const node = {
     id: 'nat_' + Math.random().toString(36).slice(2),
     type: 'NATURE',
@@ -796,7 +929,7 @@ function updateNatureSoilAndSpawns(dt) {
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       const c = state.grid[y][x];
-      const blockedByCivil = c.entity || c.road || c.roadQueued || c.fence || c.fenceQueued;
+      const blockedByCivil = c.entity || c.water || c.road || c.roadQueued || c.fence || c.fenceQueued;
 
       if (c.soilDepletion > 0) {
         c.soilRestoreTimer -= dt;
@@ -855,12 +988,35 @@ function updateNatureSoilAndSpawns(dt) {
 }
 
 // ============================================================================
-// CANONICAL SIMULATION HELPERS & DIJKSTRA PATHFINDING
+// WATER / CRAFTER BRIDGE & HERD-ASSISTED ELEVATION PATHFINDING
 // ============================================================================
-function isTileWalkable(gx, gy) {
+function isTileWalkable(gx, gy, actor = null) {
   if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return false;
   const c = state.grid[gy][gx];
-  return c.entity === null && !c.fence;
+  if (c.entity !== null || c.fence) return false;
+  if (c.water && !c.bridge) {
+    const isWanderer = actor && actor.mode === 'WANDERER';
+    if (!(isWanderer && THEME_CONFIG.rules.waterWalkableForWanderers)) {
+      return false; // Impassable water unless bridged by a Crafter (or allowed by scenario)
+    }
+  }
+  return true;
+}
+
+function canActorStepBetween(actor, fromGx, fromGy, toGx, toGy) {
+  if (!isTileWalkable(toGx, toGy, actor)) return false;
+  const fromCell = state.grid[fromGy]?.[fromGx];
+  const toCell = state.grid[toGy]?.[toGx];
+  if (!fromCell || !toCell) return false;
+
+  // Elevation Change Mechanic: Actor must have a bonded Herd Animal companion to climb/descend!
+  if ((fromCell.elevation || 0) !== (toCell.elevation || 0)) {
+    if (THEME_CONFIG.rules.herdRequiredForElevation) {
+      const hasHerd = !!(actor && (actor.companionAnimalId || actor.state === 'WILD'));
+      if (!hasHerd) return false;
+    }
+  }
+  return true;
 }
 
 function posToGrid(x, y) {
@@ -874,17 +1030,17 @@ function tileCenter(gx, gy) {
   return { x: (gx + 0.5) * SIM_TILE, y: (gy + 0.5) * SIM_TILE };
 }
 
-function getPerimeterWalkableTiles(gx, gy, w = 1, h = 1) {
+function getPerimeterWalkableTiles(gx, gy, w = 1, h = 1, actor = null) {
   const out = [];
   for (let x = gx; x < gx + w; x++) {
-    if (isTileWalkable(x, gy + h)) out.push({ gx: x, gy: gy + h });
+    if (isTileWalkable(x, gy + h, actor)) out.push({ gx: x, gy: gy + h });
   }
   for (let x = gx; x < gx + w; x++) {
-    if (isTileWalkable(x, gy - 1)) out.push({ gx: x, gy: gy - 1 });
+    if (isTileWalkable(x, gy - 1, actor)) out.push({ gx: x, gy: gy - 1 });
   }
   for (let y = gy; y < gy + h; y++) {
-    if (isTileWalkable(gx - 1, y)) out.push({ gx: gx - 1, gy: y });
-    if (isTileWalkable(gx + w, y)) out.push({ gx: gx + w, gy: y });
+    if (isTileWalkable(gx - 1, y, actor)) out.push({ gx: gx - 1, gy: y });
+    if (isTileWalkable(gx + w, y, actor)) out.push({ gx: gx + w, gy: y });
   }
   return out;
 }
@@ -900,10 +1056,10 @@ function getHallFrontTile(hall) {
 
 function ensureActorOnWalkable(actor, fallbackEnt = null) {
   const g = posToGrid(actor.x, actor.y);
-  if (isTileWalkable(g.gx, g.gy)) return g;
+  if (isTileWalkable(g.gx, g.gy, actor)) return g;
 
   if (fallbackEnt) {
-    const perim = getPerimeterWalkableTiles(fallbackEnt.gx, fallbackEnt.gy, fallbackEnt.w, fallbackEnt.h);
+    const perim = getPerimeterWalkableTiles(fallbackEnt.gx, fallbackEnt.gy, fallbackEnt.w, fallbackEnt.h, actor);
     if (perim.length > 0) {
       const p = tileCenter(perim[0].gx, perim[0].gy);
       actor.x = p.x; actor.y = p.y;
@@ -913,7 +1069,7 @@ function ensureActorOnWalkable(actor, fallbackEnt = null) {
   for (let r = 1; r < COLS; r++) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
-        if (isTileWalkable(g.gx + dx, g.gy + dy)) {
+        if (isTileWalkable(g.gx + dx, g.gy + dy, actor)) {
           const p = tileCenter(g.gx + dx, g.gy + dy);
           actor.x = p.x; actor.y = p.y;
           return { gx: g.gx + dx, gy: g.gy + dy };
@@ -924,10 +1080,10 @@ function ensureActorOnWalkable(actor, fallbackEnt = null) {
   return null;
 }
 
-function buildDijkstraMap(startGx, startGy, offRoadWeight = 4) {
+function buildDijkstraMap(startGx, startGy, offRoadWeight = 4, actor = null) {
   const dist = Array.from({ length: ROWS }, () => Array(COLS).fill(Infinity));
   const prev = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-  if (!isTileWalkable(startGx, startGy)) return { dist, prev };
+  if (!isTileWalkable(startGx, startGy, actor)) return { dist, prev };
 
   dist[startGy][startGx] = 0;
   const pq = [{ gx: startGx, gy: startGy, cost: 0 }];
@@ -940,7 +1096,7 @@ function buildDijkstraMap(startGx, startGy, offRoadWeight = 4) {
 
     for (const d of dirs) {
       const nx = cur.gx + d.dx, ny = cur.gy + d.dy;
-      if (!isTileWalkable(nx, ny)) continue;
+      if (!canActorStepBetween(actor, cur.gx, cur.gy, nx, ny)) continue;
       const stepCost = state.grid[ny][nx].road ? 1 : offRoadWeight;
       const nc = cur.cost + stepCost;
       if (nc < dist[ny][nx]) {
@@ -971,8 +1127,8 @@ function getOffRoadWeightForActor(actor) {
 
 function routeActorToTile(actor, goalGx, goalGy) {
   const start = ensureActorOnWalkable(actor);
-  if (!start || !isTileWalkable(goalGx, goalGy)) return false;
-  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor));
+  if (!start || !isTileWalkable(goalGx, goalGy, actor)) return false;
+  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor), actor);
   if (dmap.dist[goalGy][goalGx] === Infinity) return false;
   actor.path = extractRoute(dmap, start.gx, start.gy, goalGx, goalGy);
   return true;
@@ -981,7 +1137,7 @@ function routeActorToTile(actor, goalGx, goalGy) {
 function routeActorToRandomRoamTile(actor, maxDist = 8) {
   const start = ensureActorOnWalkable(actor);
   if (!start) return false;
-  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor));
+  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor), actor);
   const reachable = [];
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
@@ -1000,9 +1156,9 @@ function routeActorToRandomRoamTile(actor, maxDist = 8) {
 function routeActorToFootprint(actor, gx, gy, w = 1, h = 1, allowOntoSelf = false) {
   const start = ensureActorOnWalkable(actor);
   if (!start) return false;
-  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor));
-  const candidates = getPerimeterWalkableTiles(gx, gy, w, h);
-  if (allowOntoSelf && isTileWalkable(gx, gy)) candidates.push({ gx, gy });
+  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor), actor);
+  const candidates = getPerimeterWalkableTiles(gx, gy, w, h, actor);
+  if (allowOntoSelf && isTileWalkable(gx, gy, actor)) candidates.push({ gx, gy });
 
   let best = null;
   for (const c of candidates) {
@@ -1019,15 +1175,20 @@ function routeActorToFootprint(actor, gx, gy, w = 1, h = 1, allowOntoSelf = fals
 function routeActorToNearestHarvestable(actor, homeX = null, homeY = null, useHarvestArea = false) {
   const start = ensureActorOnWalkable(actor);
   if (!start) return null;
-  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor));
+  const dmap = buildDijkstraMap(start.gx, start.gy, getOffRoadWeightForActor(actor), actor);
 
   const findFromPool = (pool, weightHomeHeavily) => {
     let bestChoice = null;
     for (const node of pool) {
-      const adj = getPerimeterWalkableTiles(node.gx, node.gy, 1, 1);
+      const adj = getPerimeterWalkableTiles(node.gx, node.gy, 1, 1, actor);
       for (const a of adj) {
         const pathCost = dmap.dist[a.gy][a.gx];
         if (pathCost === Infinity) continue;
+        // Must also be on the same elevation or actor has Herd Companion to step onto node's elevation
+        if (!canActorStepBetween(actor, a.gx, a.gy, node.gx, node.gy) &&
+            (state.grid[a.gy][a.gx].elevation || 0) !== (state.grid[node.gy][node.gx].elevation || 0)) {
+          continue;
+        }
         const homeDist = (homeX !== null && homeY !== null)
           ? Math.hypot((node.gx + 0.5) * SIM_TILE - homeX, (node.gy + 0.5) * SIM_TILE - homeY)
           : 0;
@@ -1055,20 +1216,21 @@ function routeActorToNearestHarvestable(actor, homeX = null, homeY = null, useHa
 function routeCrafterToNearestBuildSite(actor) {
   const start = ensureActorOnWalkable(actor);
   if (!start) return null;
-  const dmap = buildDijkstraMap(start.gx, start.gy, 4);
+  const dmap = buildDijkstraMap(start.gx, start.gy, 4, actor);
 
   let best = null;
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       const c = state.grid[y][x];
       if (!c.roadQueued && !c.fenceQueued) continue;
-      const adj = getPerimeterWalkableTiles(x, y, 1, 1);
-      if (c.roadQueued && isTileWalkable(x, y)) adj.push({ gx: x, gy: y });
+      // Crafter stands on an adjacent walkable tile (crucial for building Bridges over Water!)
+      const adj = getPerimeterWalkableTiles(x, y, 1, 1, actor);
+      if (c.roadQueued && isTileWalkable(x, y, actor)) adj.push({ gx: x, gy: y });
 
       for (const a of adj) {
         const cost = dmap.dist[a.gy][a.gx];
         if (cost < Infinity && (!best || cost < best.cost)) {
-          best = { gx: x, gy: y, kind: c.fenceQueued ? 'FENCE' : 'ROAD', goal: a, cost };
+          best = { gx: x, gy: y, kind: c.fenceQueued ? 'FENCE' : (c.water ? 'BRIDGE' : 'ROAD'), goal: a, cost };
         }
       }
     }
@@ -1089,12 +1251,12 @@ function updateCanonicalFacing(actor, dx, dy) {
 function stepActor(actor, customOffroadSpeed = null) {
   if (!actor.path || actor.path.length === 0) return true;
   const next = actor.path[0];
-  if (!isTileWalkable(next.gx, next.gy)) {
+  const curG = posToGrid(actor.x, actor.y);
+  if (!canActorStepBetween(actor, curG.gx, curG.gy, next.gx, next.gy)) {
     actor.path = [];
     return false;
   }
 
-  const curG = posToGrid(actor.x, actor.y);
   const onRoad = state.grid[curG.gy]?.[curG.gx]?.road;
   let spd = OFFROAD_SPEED;
   if (onRoad) {
@@ -1124,7 +1286,7 @@ function stepActor(actor, customOffroadSpeed = null) {
 }
 
 // ============================================================================
-// HERD ANIMAL AI (SUPPORTS BOTH ESCORT_TO_DINING & DUAL_TEMPLE_AND_MERCHANT_PEN)
+// HERD ANIMAL AI (COMPANION ELEVATION CLIMBING, DINING SHELTER & TEMPLE ALTAR)
 // ============================================================================
 function findUnupgradedDiningForEscort(sq) {
   const unupgraded = state.buildings.filter(b => b.key === 'DINING' && !b.hasShelter);
@@ -1147,7 +1309,7 @@ function findUnupgradedWorkshopForEscort(sq) {
 function tryCreateInPlaceAnimalPen(animal, merchSquad) {
   const g = posToGrid(animal.x, animal.y);
   const c = state.grid[g.gy]?.[g.gx];
-  if (!c || c.entity !== null || c.fence || c.fenceQueued) return false;
+  if (!c || c.entity !== null || c.water || c.fence || c.fenceQueued) return false;
   if (getPerimeterWalkableTiles(g.gx, g.gy, 1, 1).length === 0) return false;
 
   const penBldg = {
@@ -1239,7 +1401,8 @@ function updateHerdAnimals(dt) {
     }
 
     if (animal.state === 'COMPANION') {
-      const owner = state.units.find(u => u.id === animal.ownerWandererId && u.mode === 'WANDERER');
+      const owner = state.units.find(u => u.id === animal.ownerWandererId && u.mode === 'WANDERER') ||
+                    state.squads.find(sq => sq.companionAnimalId === animal.id);
       if (!owner) { releaseHerdAnimalToWild(animal.id); return; }
       const fVec = [{ dx: 0, dy: -1 }, { dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }][owner.facing ?? 1];
       const trailX = owner.x - fVec.dx * 11;
@@ -1392,10 +1555,12 @@ function canAffordBuilding(key) {
 
 function isFootprintClear(gx, gy, w, h) {
   if (gx < 0 || gy < 0 || gx + w > COLS || gy + h > ROWS) return false;
+  const baseElev = state.grid[gy][gx].elevation || 0;
   for (let dy = 0; dy < h; dy++) {
     for (let dx = 0; dx < w; dx++) {
       const c = state.grid[gy + dy][gx + dx];
-      if (c.entity !== null || c.fence || c.fenceQueued) return false;
+      if (c.entity !== null || c.water || c.fence || c.fenceQueued) return false;
+      if ((c.elevation || 0) !== baseElev) return false; // Multi-tile buildings require flat elevation
     }
   }
   return true;
@@ -1527,16 +1692,18 @@ function handleWorldClick(gx, gy) {
       if (b.key === 'HALL') state.leaderUnit = null;
       return;
     }
-    if (cell.fence || cell.fenceQueued || cell.road || cell.roadQueued) {
+    if (cell.fence || cell.fenceQueued || cell.road || cell.roadQueued || cell.bridge) {
       if (availPts < 1) return;
       spendCommunityPts(1);
       cell.fence = false; cell.fenceQueued = false;
       cell.road = false; cell.roadQueued = false;
+      cell.bridge = false;
       invalidateGroundCache();
     }
     return;
   }
 
+  // ROAD / BRIDGE STAKING: Can be placed on clear land OR over Water tiles (for Crafter Bridge!)
   if (tool === 'ROAD_PT' || tool === 'ROAD_RAW') {
     if (!state.communityUnlocked || !hasBldg('HALL')) return;
     if (cell.entity?.type === 'BLDG' || cell.road || cell.roadQueued || cell.fence || cell.fenceQueued) return;
@@ -1552,7 +1719,7 @@ function handleWorldClick(gx, gy) {
 
   if (tool === 'FENCE_PT' || tool === 'FENCE_RAW') {
     if (!state.communityUnlocked || !hasBldg('HALL')) return;
-    if (cell.entity !== null || cell.fence || cell.fenceQueued) return;
+    if (cell.entity !== null || cell.water || cell.fence || cell.fenceQueued) return;
     if (tool === 'FENCE_PT') { if (state.poolPts < 2) return; state.poolPts -= 2; }
     else { if (state.hallRaw < 10) return; state.hallRaw -= 10; }
     cell.road = false; cell.roadQueued = false; cell.fenceQueued = true;
@@ -1715,7 +1882,8 @@ function transferWandererToCommunity(unitId, forceUnlock = false) {
   const u = state.units.find(x => x.id === unitId && x.mode === 'WANDERER');
   if (!u || (!u.canJoinCommunity && !forceUnlock)) return;
 
-  if (u.companionAnimalId) { releaseHerdAnimalToWild(u.companionAnimalId); u.companionAnimalId = null; }
+  // Preserve Herd Companion on the squad so they can continue climbing/descending elevation!
+  const keptAnimalId = u.companionAnimalId || null;
 
   const hall = getBldg('HALL');
   u.mode = 'COMMUNITY'; u.canJoinCommunity = true;
@@ -1736,6 +1904,7 @@ function transferWandererToCommunity(unitId, forceUnlock = false) {
   const sq = {
     id: 'sq_' + Math.random().toString(36).slice(2),
     members: [u], pts: u.pts, rawHeld: u.carryingRaw, supHeld: 0,
+    companionAnimalId: keptAnimalId,
     escortingAnimalId: null, recruitingUnitId: null,
     job: 'UNASSIGNED', state: 'IDLE', timer: 18,
     x: u.x, y: u.y, facing: 2, path: [], targetRef: null, walkPhase: u.walkPhase
@@ -1863,6 +2032,7 @@ function mergeCommunitySquads(srcId, dstId) {
   src.recruitingUnitId = null;
 
   dst.members.push(...src.members);
+  if (!dst.companionAnimalId && src.companionAnimalId) dst.companionAnimalId = src.companionAnimalId;
   if (dst.job !== 'UNASSIGNED') dst.members.forEach(m => { m.unassignedByHunger = false; m.hungerUnassignedTimer = 0; });
   dst.pts += src.pts; dst.rawHeld += src.rawHeld; dst.supHeld += src.supHeld;
   dst.state = 'IDLE'; dst.path = [];
@@ -1879,6 +2049,7 @@ function splitCommunitySquad(squadId) {
   const ns = {
     id: 'sq_' + Math.random().toString(36).slice(2),
     members: [u], pts: share, rawHeld: 0, supHeld: 0,
+    companionAnimalId: u.companionAnimalId || null,
     escortingAnimalId: null, recruitingUnitId: null,
     job: 'UNASSIGNED', state: 'IDLE', timer: 15,
     x: sq.x, y: sq.y, facing: 2, path: [], targetRef: null, walkPhase: 0
@@ -1907,6 +2078,7 @@ function checkFamishedAutoUnassign(sq) {
     state.squads.push({
       id: 'sq_' + Math.random().toString(36).slice(2),
       members: [famUnit], pts: share, rawHeld: 0, supHeld: 0,
+      companionAnimalId: famUnit.companionAnimalId || null,
       escortingAnimalId: null, recruitingUnitId: null,
       job: 'UNASSIGNED', state: 'IDLE', timer: 8,
       x: sq.x, y: sq.y, facing: 2, path: [], targetRef: null, walkPhase: 0
@@ -2044,7 +2216,6 @@ function updateLeader() {
   }
 
   if (state.leaderType === 'RECRUIT') {
-    // If recruitment is delegated to Cook/Shopkeeper by scenario rules, Leader holds court at Town Hall
     if (THEME_CONFIG.rules.recruiterJobKey !== 'LEADER') {
       const front = getHallFrontTile(hall);
       const curG = posToGrid(ldr.x, ldr.y);
@@ -2315,6 +2486,7 @@ function updateCommunitySquads(dt) {
       return;
     }
 
+    // JOB: CRAFTER (Builds Roads, Bridges over Water, Fences & Workshop Supplies)
     if (sq.job === 'CRAFTER') {
       if (sq.state === 'CRAFTER_ESCORT_HERD') {
         const destShop = sq.targetRef;
@@ -2350,8 +2522,16 @@ function updateCommunitySquads(dt) {
         if (sq.timer <= 0) {
           const s = sq.targetRef; const c = state.grid[s.gy]?.[s.gx];
           if (c) {
-            if (c.fenceQueued) { c.fenceQueued = false; c.fence = true; state.units.forEach(u => ensureActorOnWalkable(u)); state.squads.forEach(q => ensureActorOnWalkable(q)); }
-            else if (c.roadQueued) { c.roadQueued = false; c.road = true; invalidateGroundCache(); }
+            if (c.fenceQueued) {
+              c.fenceQueued = false; c.fence = true;
+              state.units.forEach(u => ensureActorOnWalkable(u));
+              state.squads.forEach(q => ensureActorOnWalkable(q));
+            } else if (c.roadQueued) {
+              c.roadQueued = false;
+              c.road = true;
+              if (c.water) c.bridge = true; // Crafter builds a Bridge across the river/water!
+              invalidateGroundCache();
+            }
             payWorkerFromPot(sq, N * rawWage);
             sq.members.forEach(m => { if (m.supplyUses > 0) m.supplyUses--; m.hunger = Math.max(0, m.hunger - 1); });
           }
@@ -2503,10 +2683,11 @@ function drawIsoPrism(rx, ry, rw, rh, zBase, zHeight, topCol, leftCol, rightCol,
   if (edgeCol) { ctx.strokeStyle = edgeCol; ctx.lineWidth = 1; ctx.stroke(); }
 }
 
-function drawIsoShadow(rx, ry, rw, rh, alpha = 0.34) {
+function drawIsoShadow(rx, ry, rw, rh, zBase = 0, alpha = 0.34) {
   const hw = (ISO_TILE_W * 0.5) * camera.zoom;
   const hh = (ISO_TILE_H * 0.5) * camera.zoom;
-  const project = (x, y) => ({ x: (x - y) * hw + camera.offsetX, y: (x + y) * hh + camera.offsetY });
+  const zs = Z_SCALE * camera.zoom;
+  const project = (x, y) => ({ x: (x - y) * hw + camera.offsetX, y: (x + y) * hh - zBase * zs + camera.offsetY });
   const pN = project(rx, ry), pE = project(rx + rw, ry), pS = project(rx + rw, ry + rh), pW = project(rx, ry + rh);
   ctx.beginPath(); ctx.moveTo(pN.x, pN.y); ctx.lineTo(pE.x, pE.y); ctx.lineTo(pS.x, pS.y); ctx.lineTo(pW.x, pW.y); ctx.closePath();
   ctx.fillStyle = `rgba(6, 12, 22, ${alpha})`; ctx.fill();
@@ -2541,10 +2722,11 @@ function drawIsoPitchedRoof(rx, ry, rw, rh, zBase, ridgeH, topCol, leftCol, righ
 
 function drawIsoFence(gx, gy) {
   const { rx, ry } = rotateGridCoords(gx, gy, COLS, ROWS, camera.rotation);
+  const elev = state.grid[gy][gx].elevation || 0;
   const F = THEME_CONFIG.backdrop.fences;
-  drawIsoShadow(rx + 0.15, ry + 0.15, 0.7, 0.7, 0.28);
-  drawIsoPrism(rx + 0.38, ry + 0.38, 0.24, 0.24, 0, 0.85, F.post, F.post, F.postShade);
-  drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, 0.85, 0.15, '#fef08a', F.finial, '#854d0e');
+  drawIsoShadow(rx + 0.15, ry + 0.15, 0.7, 0.7, elev, 0.28);
+  drawIsoPrism(rx + 0.38, ry + 0.38, 0.24, 0.24, elev, 0.85, F.post, F.post, F.postShade);
+  drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev + 0.85, 0.15, '#fef08a', F.finial, '#854d0e');
 
   const conns = [
     state.grid[gy - 1]?.[gx]?.fence,
@@ -2555,46 +2737,46 @@ function drawIsoFence(gx, gy) {
   for (let dir = 0; dir < 4; dir++) {
     if (!conns[dir]) continue;
     const sDir = (dir + camera.rotation) & 3;
-    if (sDir === 0) drawIsoPrism(rx, ry + 0.44, 0.42, 0.12, 0.34, 0.20, F.rail, F.rail, F.railShade);
-    if (sDir === 1) drawIsoPrism(rx + 0.44, ry, 0.12, 0.42, 0.34, 0.20, F.rail, F.rail, F.railShade);
-    if (sDir === 2) drawIsoPrism(rx + 0.58, ry + 0.44, 0.42, 0.12, 0.34, 0.20, F.rail, F.rail, F.railShade);
-    if (sDir === 3) drawIsoPrism(rx + 0.44, ry + 0.58, 0.12, 0.42, 0.34, 0.20, F.rail, F.rail, F.railShade);
+    if (sDir === 0) drawIsoPrism(rx, ry + 0.44, 0.42, 0.12, elev + 0.34, 0.20, F.rail, F.rail, F.railShade);
+    if (sDir === 1) drawIsoPrism(rx + 0.44, ry, 0.12, 0.42, elev + 0.34, 0.20, F.rail, F.rail, F.railShade);
+    if (sDir === 2) drawIsoPrism(rx + 0.58, ry + 0.44, 0.42, 0.12, elev + 0.34, 0.20, F.rail, F.rail, F.railShade);
+    if (sDir === 3) drawIsoPrism(rx + 0.44, ry + 0.58, 0.12, 0.42, elev + 0.34, 0.20, F.rail, F.rail, F.railShade);
   }
 }
 
 function drawIsoNature(node) {
   const { rx, ry } = rotateGridCoords(node.gx, node.gy, COLS, ROWS, camera.rotation);
-  const anchorSc = gridToScreen(rx + 0.5, ry + 0.5, 0);
+  const elev = state.grid[node.gy][node.gx].elevation || 0;
+  const anchorSc = gridToScreen(rx + 0.5, ry + 0.5, elev);
 
-  // Use external atlas sprite if loaded, else fall back to 2.5D procedural isometric prisms
   if (!spriteAtlas.drawNature(ctx, node.kind, anchorSc.x, anchorSc.y, camera.zoom)) {
     const N = THEME_CONFIG.nature;
     const kind = node.kind;
-    drawIsoShadow(rx + 0.18, ry + 0.18, 0.64, 0.64, 0.30);
+    drawIsoShadow(rx + 0.18, ry + 0.18, 0.64, 0.64, elev, 0.30);
 
     if (kind === 'TREE1') {
-      drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, 0, 0.40, '#78350f', N.tree1.trunk, '#3b2516');
-      drawIsoPrism(rx + 0.18, ry + 0.18, 0.64, 0.64, 0.40, 0.38, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
-      drawIsoPrism(rx + 0.28, ry + 0.28, 0.44, 0.44, 0.78, 0.36, '#81c784', N.tree1.hi, N.tree1.foliage);
+      drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev, 0.40, '#78350f', N.tree1.trunk, '#3b2516');
+      drawIsoPrism(rx + 0.18, ry + 0.18, 0.64, 0.64, elev + 0.40, 0.38, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
+      drawIsoPrism(rx + 0.28, ry + 0.28, 0.44, 0.44, elev + 0.78, 0.36, '#81c784', N.tree1.hi, N.tree1.foliage);
     } else if (kind === 'TREE2') {
-      drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, 0, 0.62, '#f8fafc', N.tree2.trunk, '#94a3b8');
-      drawIsoPrism(rx + 0.16, ry + 0.16, 0.68, 0.68, 0.58, 0.52, N.tree2.hi, N.tree2.foliage, N.tree2.shade);
+      drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev, 0.62, '#f8fafc', N.tree2.trunk, '#94a3b8');
+      drawIsoPrism(rx + 0.16, ry + 0.16, 0.68, 0.68, elev + 0.58, 0.52, N.tree2.hi, N.tree2.foliage, N.tree2.shade);
     } else if (kind === 'SHRUB') {
-      drawIsoPrism(rx + 0.20, ry + 0.20, 0.60, 0.60, 0, 0.44, N.shrub.highlight, N.shrub.foliage, N.shrub.shade);
+      drawIsoPrism(rx + 0.20, ry + 0.20, 0.60, 0.60, elev, 0.44, N.shrub.highlight, N.shrub.foliage, N.shrub.shade);
     } else if (kind === 'ROCK') {
-      drawIsoPrism(rx + 0.20, ry + 0.22, 0.60, 0.56, 0, 0.52, N.rock.highlight, N.rock.left, N.rock.right);
+      drawIsoPrism(rx + 0.20, ry + 0.22, 0.60, 0.56, elev, 0.52, N.rock.highlight, N.rock.left, N.rock.right);
     } else if (kind === 'RUINS') {
-      drawIsoPrism(rx + 0.14, ry + 0.14, 0.72, 0.72, 0, 0.22, '#cbd5e1', N.ruins.left, N.ruins.right);
-      drawIsoPrism(rx + 0.20, ry + 0.20, 0.24, 0.24, 0.22, 0.68, '#f8fafc', N.ruins.stone, N.ruins.right);
-      drawIsoPrism(rx + 0.56, ry + 0.56, 0.24, 0.24, 0.22, 0.42, N.ruins.moss, N.ruins.stone, N.ruins.right);
+      drawIsoPrism(rx + 0.14, ry + 0.14, 0.72, 0.72, elev, 0.22, '#cbd5e1', N.ruins.left, N.ruins.right);
+      drawIsoPrism(rx + 0.20, ry + 0.20, 0.24, 0.24, elev + 0.22, 0.68, '#f8fafc', N.ruins.stone, N.ruins.right);
+      drawIsoPrism(rx + 0.56, ry + 0.56, 0.24, 0.24, elev + 0.22, 0.42, N.ruins.moss, N.ruins.stone, N.ruins.right);
     } else {
-      drawIsoPrism(rx + 0.26, ry + 0.30, 0.14, 0.14, 0, 0.34, N.grass.tip, N.grass.blade, '#2e6f21', null);
-      drawIsoPrism(rx + 0.52, ry + 0.26, 0.14, 0.14, 0, 0.40, N.grass.tip, N.grass.blade, '#2e6f21', null);
+      drawIsoPrism(rx + 0.26, ry + 0.30, 0.14, 0.14, elev, 0.34, N.grass.tip, N.grass.blade, '#2e6f21', null);
+      drawIsoPrism(rx + 0.52, ry + 0.26, 0.14, 0.14, elev, 0.40, N.grass.tip, N.grass.blade, '#2e6f21', null);
     }
   }
 
   if (node.markedForHarvest) {
-    const pt = gridToScreen(rx + 0.5, ry + 0.5, 0.85);
+    const pt = gridToScreen(rx + 0.5, ry + 0.5, elev + 0.85);
     const sz = Math.round(9 * camera.zoom);
     ctx.strokeStyle = state.harvestAreaActive
       ? ((Math.floor(state.tick / 16) % 2 === 0) ? '#fde047' : '#f59e0b')
@@ -2609,13 +2791,13 @@ function drawIsoBuilding(b, isGhost = false) {
   const fp = rotateFootprint(b.gx, b.gy, b.w, b.h, COLS, ROWS, camera.rotation);
   const { rx, ry, rotW, rotH } = fp;
   const ridgeAlongX = rotW >= rotH;
-  const anchorSc = gridToScreen(rx + rotW * 0.5, ry + rotH * 0.5, 0);
+  const elev = state.grid[b.gy]?.[b.gx]?.elevation || 0;
+  const anchorSc = gridToScreen(rx + rotW * 0.5, ry + rotH * 0.5, elev);
 
   ctx.save();
   if (isGhost) ctx.globalAlpha = 0.62;
-  else drawIsoShadow(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, 0.36);
+  else drawIsoShadow(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.36);
 
-  // Try external atlas sprite first
   if (spriteAtlas.drawBuilding(ctx, b.key, anchorSc.x, anchorSc.y, camera.rotation, camera.zoom, {
     upgraded: !!(b.hasShelter || b.hasSacredAltar),
     mirrored: !!b.mirrored
@@ -2624,56 +2806,55 @@ function drawIsoBuilding(b, isGhost = false) {
     return;
   }
 
-  // Procedural 2.5D Isometric Prism Fallback
   if (b.key === 'TENT') {
-    drawIsoPrism(rx + 0.14, ry + 0.14, 0.72, 0.72, 0, 0.52, B.tent.walls, B.tent.walls, B.tent.wallsShade);
-    drawIsoPitchedRoof(rx + 0.08, ry + 0.08, 0.84, 0.84, 0.50, 0.48, B.tent.roof, B.tent.roofLeft, B.tent.roofRight, !b.mirrored);
-    if (b.rawStock > 0) drawIsoPrism(rx + 0.72, ry + 0.72, 0.22, 0.22, 0, 0.26, '#fcd34d', '#78350f', '#451a03');
+    drawIsoPrism(rx + 0.14, ry + 0.14, 0.72, 0.72, elev, 0.52, B.tent.walls, B.tent.walls, B.tent.wallsShade);
+    drawIsoPitchedRoof(rx + 0.08, ry + 0.08, 0.84, 0.84, elev + 0.50, 0.48, B.tent.roof, B.tent.roofLeft, B.tent.roofRight, !b.mirrored);
+    if (b.rawStock > 0) drawIsoPrism(rx + 0.72, ry + 0.72, 0.22, 0.22, elev, 0.26, '#fcd34d', '#78350f', '#451a03');
   } else if (b.key === 'HOME_FRAME') {
-    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, 0, 0.74, B.framedHome.stone, B.framedHome.stoneLeft, B.framedHome.stoneRight);
-    drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, 0.74, 0.38, B.framedHome.accent, B.framedHome.roof, B.framedHome.roofShade, !b.mirrored);
-    if (b.rawStock > 0) drawIsoPrism(rx + 0.74, ry + 0.74, 0.20, 0.20, 0, 0.24, '#fcd34d', '#78350f', '#451a03');
+    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, elev, 0.74, B.framedHome.stone, B.framedHome.stoneLeft, B.framedHome.stoneRight);
+    drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, elev + 0.74, 0.38, B.framedHome.accent, B.framedHome.roof, B.framedHome.roofShade, !b.mirrored);
+    if (b.rawStock > 0) drawIsoPrism(rx + 0.74, ry + 0.74, 0.20, 0.20, elev, 0.24, '#fcd34d', '#78350f', '#451a03');
   } else if (b.key === 'HALL') {
-    drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, 0, 0.20, B.hall.facade, B.hall.courtyard, '#94a3b8');
-    drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, 0.20, 1.05, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
-    drawIsoPitchedRoof(rx + 0.10, ry + 0.10, rotW - 0.20, rotH - 0.20, 1.25, 0.55, '#f87171', B.hall.mansardRoof, B.hall.roofRight, !b.mirrored);
-    drawIsoPrism(rx + rotW * 0.5 - 0.20, ry + rotH * 0.5 - 0.20, 0.40, 0.40, 1.75, 0.32, '#fef08a', B.hall.goldTrim, '#a16207');
+    drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.20, B.hall.facade, B.hall.courtyard, '#94a3b8');
+    drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, elev + 0.20, 1.05, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
+    drawIsoPitchedRoof(rx + 0.10, ry + 0.10, rotW - 0.20, rotH - 0.20, elev + 1.25, 0.55, '#f87171', B.hall.mansardRoof, B.hall.roofRight, !b.mirrored);
+    drawIsoPrism(rx + rotW * 0.5 - 0.20, ry + rotH * 0.5 - 0.20, 0.40, 0.40, elev + 1.75, 0.32, '#fef08a', B.hall.goldTrim, '#a16207');
   } else if (b.key === 'WORKSHOP') {
-    drawIsoPrism(rx + 0.08, ry + 0.08, rotW - 0.16, rotH - 0.16, 0, 0.80, B.workshop.stone, B.workshop.wallLeft, B.workshop.wallRight);
-    drawIsoPitchedRoof(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, 0.80, 0.44, '#94a3b8', B.workshop.roof, B.workshop.roofRight, ridgeAlongX);
+    drawIsoPrism(rx + 0.08, ry + 0.08, rotW - 0.16, rotH - 0.16, elev, 0.80, B.workshop.stone, B.workshop.wallLeft, B.workshop.wallRight);
+    drawIsoPitchedRoof(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev + 0.80, 0.44, '#94a3b8', B.workshop.roof, B.workshop.roofRight, ridgeAlongX);
     if (b.hasSacredAltar) {
       const ax = rx + rotW - 0.42, ay = ry + rotH - 0.42;
-      drawIsoPrism(ax, ay, 0.36, 0.36, 0, 0.36, '#FAF8F2', '#E6B83A', '#B88A1E');
+      drawIsoPrism(ax, ay, 0.36, 0.36, elev, 0.36, '#FAF8F2', '#E6B83A', '#B88A1E');
       const flicker = (Math.floor(state.tick / 7) % 3) * 0.08;
-      drawIsoPrism(ax + 0.07, ay + 0.07, 0.22, 0.22, 0.36, 0.34 + flicker, B.workshop.fireInner, B.workshop.fireOuter, '#C93B1B', null);
+      drawIsoPrism(ax + 0.07, ay + 0.07, 0.22, 0.22, elev + 0.36, 0.34 + flicker, B.workshop.fireInner, B.workshop.fireOuter, '#C93B1B', null);
     }
   } else if (b.key === 'MARKET') {
-    drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, 0, 0.18, '#92400e', B.market.dockWood, '#451a03');
-    drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, 0.18, 0.64, '#fef9c3', B.market.wallLeft, B.market.wallRight);
+    drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.18, '#92400e', B.market.dockWood, '#451a03');
+    drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, elev + 0.18, 0.64, '#fef9c3', B.market.wallLeft, B.market.wallRight);
     const strips = 4;
     for (let s = 0; s < strips; s++) {
       const col = (s & 1) === 0 ? B.market.awningPrimary : B.market.awningSecondary;
       const shade = (s & 1) === 0 ? '#1e293b' : '#cbd5e1';
       if (ridgeAlongX) {
         const sw = (rotW - 0.12) / strips;
-        drawIsoPrism(rx + 0.06 + s * sw, ry + 0.06, sw, rotH - 0.12, 0.80, 0.16, col, col, shade);
+        drawIsoPrism(rx + 0.06 + s * sw, ry + 0.06, sw, rotH - 0.12, elev + 0.80, 0.16, col, col, shade);
       } else {
         const sh = (rotH - 0.12) / strips;
-        drawIsoPrism(rx + 0.06, ry + 0.06 + s * sh, rotW - 0.12, sh, 0.80, 0.16, col, col, shade);
+        drawIsoPrism(rx + 0.06, ry + 0.06 + s * sh, rotW - 0.12, sh, elev + 0.80, 0.16, col, col, shade);
       }
     }
   } else if (b.key === 'DINING') {
-    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, 0, 0.82, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
-    drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, 0.82, 0.46, '#fb923c', B.dining.spireRoof, B.dining.roofRight, !b.mirrored);
+    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, elev, 0.82, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
+    drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, elev + 0.82, 0.46, '#fb923c', B.dining.spireRoof, B.dining.roofRight, !b.mirrored);
     if (b.hasShelter) {
-      drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, 0, 0.08, B.shelter.hay, '#ca8a04', '#854d0e', null);
-      drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, 0.46, 0.10, B.shelter.thatch, B.shelter.thatch, B.shelter.thatchShade);
+      drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, elev, 0.08, B.shelter.hay, '#ca8a04', '#854d0e', null);
+      drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, elev + 0.46, 0.10, B.shelter.thatch, B.shelter.thatch, B.shelter.thatchShade);
     }
   } else if (b.key === 'GOAT_PEN') {
-    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, 0, 0.06, '#E8CE74', '#C7A663', '#9C7B49', null);
-    drawIsoPrism(rx + 0.06, ry + 0.06, 0.14, 0.14, 0, 0.65, '#FAF8F2', '#F5F2EB', '#C7C1B4');
-    drawIsoPrism(rx + 0.80, ry + 0.80, 0.14, 0.14, 0, 0.68, '#FAF8F2', '#F5F2EB', '#C7C1B4');
-    const oxSc = gridToScreen(rx + 0.5, ry + 0.5, 0.06);
+    drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, elev, 0.06, '#E8CE74', '#C7A663', '#9C7B49', null);
+    drawIsoPrism(rx + 0.06, ry + 0.06, 0.14, 0.14, elev, 0.65, '#FAF8F2', '#F5F2EB', '#C7C1B4');
+    drawIsoPrism(rx + 0.80, ry + 0.80, 0.14, 0.14, elev, 0.68, '#FAF8F2', '#F5F2EB', '#C7C1B4');
+    const oxSc = gridToScreen(rx + 0.5, ry + 0.5, elev + 0.06);
     drawIsoHerdSprite(oxSc.x, oxSc.y, 1, Math.sin(state.tick * 0.05) * 0.4, false, false, null);
   }
   ctx.restore();
@@ -2783,7 +2964,7 @@ function drawIsoCharacter(sx, sy, opts) {
 }
 
 // ============================================================================
-// HUD ICONS, TOP CAMERA / PACK BAR & DOCKS
+// HUD ICONS, TOP CAMERA / TERRAIN / PACK BAR & DOCKS
 // ============================================================================
 function drawHudIcon(type, x, y) {
   const IC = THEME_CONFIG.hudIcons;
@@ -2838,8 +3019,8 @@ function drawTopControls() {
     ctx.fillText('PAUSE', b.x + 26, b.y + 15);
   }
 
-  // Top-Center Camera & Scenario Pack Bar
-  const barW = 286, barH = 22;
+  // Top-Center Camera, Terrain & Scenario Pack Bar
+  const barW = 368, barH = 22;
   const barX = Math.floor((W - barW) * 0.5);
   const barY = 6;
   ctx.fillStyle = 'rgba(14, 20, 32, 0.92)';
@@ -2868,7 +3049,10 @@ function drawTopControls() {
   ctx.fillText(`${camera.zoom.toFixed(2)}x`, barX + 135, barY + 14);
   mkCamBtn(barX + 170, 22, '+', () => stepCameraZoom(1));
   mkCamBtn(barX + 196, 22, '⌂', resetCameraView);
-  mkCamBtn(barX + 224, 56, '📂 Pack', () => document.getElementById('packFileInput').click(), true);
+
+  const tPreset = THEME_CONFIG.rules.terrainPreset || 'MEADOW';
+  mkCamBtn(barX + 224, 78, `⛰ ${tPreset}`, cycleTerrainPreset);
+  mkCamBtn(barX + 306, 56, '📂 Pack', () => document.getElementById('packFileInput').click(), true);
 
   if (state.paused) {
     ctx.font = 'bold 12px monospace';
@@ -3275,10 +3459,10 @@ function drawRightCensusDock() {
   ctx.fillStyle = '#141d2c'; ctx.fillRect(8, ly, DOCK_W - 16, 106);
   ctx.strokeStyle = '#334155'; ctx.strokeRect(8.5, ly + 0.5, DOCK_W - 17, 105);
   const stakes = [
-    { tool: 'ROAD_PT',   x: 12,  y: ly + 5,  ic: 'PT',  t: 'x1 Road',   ok: state.poolPts >= 1 },
-    { tool: 'ROAD_RAW',  x: 108, y: ly + 5,  ic: 'RAW', t: 'x5 Road',   ok: state.hallRaw >= 5 },
-    { tool: 'FENCE_PT',  x: 12,  y: ly + 34, ic: 'PT',  t: 'x2 Fence',  ok: state.poolPts >= 2 },
-    { tool: 'FENCE_RAW', x: 108, y: ly + 34, ic: 'RAW', t: 'x10 Fence', ok: state.hallRaw >= 10 }
+    { tool: 'ROAD_PT',   x: 12,  y: ly + 5,  ic: 'PT',  t: 'x1 Rd/Brdg', ok: state.poolPts >= 1 },
+    { tool: 'ROAD_RAW',  x: 108, y: ly + 5,  ic: 'RAW', t: 'x5 Rd/Brdg', ok: state.hallRaw >= 5 },
+    { tool: 'FENCE_PT',  x: 12,  y: ly + 34, ic: 'PT',  t: 'x2 Fence',   ok: state.poolPts >= 2 },
+    { tool: 'FENCE_RAW', x: 108, y: ly + 34, ic: 'RAW', t: 'x10 Fence',  ok: state.hallRaw >= 10 }
   ];
   stakes.forEach(sb => {
     const sel = state.activeTool === sb.tool;
@@ -3311,7 +3495,6 @@ function drawRightCensusDock() {
   }
   ly += 111;
 
-  // Dynamic Leader Preset Card (supports 3 or 4 enabled modes from Scenario Pack)
   ctx.fillStyle = '#162030'; ctx.fillRect(8, ly, DOCK_W - 16, 78);
   ctx.strokeStyle = '#eab308'; ctx.strokeRect(8.5, ly + 0.5, DOCK_W - 17, 77);
   ctx.fillStyle = '#fef08a'; ctx.font = 'bold 8.5px monospace';
@@ -3365,7 +3548,7 @@ function updateDockTimers(now, dt) {
 }
 
 // ============================================================================
-// MAIN RENDER LOOP (PAINTER'S ALGORITHM DEPTH SORTING)
+// MAIN RENDER LOOP (PAINTER'S ALGORITHM DEPTH SORTING WITH Z-ELEVATION)
 // ============================================================================
 const keysHeld = {};
 function updateCameraPan(dt) {
@@ -3419,10 +3602,14 @@ function loop(now) {
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       const cell = state.grid[y][x];
+      const elev = cell.elevation || 0;
       const { rx, ry } = rotateGridCoords(x, y, COLS, ROWS, camera.rotation);
-      if (cell.stump && !cell.entity && !cell.road && !cell.fence) drawIsoPrism(rx + 0.36, ry + 0.36, 0.28, 0.28, 0, 0.22, '#b07d52', '#5c4028', '#3d2817');
-      if (cell.roadQueued) drawIsoPrism(rx + 0.2, ry + 0.2, 0.6, 0.6, 0, 0.05, 'rgba(230,184,58,0.45)', '#E6B83A', '#B88A1E', '#E6B83A');
-      if (cell.fenceQueued) drawIsoPrism(rx + 0.35, ry + 0.35, 0.3, 0.3, 0, 0.22, '#FAF8F2', '#E6B83A', '#B88A1E');
+      if (cell.stump && !cell.entity && !cell.road && !cell.fence) drawIsoPrism(rx + 0.36, ry + 0.36, 0.28, 0.28, elev, 0.22, '#b07d52', '#5c4028', '#3d2817');
+      if (cell.roadQueued) {
+        const qCol = cell.water ? 'rgba(56, 201, 217, 0.55)' : 'rgba(230,184,58,0.45)';
+        drawIsoPrism(rx + 0.15, ry + 0.15, 0.7, 0.7, elev, 0.08, qCol, '#8c5e38', '#5c3a1e', '#fde047');
+      }
+      if (cell.fenceQueued) drawIsoPrism(rx + 0.35, ry + 0.35, 0.3, 0.3, elev, 0.22, '#FAF8F2', '#E6B83A', '#B88A1E');
     }
   }
 
@@ -3432,31 +3619,35 @@ function loop(now) {
     for (let x = 0; x < COLS; x++) {
       if (state.grid[y][x].fence) {
         const { rx, ry } = rotateGridCoords(x, y, COLS, ROWS, camera.rotation);
-        drawList.push({ depth: (rx + ry) + 0.45, fn: () => drawIsoFence(x, y) });
+        const elev = state.grid[y][x].elevation || 0;
+        drawList.push({ depth: (rx + ry) + elev * 0.02 + 0.45, fn: () => drawIsoFence(x, y) });
       }
     }
   }
 
   state.nature.forEach(n => {
     const { rx, ry } = rotateGridCoords(n.gx, n.gy, COLS, ROWS, camera.rotation);
-    drawList.push({ depth: (rx + ry) + 0.50, fn: () => drawIsoNature(n) });
+    const elev = state.grid[n.gy][n.gx].elevation || 0;
+    drawList.push({ depth: (rx + ry) + elev * 0.02 + 0.50, fn: () => drawIsoNature(n) });
   });
 
   state.buildings.forEach(b => {
     const fp = rotateFootprint(b.gx, b.gy, b.w, b.h, COLS, ROWS, camera.rotation);
-    drawList.push({ depth: (fp.rx + fp.rotW - 1) + (fp.ry + fp.rotH - 1) + 0.52, fn: () => drawIsoBuilding(b, false) });
+    const elev = state.grid[b.gy]?.[b.gx]?.elevation || 0;
+    drawList.push({ depth: (fp.rx + fp.rotW - 1) + (fp.ry + fp.rotH - 1) + elev * 0.02 + 0.52, fn: () => drawIsoBuilding(b, false) });
   });
 
   state.herdAnimals.forEach(animal => {
     if (animal.state === 'ALTAR_OFFERED' || animal.state === 'PENNED' || animal.state === 'SHELTERED') return;
     const rot = rotateContinuousCoords(animal.x / SIM_TILE, animal.y / SIM_TILE, COLS, ROWS, camera.rotation);
+    const elev = getElevationAtSimPos(animal.x, animal.y);
     const sc = simPosToScreen(animal.x, animal.y, 0);
-    const owner = animal.state === 'COMPANION' ? state.units.find(u => u.id === animal.ownerWandererId) : null;
+    const owner = animal.state === 'COMPANION' ? (state.units.find(u => u.id === animal.ownerWandererId) || state.squads.find(sq => sq.companionAnimalId === animal.id)) : null;
     const captor = animal.state === 'CAPTURED_ESCORT' ? state.squads.find(sq => sq.id === animal.captorSquadId) : null;
     const ropeTarget = captor ? simPosToScreen(captor.x, captor.y, 0) : null;
 
     drawList.push({
-      depth: (rot.rx + rot.ry) + 0.05,
+      depth: (rot.rx + rot.ry) + elev * 0.02 + 0.05,
       fn: () => drawIsoHerdSprite(
         sc.x, sc.y, (animal.facing + camera.rotation) & 3, animal.walkPhase,
         !!(owner && (owner.packedTent || owner.carryingRaw > 0)), !!captor, ropeTarget
@@ -3466,10 +3657,11 @@ function loop(now) {
 
   state.units.filter(u => u.mode === 'WANDERER').forEach(u => {
     const rot = rotateContinuousCoords(u.x / SIM_TILE, u.y / SIM_TILE, COLS, ROWS, camera.rotation);
+    const elev = getElevationAtSimPos(u.x, u.y);
     const sc = simPosToScreen(u.x, u.y, 0);
     const carryVisual = u.companionAnimalId ? null : (u.packedTent ? 'PACKED_TENT' : (u.carryingRaw > 0 ? 'RAW' : null));
     drawList.push({
-      depth: (rot.rx + rot.ry) + 0.08,
+      depth: (rot.rx + rot.ry) + elev * 0.02 + 0.08,
       fn: () => drawIsoCharacter(sc.x, sc.y, {
         base: THEME_CONFIG.characters.wanderer.outfit, hi: '#c4a882', shade: THEME_CONFIG.characters.wanderer.accent,
         walkPhase: u.walkPhase, canonicalFacing: u.facing, isWanderer: true, famished: u.hunger <= 0,
@@ -3481,9 +3673,10 @@ function loop(now) {
   if (state.leaderUnit) {
     const ldr = state.leaderUnit;
     const rot = rotateContinuousCoords(ldr.x / SIM_TILE, ldr.y / SIM_TILE, COLS, ROWS, camera.rotation);
+    const elev = getElevationAtSimPos(ldr.x, ldr.y);
     const sc = simPosToScreen(ldr.x, ldr.y, 0);
     drawList.push({
-      depth: (rot.rx + rot.ry) + 0.10,
+      depth: (rot.rx + rot.ry) + elev * 0.02 + 0.10,
       fn: () => drawIsoCharacter(sc.x, sc.y, {
         base: THEME_CONFIG.characters.leader.mantle, hi: THEME_CONFIG.characters.leader.goldTrim, shade: '#11264b',
         walkPhase: ldr.walkPhase, canonicalFacing: ldr.facing ?? 2, isLeader: true,
@@ -3496,10 +3689,11 @@ function loop(now) {
   state.squads.forEach(sq => {
     const jbDef = COMMUNITY_JOBS.find(j => j.key === sq.job) || COMMUNITY_JOBS[0];
     const rot = rotateContinuousCoords(sq.x / SIM_TILE, sq.y / SIM_TILE, COLS, ROWS, camera.rotation);
+    const elev = getElevationAtSimPos(sq.x, sq.y);
     const sc = simPosToScreen(sq.x, sq.y, 0);
     const offsets = [{ dx: 0, dy: 0 }, { dx: -8, dy: -3 }, { dx: 8, dy: -3 }, { dx: 0, dy: -6 }];
     drawList.push({
-      depth: (rot.rx + rot.ry) + 0.09,
+      depth: (rot.rx + rot.ry) + elev * 0.02 + 0.09,
       fn: () => {
         const vis = Math.min(sq.members.length, 4);
         for (let i = vis - 1; i >= 0; i--) {
@@ -3523,34 +3717,36 @@ function loop(now) {
     const minX = Math.min(state.harvestDrag.x0, state.harvestDrag.x1), maxX = Math.max(state.harvestDrag.x0, state.harvestDrag.x1);
     const minY = Math.min(state.harvestDrag.y0, state.harvestDrag.y1), maxY = Math.max(state.harvestDrag.y0, state.harvestDrag.y1);
     const fp = rotateFootprint(minX, minY, maxX - minX + 1, maxY - minY + 1, COLS, ROWS, camera.rotation);
+    const elev = state.grid[minY]?.[minX]?.elevation || 0;
     const col = state.harvestDrag.unmarkMode ? 'rgba(148, 163, 184, 0.35)' : 'rgba(250, 204, 21, 0.38)';
-    drawIsoPrism(fp.rx, fp.ry, fp.rotW, fp.rotH, 0, 0.04, col, col, col, '#fde047');
+    drawIsoPrism(fp.rx, fp.ry, fp.rotW, fp.rotH, elev, 0.04, col, col, col, '#fde047');
   } else if (state.activeTool && gx >= 0 && gy >= 0 && gx < COLS && gy < ROWS) {
     let w = 1, h = 1, valid = false;
     const cell = state.grid[gy][gx];
+    const elev = cell.elevation || 0;
     const bDef = BUILDINGS.find(b => b.key === state.activeTool);
     if (state.activeTool === 'HARVEST_AREA') valid = cell.entity?.type === 'NATURE';
     else if (bDef) {
       w = bDef.w; h = bDef.h;
       valid = isBuildingUnlocked(bDef.key) && canAffordBuilding(bDef.key) && isFootprintClear(gx, gy, w, h) && getPerimeterWalkableTiles(gx, gy, w, h).length > 0;
-      if (gx + w <= COLS && gy + h <= ROWS) drawIsoBuilding({ key: bDef.key, gx, gy, w, h, mirrored: !!state.mirrorMap[bDef.key], rawStock: 0 }, true);
+      if (gx + w <= COLS && gy + h <= ROWS && !cell.water) drawIsoBuilding({ key: bDef.key, gx, gy, w, h, mirrored: !!state.mirrorMap[bDef.key], rawStock: 0 }, true);
     } else if (state.activeTool === 'MOVE_TENT' || state.activeTool === 'PLACE_PACKED_TENT') {
       valid = isFootprintClear(gx, gy, 1, 1) && getPerimeterWalkableTiles(gx, gy, 1, 1).length > 0;
-      drawIsoBuilding({ key: 'TENT', gx, gy, w: 1, h: 1, mirrored: !!state.mirrorMap.TENT, rawStock: 0 }, true);
+      if (!cell.water) drawIsoBuilding({ key: 'TENT', gx, gy, w: 1, h: 1, mirrored: !!state.mirrorMap.TENT, rawStock: 0 }, true);
     } else if (state.activeTool === 'ROAD_PT' || state.activeTool === 'ROAD_RAW') {
       const afford = state.activeTool === 'ROAD_PT' ? state.poolPts >= 1 : state.hallRaw >= 5;
       valid = afford && cell.entity?.type !== 'BLDG' && !cell.road && !cell.roadQueued && !cell.fence && !cell.fenceQueued;
     } else if (state.activeTool === 'FENCE_PT' || state.activeTool === 'FENCE_RAW') {
       const afford = state.activeTool === 'FENCE_PT' ? state.poolPts >= 2 : state.hallRaw >= 10;
-      valid = afford && cell.entity === null && !cell.fence && !cell.fenceQueued;
+      valid = afford && cell.entity === null && !cell.water && !cell.fence && !cell.fenceQueued;
     } else if (state.activeTool === 'BULLDOZE') {
-      valid = (cell.entity?.type === 'BLDG') || cell.road || cell.roadQueued || cell.fence || cell.fenceQueued;
+      valid = (cell.entity?.type === 'BLDG') || cell.road || cell.roadQueued || cell.fence || cell.fenceQueued || cell.bridge;
       if (cell.entity?.type === 'BLDG') { w = cell.entity.w; h = cell.entity.h; }
     }
     const fp = rotateFootprint(gx, gy, w, h, COLS, ROWS, camera.rotation);
     const fillCol = state.activeTool === 'BULLDOZE' ? (valid ? 'rgba(239,68,68,0.38)' : 'rgba(100,116,139,0.22)')
       : (state.activeTool === 'HARVEST_AREA' ? 'rgba(250, 204, 21, 0.35)' : (valid ? 'rgba(74,222,128,0.34)' : 'rgba(248,113,113,0.34)'));
-    drawIsoPrism(fp.rx, fp.ry, fp.rotW, fp.rotH, 0, 0.03, fillCol, fillCol, fillCol, valid ? '#4ade80' : '#f87171');
+    drawIsoPrism(fp.rx, fp.ry, fp.rotW, fp.rotH, elev, 0.03, fillCol, fillCol, fillCol, valid ? '#4ade80' : '#f87171');
   }
 
   drawBoxlessBottomHUD();
@@ -3665,7 +3861,6 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keysHeld[e.code] = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-// File input handler for Scenario Packs (*.scenario.json) exported from studio.html
 document.getElementById('packFileInput').addEventListener('change', e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -3677,8 +3872,6 @@ document.getElementById('packFileInput').addEventListener('change', e => {
   reader.readAsText(file);
 });
 
-// Auto-load ?pack=<scenario_id> from URL if launched from index.html
-// Auto-load ?pack=<filename> from the repository root if launched from index.html
 async function boot() {
   initWorld();
   const packParam = new URLSearchParams(window.location.search).get('pack');
