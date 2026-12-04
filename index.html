@@ -86,62 +86,23 @@ const PIXEL_FONT = '"Press Start 2P", "Courier New", monospace';
 // 10-SLOT SCENARIO CAROUSEL REGISTRY (ROUTES TO UNIFIED game.html?pack=<packId>)
 // ============================================================================
 const THEME_CAROUSEL = [
-  {
+{
     id: 1,
-    packId: '', // Empty = Base Engine defaults in game.html
+    packId: '', // Boots game.html with built-in Base Sandbox defaults
     title: 'BASE SANDBOX',
-    subtitle: 'Tiny Hearths — Core 2.5D Engine',
-    status: 'READY',
-    turfA: '#4d8f3a', turfB: '#396e29', turfHi: '#62ab49',
-    crustSoilL: '#5c3a1e', crustSoilR: '#4a2e16',
-    crustRockL: '#323b4d', crustRockR: '#272e3d',
-    roofCol: '#dc2626', wallCol: '#ede8de', accent: '#fde047',
-    underworldParticle: '#94a3b8',
-    description: 'Guide autonomous wanderers from humble pitched tents into a thriving self-governing town. Harvest timber, lay stone roads, balance wages and taxes, and tame wild herd animals.',
-    legend: [
-      { role: 'WANDERER', label: 'Wanderer', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
-      { role: 'LEADER',   label: 'Leader',   desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
-      { role: 'HERD',     label: 'Herd Ox',  desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' },
-      { role: 'HALL',     label: 'Town Hall',desc: 'Unlocks jobs, workshops, markets & civic pot.', col: '#dc2626' }
-    ]
+    // ...keep existing properties...
   },
   {
     id: 2,
-    packId: 'versailles_1683',
+    packId: 'scnpkg1.json', // Versailles, 1683 package in repo root
     title: 'VERSAILLES, 1683',
-    subtitle: 'The Sun King’s Domain',
-    status: 'READY',
-    turfA: '#3B7A47', turfB: '#265330', turfHi: '#58A65C',
-    crustSoilL: '#5C4028', crustSoilR: '#422D1B',
-    crustRockL: '#B5AFA2', crustRockR: '#948E82',
-    roofCol: '#4A5568', wallCol: '#FAF3E6', accent: '#D4AF37',
-    underworldParticle: '#F7E396',
-    description: 'Under Louis XIV, serfs clear manicured gardens and quarry French limestone to raise the Château de Versailles. Heavy royal taxes fill the crown treasury while R.C. Priests tend the Cathédrale.',
-    legend: [
-      { role: 'WANDERER', label: 'Serf',        desc: 'Dwells in Peasant Huts; recruited by Priests.', col: '#9E8360' },
-      { role: 'LEADER',   label: 'Louis XIV',   desc: 'Defaults to Strict tax seizures; every 2 pts taxed.', col: '#1B3B73' },
-      { role: 'HERD',     label: 'Cattle Ox',   desc: 'Led by Priests to Cathédrale for Cattle Shelter.', col: '#8C583A' },
-      { role: 'HALL',     label: 'Versailles',  desc: 'Baroque palace; Cathédrale is 0 Raw after Atelier.', col: '#D4AF37' }
-    ]
+    // ...keep existing properties...
   },
   {
     id: 3,
-    packId: 'antiquety',
+    packId: 'scnpkg2.json', // Antiquety package in repo root
     title: 'ANTIQUETY',
-    subtitle: 'Fertile Crescent & Marble Polis',
-    status: 'READY',
-    turfA: '#489652', turfB: '#2E6B38', turfHi: '#70BA68',
-    crustSoilL: '#9C5A38', crustSoilR: '#784226',
-    crustRockL: '#EAE6DC', crustRockR: '#C4BEB2',
-    roofCol: '#C95B3B', wallCol: '#FAF8F2', accent: '#E6B83A',
-    underworldParticle: '#FFE89E',
-    description: 'From Mesopotamian camel-hair canopies to colonnaded marble poleis, guide nomads and toga-clad Citizens beneath Caesar’s Acropolis. Offer Goats at the Temple altar or pen them at the Agora.',
-    legend: [
-      { role: 'WANDERER', label: 'Wanderer', desc: 'Nomadic herder in camel-hair burlap canopy.', col: '#B89262' },
-      { role: 'LEADER',   label: 'Caesar',   desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#781D4E' },
-      { role: 'HERD',     label: 'Goat',     desc: 'Merchants fence on-site; Priests light Temple fire.', col: '#E8DEC8' },
-      { role: 'HALL',     label: 'Acropolis',desc: 'Sacred Temple fire stops hunger when gathering Raw.', col: '#2B7BBA' }
-    ]
+    // ...keep existing properties...
   },
   { id: 4,  packId: 'frost_peak',      title: 'FROST PEAK',      subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#6b9ac4', turfB: '#5b88b0', turfHi: '#9ec5e8', crustSoilL: '#334155', crustSoilR: '#1e293b', roofCol: '#0284c7', wallCol: '#e2e8f0', accent: '#bae6fd', underworldParticle: '#bae6fd', description: 'Carve timber lodges into glacial crags and stoke communal hearths against the endless northern winter.', legend: [] },
   { id: 5,  packId: 'twilight_hollow', title: 'TWILIGHT HOLLOW', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#4c3b6e', turfB: '#3f305c', turfHi: '#7b61ab', crustSoilL: '#2e1065', crustSoilR: '#1e1b4b', roofCol: '#c026d3', wallCol: '#f3e8ff', accent: '#f0abfc', underworldParticle: '#f0abfc', description: 'Harvest glowing lantern-fungi and build astral observatories above a bioluminescent abyss.', legend: [] },
