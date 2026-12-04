@@ -157,18 +157,20 @@ const THEME_CONFIG = {
     recruiterJobKey: 'LEADER',
     defaultTaxEveryX: 5,
     wandererMaxRaw: 5,
-    herdAnimalBehaviour: 'ESCORT_TO_DINING',
+    herdAnimalBehaviour: 'ESCORT_TO_DINING', // 'ESCORT_TO_DINING' | 'DUAL_TEMPLE_AND_MERCHANT_PEN' | 'ZIGGURAT_TEMPLE_ALTAR'
     freeDiningAfterWorkshop: false,
     freeDiningAlways: false,
-    // Water, Elevation & Versailles Scenario Rules
-    terrainPreset: 'MEADOW',              // 'MEADOW' | 'RIVER' | 'HIGHLAND' | 'SEINE_ARC_3WIDE'
-    waterWalkableForWanderers: false,     // False by default: Crafter must build Bridge (Road) over river
-    shopkeeperCrossesWater: false,        // True in Versailles 1684: Bourgeois Bargeman traverses Seine
-    leaderNeedsShopkeeperEscortAcrossWater: false, // True in Versailles 1684: Louis XIV latches onto Shopkeeper
-    marketPlacementRule: 'any',           // 'any' | 'riverbank_adjacent'
-    herdRequiredForElevation: true,       // True by default: Actor needs bonded Herd Animal to change elevation
+    // Water, Elevation & Scenario Rules
+    terrainPreset: 'MEADOW',              // 'MEADOW' | 'RIVER' | 'HIGHLAND' | 'SEINE_ARC_3WIDE' | 'EUPHRATES_GRADIENT'
+    waterWalkableForWanderers: false,
+    shopkeeperCrossesWater: false,
+    leaderNeedsShopkeeperEscortAcrossWater: false,
+    marketPlacementRule: 'any',
+    herdRequiredForElevation: true,
     herdAllowedInTown: true,
     frostLineElevation: 99,
+    thermaeDecadenceEnabled: false,
+    thermaeDecadenceThreshold: 12,
     customAtlasRenderer: 'base',
   }
 };
@@ -275,7 +277,7 @@ function applyScenarioPack(pack) {
     if (state.communityUnlocked && THEME_CONFIG.rules.enabledLeaderModes.includes(THEME_CONFIG.rules.defaultLeaderMode)) {
       state.leaderType = THEME_CONFIG.rules.defaultLeaderMode;
     }
-    if (pack.rules.marketPlacementRule === 'riverbank_adjacent') {
+    if (pack.rules.marketPlacementRule === 'riverbank_adjacent' || pack.id === 'antiquity') {
       const mktDef = BUILDINGS.find(b => b.key === 'MARKET');
       if (mktDef) { mktDef.w = 2; mktDef.h = 2; }
     }
@@ -677,6 +679,7 @@ const state = {
   poolPts: 0,
   tentsPlacedEver: 0,
   communityUnlocked: false,
+  thermaeDecadence: 0,
 
   economy: {
     rawPts: 1,
@@ -751,9 +754,9 @@ function isTempleAltarActive() {
 }
 
 // ============================================================================
-// TERRAIN PRESETS (MEADOW, RIVER, HIGHLAND & VERSAILLES 3-WIDE SEINE ARC)
+// TERRAIN PRESETS (MEADOW, RIVER, HIGHLAND, SEINE ARC & EUPHRATES GRADIENT)
 // ============================================================================
-const TERRAIN_PRESETS = ['MEADOW', 'RIVER', 'HIGHLAND', 'SEINE_ARC_3WIDE'];
+const TERRAIN_PRESETS = ['MEADOW', 'RIVER', 'HIGHLAND', 'SEINE_ARC_3WIDE', 'EUPHRATES_GRADIENT'];
 
 function applyTerrainPreset(presetName) {
   THEME_CONFIG.rules.terrainPreset = presetName;
@@ -784,7 +787,7 @@ function applyTerrainPreset(presetName) {
       });
     }
   } else if (presetName === 'SEINE_ARC_3WIDE') {
-    // 3-tile-wide Seine River arcing gracefully across ~1/3 of the 15x15 island (zero elevation changes)
+    // 3-tile-wide Seine River arcing gracefully across ~1/3 of the 15x15 island
     for (let y = 0; y < ROWS; y++) {
       const arcCenter = Math.round(4.5 + Math.sin((y / (ROWS - 1)) * Math.PI) * 3.2);
       for (let dx = -1; dx <= 1; dx++) {
@@ -798,6 +801,44 @@ function applyTerrainPreset(presetName) {
           }
           c.water = true;
           c.bridge = c.road;
+        }
+      }
+    }
+  } else if (presetName === 'EUPHRATES_GRADIENT') {
+    // Euphrates River & Fertile Gradient: lush river banks -> ochre scrub -> golden marble desert
+    for (let y = 0; y < ROWS; y++) {
+      const riverX = 2 + Math.round(Math.sin(y * 0.45) * 0.6);
+      for (let x = 0; x < COLS; x++) {
+        const c = state.grid[y][x];
+        if (c.entity?.type === 'BLDG') continue;
+        const distFromRiver = Math.abs(x - riverX);
+
+        if (x === riverX || x === riverX + 1) {
+          if (c.entity?.type === 'NATURE') {
+            state.nature = state.nature.filter(n => n.id !== c.entity.id);
+            c.entity = null;
+          }
+          c.water = true;
+          c.bridge = c.road;
+        } else if (distFromRiver <= 4) {
+          c.soilDepletion = 0;
+          if (!c.entity && Math.random() < 0.78) {
+            const lushKinds = ['TREE1', 'TREE2', 'SHRUB', 'GRASS'];
+            spawnNatureNode(lushKinds[(x + y) % lushKinds.length], x, y);
+          }
+        } else if (distFromRiver <= 7) {
+          c.soilDepletion = 1;
+          if (c.entity && c.entity.kind !== 'ROCK' && Math.random() < 0.55) {
+            state.nature = state.nature.filter(n => n.id !== c.entity.id);
+            c.entity = null;
+          }
+        } else {
+          c.soilDepletion = 2;
+          if (c.entity) {
+            state.nature = state.nature.filter(n => n.id !== c.entity.id);
+            c.entity = null;
+          }
+          if (Math.random() < 0.34) spawnNatureNode('ROCK', x, y);
         }
       }
     }
@@ -958,12 +999,17 @@ function spawnOneWildHerdAnimalAnywhere() {
 }
 
 function updateNatureSoilAndSpawns(dt) {
+  const isEuphrates = THEME_CONFIG.rules.terrainPreset === 'EUPHRATES_GRADIENT';
+
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       const c = state.grid[y][x];
       const blockedByCivil = c.entity || c.water || c.road || c.roadQueued || c.fence || c.fenceQueued;
 
       if (c.soilDepletion > 0) {
+        // In Euphrates Gradient, desert tiles (x >= 10) stay arid desert; only riverside tiles restore lushness
+        if (isEuphrates && x >= 10) continue;
+
         c.soilRestoreTimer -= dt;
         if (c.soilRestoreTimer <= 0) {
           const wasFullDeplete = c.soilDepletion >= 2;
@@ -1318,7 +1364,7 @@ function stepActor(actor, customOffroadSpeed = null) {
 }
 
 // ============================================================================
-// HERD ANIMAL AI (COMPANION ELEVATION CLIMBING, DINING SHELTER & TEMPLE ALTAR)
+// HERD ANIMAL AI (COMPANION, DINING SHELTER, TEMPLE ALTAR & ZIGGURAT ALTAR)
 // ============================================================================
 function findUnupgradedDiningForEscort(sq) {
   const unupgraded = state.buildings.filter(b => b.key === 'DINING' && !b.hasShelter);
@@ -1390,7 +1436,9 @@ function updateHerdAnimals(dt) {
   const cooks = state.squads.filter(sq => sq.job === 'COOK' && !sq.escortingAnimalId && !sq.recruitingUnitId);
   const crafters = state.squads.filter(sq => sq.job === 'CRAFTER' && !sq.escortingAnimalId);
   const merchants = state.squads.filter(sq => sq.job === 'SHOPKEEPER');
-  const dualMode = THEME_CONFIG.rules.herdAnimalBehaviour === 'DUAL_TEMPLE_AND_MERCHANT_PEN';
+  const behavior = THEME_CONFIG.rules.herdAnimalBehaviour;
+  const templeOnly = behavior === 'ZIGGURAT_TEMPLE_ALTAR';
+  const dualMode = behavior === 'DUAL_TEMPLE_AND_MERCHANT_PEN';
 
   state.herdAnimals.forEach(animal => {
     animal.grazeTimer = (animal.grazeTimer || 0) + dt;
@@ -1463,7 +1511,7 @@ function updateHerdAnimals(dt) {
       }
     }
 
-    if (dualMode) {
+    if (templeOnly || dualMode) {
       for (const crSq of crafters) {
         if ((state.hallRaw + (crSq.rawHeld || 0)) < SHELTER_UPGRADE_RAW_COST) continue;
         if (Math.hypot(crSq.x - animal.x, crSq.y - animal.y) <= SIM_TILE * 0.85) {
@@ -1475,9 +1523,11 @@ function updateHerdAnimals(dt) {
           }
         }
       }
-      for (const mSq of merchants) {
-        if (Math.hypot(mSq.x - animal.x, mSq.y - animal.y) <= SIM_TILE * 0.85) {
-          if (tryCreateInPlaceAnimalPen(animal, mSq)) return;
+      if (dualMode) {
+        for (const mSq of merchants) {
+          if (Math.hypot(mSq.x - animal.x, mSq.y - animal.y) <= SIM_TILE * 0.85) {
+            if (tryCreateInPlaceAnimalPen(animal, mSq)) return;
+          }
         }
       }
     } else {
@@ -1874,6 +1924,7 @@ function foundCommunityAndElectLeader(hallBldg) {
   state.communityUnlocked = true;
   state.hallSupplies += 2;
   state.poolPts += 6;
+  state.thermaeDecadence = 0;
 
   if (firstCommunityEver) {
     state.economy.taxEveryX = THEME_CONFIG.rules.defaultTaxEveryX;
@@ -2039,7 +2090,7 @@ function stepDownLeaderToWanderer() {
   });
   state.buildings = state.buildings.filter(b => b.key === 'TENT');
 
-  state.leaderUnit = null; state.communityUnlocked = false;
+  state.leaderUnit = null; state.communityUnlocked = false; state.thermaeDecadence = 0;
   state.hallRaw = 0; state.hallSupplies = 0; state.poolPts = 0;
   state.leftTab = 'BUILD'; state.rightTab = 'WANDERERS';
   state.activeTool = 'TENT'; state.harvestAreaActive = false;
@@ -2162,7 +2213,7 @@ function completeNodeHarvest(node) {
 }
 
 // ============================================================================
-// SIMULATION LOOPS (INCLUDING LOUIS XIV BARGE ESCORT ACROSS THE SEINE)
+// SIMULATION LOOPS (VERSAILLES BARGE ESCORT + ANTIQUITY TEMPLE & THERMAE UNREST)
 // ============================================================================
 function updateWanderers(dt) {
   const mkt = getBldg('MARKET');
@@ -2248,7 +2299,6 @@ function updateLeader() {
   const ldr = state.leaderUnit;
   if (!hall || !ldr) return;
 
-  // Louis XIV's Barge Escort Rule: If latched onto an active Bourgeois SHOPKEEPER, follow them across the Seine!
   if (ldr.bargeEscortSquadId) {
     const bargeman = state.squads.find(sq => sq.id === ldr.bargeEscortSquadId && sq.job === 'SHOPKEEPER');
     if (!bargeman || !hasBldg('MARKET')) {
@@ -2268,7 +2318,6 @@ function updateLeader() {
       ldr.walkPhase += 0.12;
       updateCanonicalFacing(ldr, dx, dy);
     }
-    // Detach once on solid ground near target house or Hall
     const curG = posToGrid(ldr.x, ldr.y);
     if (!state.grid[curG.gy]?.[curG.gx]?.water && ldr.targetNode) {
       const tPt = tileCenter(ldr.targetNode.gx, ldr.targetNode.gy);
@@ -2361,7 +2410,6 @@ function updateLeader() {
       if (ldr.timer > 0) return;
       if (ldr.carryingRaw > 0) {
         if (routeActorToFootprint(ldr, hall.gx, hall.gy, hall.w, hall.h)) { ldr.task = 'STRICT_RETURN_HALL'; return; }
-        // If across the Seine without a bridge, latch onto an active Bourgeois Bargeman!
         if (THEME_CONFIG.rules.leaderNeedsShopkeeperEscortAcrossWater && hasBldg('MARKET')) {
           const bargeman = state.squads.find(sq => sq.job === 'SHOPKEEPER');
           if (bargeman) { ldr.targetNode = hall; ldr.bargeEscortSquadId = bargeman.id; ldr.task = 'STRICT_RETURN_HALL'; return; }
@@ -2374,7 +2422,6 @@ function updateLeader() {
       if (routeActorToFootprint(ldr, targetHome.gx, targetHome.gy, targetHome.w, targetHome.h)) {
         ldr.targetNode = targetHome; ldr.task = 'STRICT_TO_HOUSE';
       } else if (THEME_CONFIG.rules.leaderNeedsShopkeeperEscortAcrossWater && hasBldg('MARKET')) {
-        // Latch onto Bourgeois Bargeman to cross the Seine to the distant house!
         const bargeman = state.squads.find(sq => sq.job === 'SHOPKEEPER');
         if (bargeman) {
           ldr.targetNode = targetHome;
@@ -2541,6 +2588,16 @@ function updateCommunitySquads(dt) {
           const cook = state.squads.find(s => s.job === 'COOK' && s.id !== sq.id);
           if (cook) payWorkerFromPot(cook, N);
           sq.members.forEach(m => m.hunger = m.maxHunger);
+
+          // Antiquity Thermae Decadence & Civic Breakdown check
+          if (THEME_CONFIG.rules.thermaeDecadenceEnabled) {
+            state.thermaeDecadence += din.hasShelter ? 2 : 1;
+            if (state.thermaeDecadence >= (THEME_CONFIG.rules.thermaeDecadenceThreshold || 12)) {
+              state.thermaeDecadence = 0;
+              transferSquadToWanderers(sq.id, true);
+              return;
+            }
+          }
         }
         sq.state = 'IDLE'; sq.timer = 15; return;
       }
@@ -2603,6 +2660,12 @@ function updateCommunitySquads(dt) {
           destShop.hasSacredAltar = true; destShop.altarGoatId = anim.id;
           anim.state = 'ALTAR_OFFERED'; anim.templeBldgId = destShop.id; anim.captorSquadId = null;
           sq.escortingAnimalId = null;
+          // Ziggurat Temple Herd Economy yields sacrificial provisions (FOOD) & scrolls (SUP)
+          if (THEME_CONFIG.rules.herdAnimalBehaviour === 'ZIGGURAT_TEMPLE_ALTAR') {
+            state.hallSupplies += 2;
+            const targetDin = getBldg('DINING');
+            if (targetDin) targetDin.stock += 3;
+          }
           payWorkerFromPot(sq, N * rawWage);
         } else if (anim) { releaseHerdAnimalToWild(anim.id); sq.escortingAnimalId = null; }
         sq.state = 'IDLE'; sq.timer = 22; return;
@@ -2762,7 +2825,7 @@ function updateCommunitySquads(dt) {
 }
 
 // ============================================================================
-// 2.5D EXTRUDED ISOMETRIC PRISM HELPERS & VERSAILLES / BASE RENDERERS
+// 2.5D EXTRUDED ISOMETRIC PRISM HELPERS & VERSAILLES / ANTIQUITY / BASE RENDERERS
 // ============================================================================
 function drawIsoPrism(rx, ry, rw, rh, zBase, zHeight, topCol, leftCol, rightCol, edgeCol = '#141a24') {
   const hw = (ISO_TILE_W * 0.5) * camera.zoom;
@@ -2853,7 +2916,7 @@ function drawIsoNature(node) {
   const { rx, ry } = rotateGridCoords(node.gx, node.gy, COLS, ROWS, camera.rotation);
   const elev = state.grid[node.gy][node.gx].elevation || 0;
   const anchorSc = gridToScreen(rx + 0.5, ry + 0.5, elev);
-  const isVersailles = THEME_CONFIG.rules.customAtlasRenderer === 'versailles_1684';
+  const renderer = THEME_CONFIG.rules.customAtlasRenderer;
 
   if (!spriteAtlas.drawNature(ctx, node.kind, anchorSc.x, anchorSc.y, camera.zoom)) {
     const N = THEME_CONFIG.nature;
@@ -2861,24 +2924,44 @@ function drawIsoNature(node) {
     drawIsoShadow(rx + 0.18, ry + 0.18, 0.64, 0.64, elev, 0.30);
 
     if (kind === 'TREE1') {
-      if (isVersailles) {
-        // Tiered conical Versailles topiary in a stone planter
+      if (renderer === 'versailles_1684') {
         drawIsoPrism(rx + 0.30, ry + 0.30, 0.40, 0.40, elev, 0.24, '#EAE6DC', '#B5AFA2', '#8E8A80');
         drawIsoPrism(rx + 0.22, ry + 0.22, 0.56, 0.56, elev + 0.24, 0.36, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
         drawIsoPrism(rx + 0.30, ry + 0.30, 0.40, 0.40, elev + 0.60, 0.34, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
         drawIsoPrism(rx + 0.38, ry + 0.38, 0.24, 0.24, elev + 0.94, 0.28, '#6BB878', N.tree1.hi, N.tree1.foliage);
+      } else if (renderer === 'antiquity') {
+        // Tall slender Mediterranean Cypress spire
+        drawIsoPrism(rx + 0.42, ry + 0.42, 0.16, 0.16, elev, 0.28, '#8C5E38', N.tree1.trunk, '#4A311D');
+        drawIsoPrism(rx + 0.28, ry + 0.28, 0.44, 0.44, elev + 0.28, 0.52, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
+        drawIsoPrism(rx + 0.34, ry + 0.34, 0.32, 0.32, elev + 0.80, 0.48, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
+        drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev + 1.28, 0.36, '#6BB878', N.tree1.hi, N.tree1.foliage);
       } else {
         drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev, 0.40, '#78350f', N.tree1.trunk, '#3b2516');
         drawIsoPrism(rx + 0.18, ry + 0.18, 0.64, 0.64, elev + 0.40, 0.38, N.tree1.hi, N.tree1.foliage, N.tree1.shade);
         drawIsoPrism(rx + 0.28, ry + 0.28, 0.44, 0.44, elev + 0.78, 0.36, '#81c784', N.tree1.hi, N.tree1.foliage);
       }
     } else if (kind === 'TREE2') {
-      drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev, 0.62, '#f8fafc', N.tree2.trunk, '#94a3b8');
-      drawIsoPrism(rx + 0.16, ry + 0.16, 0.68, 0.68, elev + 0.58, 0.52, N.tree2.hi, N.tree2.foliage, N.tree2.shade);
+      if (renderer === 'antiquity') {
+        // Date Palm / Olive Tree with golden date clusters
+        drawIsoPrism(rx + 0.42, ry + 0.42, 0.16, 0.16, elev, 0.95, '#B88454', N.tree2.trunk, '#5C3B22');
+        drawIsoPrism(rx + 0.32, ry + 0.32, 0.36, 0.36, elev + 0.82, 0.14, '#FFF3B0', '#E6B83A', '#B88A1E');
+        drawIsoPrism(rx + 0.14, ry + 0.34, 0.72, 0.32, elev + 0.94, 0.20, N.tree2.hi, N.tree2.foliage, N.tree2.shade);
+        drawIsoPrism(rx + 0.34, ry + 0.14, 0.32, 0.72, elev + 0.94, 0.20, N.tree2.hi, N.tree2.foliage, N.tree2.shade);
+      } else {
+        drawIsoPrism(rx + 0.40, ry + 0.40, 0.20, 0.20, elev, 0.62, '#f8fafc', N.tree2.trunk, '#94a3b8');
+        drawIsoPrism(rx + 0.16, ry + 0.16, 0.68, 0.68, elev + 0.58, 0.52, N.tree2.hi, N.tree2.foliage, N.tree2.shade);
+      }
     } else if (kind === 'SHRUB') {
       drawIsoPrism(rx + 0.16, ry + 0.20, 0.68, 0.60, elev, 0.44, N.shrub.highlight, N.shrub.foliage, N.shrub.shade);
+      if (renderer === 'antiquity') {
+        drawIsoPrism(rx + 0.28, ry + 0.32, 0.16, 0.16, elev + 0.44, 0.10, '#FF9E7A', N.shrub.flower, '#9E4222');
+        drawIsoPrism(rx + 0.54, ry + 0.48, 0.16, 0.16, elev + 0.44, 0.10, '#FF9E7A', N.shrub.flower, '#9E4222');
+      }
     } else if (kind === 'ROCK') {
       drawIsoPrism(rx + 0.20, ry + 0.22, 0.60, 0.56, elev, 0.52, N.rock.highlight, N.rock.left, N.rock.right);
+      if (renderer === 'antiquity') {
+        drawIsoPrism(rx + 0.28, ry + 0.30, 0.38, 0.36, elev + 0.52, 0.20, '#FFFFFF', N.rock.base, N.rock.left);
+      }
     } else if (kind === 'RUINS') {
       drawIsoPrism(rx + 0.14, ry + 0.14, 0.72, 0.72, elev, 0.22, '#cbd5e1', N.ruins.left, N.ruins.right);
       drawIsoPrism(rx + 0.20, ry + 0.20, 0.24, 0.24, elev + 0.22, 0.68, '#f8fafc', N.ruins.stone, N.ruins.right);
@@ -2907,7 +2990,7 @@ function drawIsoBuilding(b, isGhost = false) {
   const ridgeAlongX = rotW >= rotH;
   const elev = state.grid[b.gy]?.[b.gx]?.elevation || 0;
   const anchorSc = gridToScreen(rx + rotW * 0.5, ry + rotH * 0.5, elev);
-  const isVersailles = THEME_CONFIG.rules.customAtlasRenderer === 'versailles_1684';
+  const renderer = THEME_CONFIG.rules.customAtlasRenderer;
 
   ctx.save();
   if (isGhost) ctx.globalAlpha = 0.62;
@@ -2930,18 +3013,21 @@ function drawIsoBuilding(b, isGhost = false) {
     drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, elev + 0.74, 0.38, B.framedHome.accent, B.framedHome.roof, B.framedHome.roofShade, !b.mirrored);
     if (b.rawStock > 0) drawIsoPrism(rx + 0.74, ry + 0.74, 0.20, 0.20, elev, 0.24, '#fcd34d', '#78350f', '#451a03');
   } else if (b.key === 'HALL') {
-    if (isVersailles) {
-      // U-Shaped Cour d'Honneur Palace of Versailles + Hall of Mirrors + Gilded Rooftop Balustrades
+    if (renderer === 'versailles_1684') {
       drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.18, B.hall.courtyard, '#B8B0A0', '#948E82');
-      // Rear main Corps de Logis
       drawIsoPrism(rx + 0.10, ry + 0.10, rotW - 0.20, 0.85, elev + 0.18, 1.05, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
       drawIsoPitchedRoof(rx + 0.08, ry + 0.08, rotW - 0.16, 0.89, elev + 1.23, 0.48, '#718096', B.hall.mansardRoof, B.hall.roofRight, true);
-      // Left & Right forward-projecting flanking wings
       drawIsoPrism(rx + 0.10, ry + 0.85, 0.62, rotH - 0.98, elev + 0.18, 0.88, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
       drawIsoPrism(rx + rotW - 0.72, ry + 0.85, 0.62, rotH - 0.98, elev + 0.18, 0.88, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
-      // Gilded central dome & black-and-gold front courtyard gate
       drawIsoPrism(rx + rotW * 0.5 - 0.24, ry + 0.30, 0.48, 0.48, elev + 1.65, 0.34, '#FFF099', B.hall.goldTrim, '#9E7E1E');
       drawIsoPrism(rx + 0.12, ry + rotH - 0.16, rotW - 0.24, 0.08, elev + 0.18, 0.26, B.hall.goldTrim, '#1A1B1D', '#1A1B1D');
+    } else if (renderer === 'antiquity') {
+      // Pantheon / Acropolis: Stepped marble stylobate, fluted columns, azure-and-gold pediment & terracotta dome
+      drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.24, '#FFFFFF', B.hall.courtyard, '#B5AFA2');
+      drawIsoPrism(rx + 0.14, ry + 0.14, rotW - 0.28, rotH - 0.28, elev + 0.24, 1.02, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
+      drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, elev + 1.22, 0.12, '#FFF3B0', '#1A65B8', '#104E8B');
+      drawIsoPitchedRoof(rx + 0.10, ry + 0.10, rotW - 0.20, rotH - 0.20, elev + 1.34, 0.54, '#E07A48', B.hall.mansardRoof, B.hall.roofRight, !b.mirrored);
+      drawIsoPrism(rx + rotW * 0.5 - 0.22, ry + rotH * 0.5 - 0.22, 0.44, 0.44, elev + 1.82, 0.26, '#FFF3B0', B.hall.goldTrim, '#B88A1E');
     } else {
       drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.20, B.hall.facade, B.hall.courtyard, '#94a3b8');
       drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, elev + 0.20, 1.05, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
@@ -2949,11 +3035,18 @@ function drawIsoBuilding(b, isGhost = false) {
       drawIsoPrism(rx + rotW * 0.5 - 0.20, ry + rotH * 0.5 - 0.20, 0.40, 0.40, elev + 1.75, 0.32, '#fef08a', B.hall.goldTrim, '#a16207');
     }
   } else if (b.key === 'WORKSHOP') {
-    drawIsoPrism(rx + 0.08, ry + 0.08, rotW - 0.16, rotH - 0.16, elev, 0.80, B.workshop.stone, B.workshop.wallLeft, B.workshop.wallRight);
-    drawIsoPitchedRoof(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev + 0.80, 0.44, '#94a3b8', B.workshop.roof, B.workshop.roofRight, ridgeAlongX);
+    if (renderer === 'antiquity') {
+      // Stepped Mesopotamian Ziggurat Temple with azure glazed trim + Sacred Altar & Fire
+      drawIsoPrism(rx + 0.06, ry + 0.06, rotW - 0.12, rotH - 0.12, elev, 0.46, '#E07A48', B.workshop.wallLeft, B.workshop.wallRight);
+      drawIsoPrism(rx + 0.20, ry + 0.16, rotW - 0.40, rotH - 0.32, elev + 0.46, 0.42, '#F7F4EB', '#C85A32', '#9E4222');
+      drawIsoPrism(rx + 0.34, ry + 0.24, rotW - 0.68, rotH - 0.48, elev + 0.88, 0.34, '#FFFFFF', '#1A65B8', '#104E8B');
+    } else {
+      drawIsoPrism(rx + 0.08, ry + 0.08, rotW - 0.16, rotH - 0.16, elev, 0.80, B.workshop.stone, B.workshop.wallLeft, B.workshop.wallRight);
+      drawIsoPitchedRoof(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev + 0.80, 0.44, '#94a3b8', B.workshop.roof, B.workshop.roofRight, ridgeAlongX);
+    }
     if (b.hasSacredAltar) {
       const ax = rx + rotW - 0.42, ay = ry + rotH - 0.42;
-      drawIsoPrism(ax, ay, 0.36, 0.36, elev, 0.36, '#FAF8F2', '#E6B83A', '#B88A1E');
+      drawIsoPrism(ax, ay, 0.36, 0.36, elev, 0.36, '#F7F4EB', '#E6B83A', '#B88A1E');
       const flicker = (Math.floor(state.tick / 7) % 3) * 0.08;
       drawIsoPrism(ax + 0.07, ay + 0.07, 0.22, 0.22, elev + 0.36, 0.34 + flicker, B.workshop.fireInner, B.workshop.fireOuter, '#C93B1B', null);
     }
@@ -2973,19 +3066,25 @@ function drawIsoBuilding(b, isGhost = false) {
       }
     }
   } else if (b.key === 'DINING') {
-    if (isVersailles) {
-      // Twin-towered Notre-Dame style Grand Cathedral + Optional Side Cloister Coop
+    if (renderer === 'versailles_1684') {
       drawIsoPrism(rx + 0.10, ry + 0.12, 0.72, 0.76, elev, 0.85, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
       drawIsoPitchedRoof(rx + 0.08, ry + 0.10, 0.76, 0.80, elev + 0.85, 0.42, '#64748B', B.dining.spireRoof, B.dining.roofRight, false);
-      // Twin Gothic bell towers & central slender spire
       drawIsoPrism(rx + 0.10, ry + 0.62, 0.24, 0.24, elev + 0.85, 0.56, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
       drawIsoPrism(rx + 0.58, ry + 0.62, 0.24, 0.24, elev + 0.85, 0.56, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
       drawIsoPrism(rx + 0.42, ry + 0.35, 0.12, 0.12, elev + 1.25, 0.45, '#FFF099', B.dining.goldCross, '#9E7E1E');
+    } else if (renderer === 'antiquity') {
+      // Thermae Baths: White marble bathhouse with steaming Cote d'Azur blue plunge pool
+      drawIsoPrism(rx + 0.08, ry + 0.08, 0.84, 0.84, elev, 0.68, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
+      const shimmer = (Math.floor(state.tick / 16) % 2) === 0 ? '#1A65B8' : '#2E8BE6';
+      drawIsoPrism(rx + 0.20, ry + 0.20, 0.60, 0.60, elev + 0.68, 0.08, shimmer, '#C85A32', '#9E4222');
+      if (b.hasShelter) {
+        drawIsoPrism(rx + 0.10, ry + 0.10, 0.22, 0.22, elev + 0.76, 0.32, '#FFFFFF', '#F7F4EB', '#D9D4C7');
+      }
     } else {
       drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, elev, 0.82, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
       drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, elev + 0.82, 0.46, '#fb923c', B.dining.spireRoof, B.dining.roofRight, !b.mirrored);
     }
-    if (b.hasShelter) {
+    if (b.hasShelter && renderer !== 'antiquity') {
       drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, elev, 0.08, B.shelter.hay, '#ca8a04', '#854d0e', null);
       drawIsoPrism(rx + 0.56, ry + 0.14, 0.38, 0.72, elev + 0.46, 0.10, B.shelter.thatch, B.shelter.thatch, B.shelter.thatchShade);
     }
@@ -3005,7 +3104,7 @@ function drawIsoHerdSprite(sx, sy, screenFacing, walkPhase, carryingPack, hasLea
 
   const P = THEME_CONFIG.herdAnimal;
   const dirX = (screenFacing === 1 || screenFacing === 2) ? 1 : -1;
-  const isVersailles = THEME_CONFIG.rules.customAtlasRenderer === 'versailles_1684';
+  const renderer = THEME_CONFIG.rules.customAtlasRenderer;
 
   if (hasLeadRope && ropeTarget) {
     ctx.strokeStyle = P.horns; ctx.lineWidth = 1.5;
@@ -3019,23 +3118,20 @@ function drawIsoHerdSprite(sx, sy, screenFacing, walkPhase, carryingPack, hasLea
   ctx.translate(Math.round(sx), Math.round(sy));
   ctx.scale(dirX * z, z);
 
-  if (isVersailles) {
-    // Gallic Rooster (Coq Gaulois) & 2 Speckled Hens cluster
+  if (renderer === 'versailles_1684') {
     ctx.fillStyle = 'rgba(6, 12, 22, 0.36)'; ctx.fillRect(-10, -2, 20, 4);
-    // Two flanking speckled hens
     [[-6, -3], [5, -2]].forEach(([hx, hy], idx) => {
       const peck = (Math.floor(state.tick / 14 + idx * 7) % 2);
       ctx.fillStyle = '#EFE6D5'; ctx.fillRect(hx - 3, hy - 5, 6, 4);
       ctx.fillStyle = '#8C5E38'; ctx.fillRect(hx - 2, hy - 4, 3, 2);
       ctx.fillStyle = '#DC2626'; ctx.fillRect(hx + 2, hy - 6 + peck, 2, 2);
     });
-    // Proud central Gallic Rooster
     const ry = -9 - bob;
-    ctx.fillStyle = '#265330'; ctx.fillRect(-7, ry - 2, 4, 5); // Bronze-green tail plume
+    ctx.fillStyle = '#265330'; ctx.fillRect(-7, ry - 2, 4, 5);
     ctx.fillStyle = '#B85A3A'; ctx.fillRect(-4, ry, 7, 6);
-    ctx.fillStyle = '#D4AF37'; ctx.fillRect(0, ry - 2, 4, 4);  // Golden hackles
-    ctx.fillStyle = '#DC2626'; ctx.fillRect(2, ry - 5, 3, 3);  // Bright red comb
-    ctx.fillStyle = '#F59E0B'; ctx.fillRect(4, ry - 2, 2, 2);  // Beak
+    ctx.fillStyle = '#D4AF37'; ctx.fillRect(0, ry - 2, 4, 4);
+    ctx.fillStyle = '#DC2626'; ctx.fillRect(2, ry - 5, 3, 3);
+    ctx.fillStyle = '#F59E0B'; ctx.fillRect(4, ry - 2, 2, 2);
     ctx.fillRect(-1 + stride, -3, 1, 3); ctx.fillRect(1 - stride, -3, 1, 3);
     ctx.restore();
     return;
@@ -3050,6 +3146,12 @@ function drawIsoHerdSprite(sx, sy, screenFacing, walkPhase, carryingPack, hasLea
   ctx.fillStyle = '#0f172a'; ctx.fillRect(-9, by - 1, 17, 9);
   ctx.fillStyle = P.coatShade; ctx.fillRect(-8, by, 15, 8);
   ctx.fillStyle = P.coat; ctx.fillRect(-7, by, 13, 6);
+
+  // Antiquity Sacred Ox azure ceremonial neck ribbon
+  if (renderer === 'antiquity') {
+    ctx.fillStyle = '#1A65B8';
+    ctx.fillRect(4, by, 2, 8);
+  }
 
   ctx.fillStyle = P.mane; ctx.fillRect(6, by, 6, 7);
   ctx.fillStyle = P.coat; ctx.fillRect(7, by + 1, 5, 5);
@@ -3083,7 +3185,7 @@ function drawIsoCharacter(sx, sy, opts) {
   const C = THEME_CONFIG.characters;
   const swing = isPointing ? 0 : Math.sin(walkPhase) * 2.2;
   const bob = isPointing ? (Math.floor(state.tick / 22) % 2) : Math.abs(Math.sin(walkPhase)) * 1.1;
-  const isVersailles = THEME_CONFIG.rules.customAtlasRenderer === 'versailles_1684';
+  const renderer = THEME_CONFIG.rules.customAtlasRenderer;
 
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));
@@ -3098,10 +3200,9 @@ function drawIsoCharacter(sx, sy, opts) {
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(-3 - Math.round(swing * 0.5), -7, 3, 7);
   ctx.fillRect(1 + Math.round(swing * 0.5), -7, 3, 7);
-  // White silk stockings & red heels for King Louis XIV
-  ctx.fillStyle = (isVersailles && isLeader) ? '#F7F5F0' : shade; ctx.fillRect(-2 - Math.round(swing * 0.5), -6, 2, 6);
-  ctx.fillStyle = (isVersailles && isLeader) ? '#F7F5F0' : base;  ctx.fillRect(1 + Math.round(swing * 0.5), -6, 2, 6);
-  if (isVersailles && isLeader) {
+  ctx.fillStyle = (renderer === 'versailles_1684' && isLeader) ? '#F7F5F0' : shade; ctx.fillRect(-2 - Math.round(swing * 0.5), -6, 2, 6);
+  ctx.fillStyle = (renderer === 'versailles_1684' && isLeader) ? '#F7F5F0' : base;  ctx.fillRect(1 + Math.round(swing * 0.5), -6, 2, 6);
+  if (renderer === 'versailles_1684' && isLeader) {
     ctx.fillStyle = '#DC2626';
     ctx.fillRect(-2 - Math.round(swing * 0.5), -2, 2, 2);
     ctx.fillRect(1 + Math.round(swing * 0.5), -2, 2, 2);
@@ -3113,19 +3214,24 @@ function drawIsoCharacter(sx, sy, opts) {
   ctx.fillStyle = isLeader ? C.leader.mantle : shade; ctx.fillRect(-torsoHalfW, ty, torsoHalfW * 2, 8);
   ctx.fillStyle = isLeader ? C.leader.mantle : base;  ctx.fillRect(-torsoHalfW, ty, torsoHalfW * 2 - 2, 8);
 
-  if (isVersailles && isLeader) {
+  if (renderer === 'versailles_1684' && isLeader) {
     ctx.fillStyle = C.leader.goldTrim;
     ctx.fillRect(-torsoHalfW, ty + 6, torsoHalfW * 2, 2);
     ctx.fillRect(-1, ty + 1, 2, 6);
-    // Gilded walking cane
     ctx.fillStyle = '#D4AF37';
     ctx.fillRect(dirX >= 0 ? torsoHalfW + 1 : -torsoHalfW - 2, ty + 2, 1, 12);
-  } else if (isVersailles && jobKey === 'COOK') {
-    // Priest white clerical collar
+  } else if (renderer === 'antiquity' && isLeader) {
+    // Caesar's azure-and-terracotta imperial sash + ivory scepter
+    ctx.fillStyle = C.leader.ermine;
+    ctx.fillRect(-torsoHalfW, ty + 1, 3, 6);
+    ctx.fillStyle = C.leader.goldTrim;
+    ctx.fillRect(-torsoHalfW, ty + 6, torsoHalfW * 2, 2);
+    ctx.fillStyle = '#F7F4EB';
+    ctx.fillRect(dirX >= 0 ? torsoHalfW + 1 : -torsoHalfW - 2, ty + 1, 1, 12);
+  } else if (renderer === 'versailles_1684' && jobKey === 'COOK') {
     ctx.fillStyle = C.jobs.cookCollar;
     ctx.fillRect(-2, ty, 4, 2);
-  } else if (isVersailles && jobKey === 'SHOPKEEPER') {
-    // Bourgeois Bargeman wooden barge pole
+  } else if (renderer === 'versailles_1684' && jobKey === 'SHOPKEEPER') {
     ctx.fillStyle = '#8C5E38';
     ctx.fillRect(dirX >= 0 ? torsoHalfW + 1 : -torsoHalfW - 2, ty - 6, 1, 20);
   }
@@ -3140,8 +3246,7 @@ function drawIsoCharacter(sx, sy, opts) {
   }
 
   const hy = ty - 8;
-  if (isVersailles && isLeader) {
-    // Towering curled baroque periwig
+  if (renderer === 'versailles_1684' && isLeader) {
     ctx.fillStyle = C.leader.wigShade; ctx.fillRect(-6, hy - 2, 12, 9);
     ctx.fillStyle = C.leader.wig;      ctx.fillRect(-5, hy - 4, 10, 8);
     ctx.fillStyle = C.leader.skin;     ctx.fillRect(-2, hy + 1, 4, 4);
@@ -3150,11 +3255,14 @@ function drawIsoCharacter(sx, sy, opts) {
     ctx.fillStyle = '#0f172a'; ctx.fillRect(-4, hy, 8, 8);
     ctx.fillStyle = isLeader ? C.leader.skin : (isWanderer ? C.wanderer.skin : C.citizen.skin);
     ctx.fillRect(-3, hy + 1, 6, 6);
-    if (isVersailles && (jobKey === 'CRAFTER' || jobKey === 'SHOPKEEPER')) {
-      // Tricorn hat
+    if (renderer === 'versailles_1684' && (jobKey === 'CRAFTER' || jobKey === 'SHOPKEEPER')) {
       ctx.fillStyle = '#1E1E24';
       ctx.fillRect(-5, hy, 10, 2);
       ctx.fillRect(-3, hy - 2, 6, 2);
+    } else if (renderer === 'antiquity' && isLeader) {
+      // Caesar's Golden Laurel Wreath
+      ctx.fillStyle = C.leader.wig;
+      ctx.fillRect(-4, hy, 8, 2);
     } else if (isLeader) {
       ctx.fillStyle = C.leader.goldTrim; ctx.fillRect(-4, hy - 3, 8, 3);
     }
