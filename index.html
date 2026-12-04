@@ -83,34 +83,76 @@ const W = 960, H = 540;
 const PIXEL_FONT = '"Press Start 2P", "Courier New", monospace';
 
 // ============================================================================
-// 10-SLOT SCENARIO CAROUSEL REGISTRY (ROUTES TO UNIFIED game.html?pack=<packId>)
+// 10-SLOT SCENARIO CAROUSEL REGISTRY (WIRED TO ROOT REPO FILES)
 // ============================================================================
 const THEME_CAROUSEL = [
-{
+  {
     id: 1,
+    archType: 'BASE',
     packId: '', // Boots game.html with built-in Base Sandbox defaults
     title: 'BASE SANDBOX',
-    // ...keep existing properties...
+    subtitle: 'Tiny Hearths — Core 2.5D Engine',
+    status: 'READY',
+    turfA: '#4d8f3a', turfB: '#396e29', turfHi: '#62ab49',
+    crustSoilL: '#5c3a1e', crustSoilR: '#4a2e16',
+    crustRockL: '#323b4d', crustRockR: '#272e3d',
+    roofCol: '#dc2626', wallCol: '#ede8de', accent: '#fde047',
+    underworldParticle: '#94a3b8',
+    description: 'Guide autonomous wanderers from humble pitched tents into a thriving self-governing town. Harvest timber, lay stone roads, balance wages and taxes, and tame wild herd animals.',
+    legend: [
+      { role: 'WANDERER', label: 'Wanderer', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
+      { role: 'LEADER',   label: 'Leader',   desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
+      { role: 'HERD',     label: 'Herd Ox',  desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' },
+      { role: 'HALL',     label: 'Town Hall',desc: 'Unlocks jobs, workshops, markets & civic pot.', col: '#dc2626' }
+    ]
   },
   {
     id: 2,
-    packId: 'scnpkg1.json', // Versailles, 1683 package in repo root
+    archType: 'VERSAILLES',
+    packId: 'scnpkg1.json', // Root GitHub file for Versailles, 1683
     title: 'VERSAILLES, 1683',
-    // ...keep existing properties...
+    subtitle: 'The Sun King’s Domain',
+    status: 'READY',
+    turfA: '#3B7A47', turfB: '#265330', turfHi: '#58A65C',
+    crustSoilL: '#5C4028', crustSoilR: '#422D1B',
+    crustRockL: '#B5AFA2', crustRockR: '#948E82',
+    roofCol: '#4A5568', wallCol: '#FAF3E6', accent: '#D4AF37',
+    underworldParticle: '#F7E396',
+    description: 'Under Louis XIV, serfs clear manicured gardens and quarry French limestone to raise the Chateau de Versailles. Heavy royal taxes fill the crown treasury while R.C. Priests tend the Cathedrale.',
+    legend: [
+      { role: 'WANDERER', label: 'Serf',        desc: 'Dwells in Peasant Huts; recruited by Priests.', col: '#9E8360' },
+      { role: 'LEADER',   label: 'Louis XIV',   desc: 'Defaults to Strict tax seizures; every 2 pts taxed.', col: '#1B3B73' },
+      { role: 'HERD',     label: 'Cattle Ox',   desc: 'Led by Priests to Cathedrale for Cattle Shelter.', col: '#8C583A' },
+      { role: 'HALL',     label: 'Versailles',  desc: 'Baroque palace; Cathedrale is 0 Raw after Atelier.', col: '#D4AF37' }
+    ]
   },
   {
     id: 3,
-    packId: 'scnpkg2.json', // Antiquety package in repo root
+    archType: 'ANTIQUETY',
+    packId: 'scnpkg2.json', // Root GitHub file for Antiquety
     title: 'ANTIQUETY',
-    // ...keep existing properties...
+    subtitle: 'Fertile Crescent & Marble Polis',
+    status: 'READY',
+    turfA: '#489652', turfB: '#2E6B38', turfHi: '#70BA68',
+    crustSoilL: '#9C5A38', crustSoilR: '#784226',
+    crustRockL: '#EAE6DC', crustRockR: '#C4BEB2',
+    roofCol: '#C95B3B', wallCol: '#FAF8F2', accent: '#E6B83A',
+    underworldParticle: '#FFE89E',
+    description: 'From Mesopotamian camel-hair canopies to colonnaded marble poleis, guide nomads and toga-clad Citizens beneath Caesar’s Acropolis. Offer Goats at the Temple altar or pen them at the Agora.',
+    legend: [
+      { role: 'WANDERER', label: 'Wanderer', desc: 'Nomadic herder in camel-hair burlap canopy.', col: '#B89262' },
+      { role: 'LEADER',   label: 'Caesar',   desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#781D4E' },
+      { role: 'HERD',     label: 'Goat',     desc: 'Merchants fence on-site; Priests light Temple fire.', col: '#E8DEC8' },
+      { role: 'HALL',     label: 'Acropolis',desc: 'Sacred Temple fire stops hunger when gathering Raw.', col: '#2B7BBA' }
+    ]
   },
-  { id: 4,  packId: 'frost_peak',      title: 'FROST PEAK',      subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#6b9ac4', turfB: '#5b88b0', turfHi: '#9ec5e8', crustSoilL: '#334155', crustSoilR: '#1e293b', roofCol: '#0284c7', wallCol: '#e2e8f0', accent: '#bae6fd', underworldParticle: '#bae6fd', description: 'Carve timber lodges into glacial crags and stoke communal hearths against the endless northern winter.', legend: [] },
-  { id: 5,  packId: 'twilight_hollow', title: 'TWILIGHT HOLLOW', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#4c3b6e', turfB: '#3f305c', turfHi: '#7b61ab', crustSoilL: '#2e1065', crustSoilR: '#1e1b4b', roofCol: '#c026d3', wallCol: '#f3e8ff', accent: '#f0abfc', underworldParticle: '#f0abfc', description: 'Harvest glowing lantern-fungi and build astral observatories above a bioluminescent abyss.', legend: [] },
-  { id: 6,  packId: 'slot_06',         title: 'THEME SLOT 06',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#3f6212', turfB: '#365314', turfHi: '#65a30d', crustSoilL: '#451a03', crustSoilR: '#292524', roofCol: '#16a34a', wallCol: '#ecfccb', accent: '#bef264', underworldParticle: '#bef264', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] },
-  { id: 7,  packId: 'slot_07',         title: 'THEME SLOT 07',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#854d0e', turfB: '#713f12', turfHi: '#ca8a04', crustSoilL: '#422006', crustSoilR: '#292524', roofCol: '#ea580c', wallCol: '#fef3c7', accent: '#fde047', underworldParticle: '#fde047', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] },
-  { id: 8,  packId: 'slot_08',         title: 'THEME SLOT 08',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#0f766e', turfB: '#115e59', turfHi: '#2dd4bf', crustSoilL: '#134e4a', crustSoilR: '#0f172a', roofCol: '#0d9488', wallCol: '#ccfbf1', accent: '#99f6e4', underworldParticle: '#99f6e4', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] },
-  { id: 9,  packId: 'slot_09',         title: 'THEME SLOT 09',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#9f1239', turfB: '#881337', turfHi: '#fb7185', crustSoilL: '#4c0519', crustSoilR: '#1e1b4b', roofCol: '#e11d48', wallCol: '#ffe4e6', accent: '#fecdd3', underworldParticle: '#fecdd3', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] },
-  { id: 10, packId: 'slot_10',         title: 'THEME SLOT 10',   subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#374151', turfB: '#1f2937', turfHi: '#6b7280', crustSoilL: '#27272a', crustSoilR: '#09090b', roofCol: '#f59e0b', wallCol: '#f3f4f6', accent: '#fde68a', underworldParticle: '#fde68a', description: 'Expandable scenario slot ready for a custom studio.html pack.', legend: [] }
+  { id: 4,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
+  { id: 5,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
+  { id: 6,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
+  { id: 7,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
+  { id: 8,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
+  { id: 9,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
+  { id: 10, archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] }
 ];
 
 const SPACE_STARS = Array.from({ length: 72 }, (_, i) => ({
@@ -123,8 +165,7 @@ const SPACE_STARS = Array.from({ length: 72 }, (_, i) => ({
 
 const UNDERWORLD_PARTICLES = Array.from({ length: 34 }, (_, i) => ({
   u: ((i * 37) % 100) / 100,
-  v: ((i * 53) % 100) / 100,
-  edge: i % 2, // 0 = left cliff edge, 1 = right cliff edge
+  edge: i % 2,
   fallDist: ((i * 29) % 75),
   spd: 0.25 + (i % 4) * 0.12,
   size: (i % 2) + 2
@@ -203,7 +244,6 @@ function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0) {
     ctx.fillText(text, Math.round(cx + ox), Math.round(cy + oy));
   });
 
-  // Twilight Glass Body (Indigo -> Cyan-Lavender Faceted Gradient)
   const grad = ctx.createLinearGradient(0, cy - fontPx * 0.5, 0, cy + fontPx * 0.5);
   grad.addColorStop(0, '#e0f2fe');
   grad.addColorStop(0.45, '#a5b4fc');
@@ -212,7 +252,6 @@ function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0) {
   ctx.fillStyle = grad;
   ctx.fillText(text, Math.round(cx), Math.round(cy));
 
-  // Top crystal rim specular glint
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, Math.round(cy - fontPx * 0.6), W, Math.round(fontPx * 0.32));
@@ -225,16 +264,14 @@ function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0) {
 }
 
 // ============================================================================
-// STATE MACHINE:
-// 'INTRO_LOGO' -> 'INTRO_FADE_OUT' -> 'CAROUSEL_REVEAL' -> 'LOADING_LEGEND' -> 'PLAYING'
+// STATE MACHINE
 // ============================================================================
 const state = {
   phase: 'INTRO_LOGO',
   introStarted: false,
   introStartTime: 0,
   phaseStartTime: 0,
-  selectedIdx: 1, // Default highlight on Versailles, 1683 (or 0 for Base)
-  iframeReady: false,
+  selectedIdx: 0,
   tick: 0
 };
 
@@ -255,11 +292,9 @@ function startThemeLoadSequence() {
   playTone(523.25, 0, 0.16, 'triangle', 0.18);
   state.phase = 'LAUNCH_FADE_TO_BLACK';
   state.phaseStartTime = performance.now();
-  state.iframeReady = false;
 
-  // Begin loading game.html?pack=<packId> quietly in the background iframe
+  // Preload game.html?pack=<packId> in the hidden iframe behind the legend screen
   const frame = document.getElementById('game-frame');
-  frame.onload = () => { state.iframeReady = true; };
   frame.src = item.packId ? `game.html?pack=${encodeURIComponent(item.packId)}` : 'game.html';
 }
 
@@ -273,7 +308,7 @@ function returnToCarousel() {
 }
 
 // ============================================================================
-// 2.5D ISOMETRIC FLOATING SQUARE ISLAND DIORAMA (STILL + UNDERWORLD PARTICLES)
+// 2.5D ISOMETRIC FLOATING SQUARE ISLAND DIORAMA (PER-SCENARIO ARCHITECTURE)
 // ============================================================================
 function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.0) {
   const cols = 15, rows = 15;
@@ -314,14 +349,13 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
   drawCliff(pSouth, pTip, theme.turfHi, theme.crustSoilL, theme.crustRockL);
   drawCliff(pTip, pEast, theme.turfA, theme.crustSoilR, theme.crustRockR);
 
-  // Dithered Underworld Particles falling from the cliff edges into the void
+  // Dithered Underworld Particles falling into the void
   UNDERWORLD_PARTICLES.forEach(p => {
-    if (!state.paused) p.fallDist = (p.fallDist + p.spd) % 72;
+    p.fallDist = (p.fallDist + p.spd) % 72;
     const edgeA = p.edge === 0 ? pSouth : pTip;
     const edgeB = p.edge === 0 ? pTip : pEast;
     const px = Math.round(edgeA.x + (edgeB.x - edgeA.x) * p.u);
     const py = Math.round(edgeA.y + (edgeB.y - edgeA.y) * p.u + 22 + p.fallDist);
-    // Bayer-style dither fade as particle drops
     if ((Math.floor(p.fallDist) + Math.floor(px)) % 3 !== 0) {
       ctx.fillStyle = theme.underworldParticle;
       ctx.globalAlpha = alpha * Math.max(0.08, 1 - p.fallDist / 72);
@@ -337,27 +371,55 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
       ctx.beginPath();
       ctx.moveTo(tN.x, tN.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(tW.x, tW.y);
       ctx.closePath();
-      const isRoad = (y === 8 && x >= 3 && x <= 11) || (x === 7 && y >= 5 && y <= 11);
+      const isRoad = theme.archType !== 'NA' && ((y === 9 && x >= 3 && x <= 11) || (x === 7 && y >= 5 && y <= 12));
       ctx.fillStyle = isRoad ? '#cbd5e1' : (((x + y) & 1) === 0 ? theme.turfA : theme.turfB);
       ctx.fill();
     }
   }
 
-  // Miniature 2.5D Isometric Central Hall & Foliage Props
-  const drawMiniIsoBox = (gx, gy, w, h, zH, topC, leftC, rightC) => {
-    const tN = isoPt(gx, gy, zH), tE = isoPt(gx + w, gy, zH), tS = isoPt(gx + w, gy + h, zH), tW = isoPt(gx, gy + h, zH);
-    const bE = isoPt(gx + w, gy, 0), bS = isoPt(gx + w, gy + h, 0), bW = isoPt(gx, gy + h, 0);
+  // Helper for extruded 2.5D isometric boxes on the preview island
+  const drawMiniIsoBox = (gx, gy, w, h, zBase, zH, topC, leftC, rightC) => {
+    const zTop = zBase + zH;
+    const tN = isoPt(gx, gy, zTop), tE = isoPt(gx + w, gy, zTop), tS = isoPt(gx + w, gy + h, zTop), tW = isoPt(gx, gy + h, zTop);
+    const bE = isoPt(gx + w, gy, zBase), bS = isoPt(gx + w, gy + h, zBase), bW = isoPt(gx, gy + h, zBase);
     ctx.fillStyle = leftC; ctx.beginPath(); ctx.moveTo(tW.x, tW.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(bS.x, bS.y); ctx.lineTo(bW.x, bW.y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = rightC; ctx.beginPath(); ctx.moveTo(tS.x, tS.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(bE.x, bE.y); ctx.lineTo(bS.x, bS.y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = topC; ctx.beginPath(); ctx.moveTo(tN.x, tN.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(tW.x, tW.y); ctx.closePath(); ctx.fill();
   };
 
-  // Perimeter trees + 2x2 Central Landmark Hall
-  [[2, 2], [12, 2], [2, 12], [12, 12], [4, 11], [11, 5]].forEach(([tx, ty]) => {
-    drawMiniIsoBox(tx + 0.25, ty + 0.25, 0.5, 0.5, 9, theme.turfHi, theme.turfA, theme.turfB);
-  });
-  drawMiniIsoBox(6.2, 6.2, 2.6, 2.6, 12, theme.wallCol, theme.wallCol, '#94a3b8');
-  drawMiniIsoBox(6.1, 6.1, 2.8, 2.8, 17, theme.accent, theme.roofCol, '#1e293b');
+  if (theme.archType === 'NA') {
+    // Generic N/A shadowed monolith
+    drawMiniIsoBox(5.5, 5.5, 4, 4, 0, 14, '#475569', '#334155', '#1e293b');
+  } else {
+    // Perimeter Foliage
+    [[2, 2], [12, 2], [2, 12], [12, 12], [4, 11], [11, 5]].forEach(([tx, ty]) => {
+      drawMiniIsoBox(tx + 0.25, ty + 0.25, 0.5, 0.5, 0, 9, theme.turfHi, theme.turfA, theme.turfB);
+    });
+
+    if (theme.archType === 'BASE') {
+      // Base Town Hall (Crimson roof + belfry) & Wanderer Tent
+      drawMiniIsoBox(6.0, 6.0, 2.8, 2.8, 0, 12, '#ede8de', '#dcd6ca', '#b8b0a0');
+      drawMiniIsoBox(5.9, 5.9, 3.0, 3.0, 12, 6, '#f87171', '#dc2626', '#7f1d1d');
+      drawMiniIsoBox(6.2, 6.2, 1.0, 1.0, 18, 6, '#fef08a', '#facc15', '#a16207');
+      // Tent
+      drawMiniIsoBox(3.2, 7.2, 1.2, 1.2, 0, 7, '#fcd34d', '#d97706', '#92400e');
+    } else if (theme.archType === 'VERSAILLES') {
+      // Chateau de Versailles (Grand central Corps de Logis + flanking wings + gilded dome) & Peasant Hut
+      drawMiniIsoBox(5.2, 6.2, 4.6, 2.4, 0, 11, '#FAF3E6', '#EFE6D5', '#C9C0AF');
+      drawMiniIsoBox(5.1, 6.1, 4.8, 2.6, 11, 5, '#64748B', '#4A5568', '#2B323E');
+      drawMiniIsoBox(7.0, 6.8, 1.1, 1.1, 16, 6, '#FFF099', '#D4AF37', '#9E7E1E');
+      // Peasant Hut
+      drawMiniIsoBox(3.0, 7.2, 1.2, 1.2, 0, 6, '#D6AE68', '#C29B57', '#8F6F38');
+    } else if (theme.archType === 'ANTIQUETY') {
+      // Marble Acropolis (Stepped stylobate + white marble temple + gold acroterion) & Woven Canopy
+      drawMiniIsoBox(5.8, 5.8, 3.2, 3.2, 0, 4, '#FAF8F2', '#DED9CE', '#B8B2A6');
+      drawMiniIsoBox(6.2, 6.2, 2.4, 2.4, 4, 10, '#FAF8F2', '#E6E1D6', '#C4BEB2');
+      drawMiniIsoBox(6.1, 6.1, 2.6, 2.6, 14, 5, '#EB8668', '#C95B3B', '#963E25');
+      drawMiniIsoBox(7.0, 7.0, 0.8, 0.8, 19, 4, '#FFF2A6', '#E6B83A', '#B88A1E');
+      // Woven Canopy
+      drawMiniIsoBox(3.1, 7.2, 1.2, 1.2, 0, 6, '#D1A975', '#B89262', '#7A5634');
+    }
+  }
 
   ctx.restore();
 }
@@ -368,7 +430,6 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
 function renderScenarioLegendScreen(now, elapsedSec) {
   const active = THEME_CAROUSEL[state.selectedIdx];
 
-  // Deep starry twilight backdrop
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#040712');
   bg.addColorStop(0.5, '#0b132b');
@@ -381,14 +442,13 @@ function renderScenarioLegendScreen(now, elapsedSec) {
     ctx.fillRect(st.x, st.y, st.s, st.s);
   });
 
-  // Scenario Header
   drawTwilightCrystalText(active.title, W * 0.5, 44, 22, 1);
   ctx.font = `bold 9px ${PIXEL_FONT}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = active.accent;
   ctx.fillText(active.subtitle.toUpperCase(), W * 0.5, 72);
 
-  // Left Side: Miniature 2.5D Isometric Diorama Preview
+  // Left Side: 2.5D Isometric Diorama Preview
   drawIsoDioramaPreview(active, 235, 255, 22, 11, 1);
 
   // Right Side: Sprite Legend Card & Paragraph Narrative Description
@@ -399,7 +459,6 @@ function renderScenarioLegendScreen(now, elapsedSec) {
   ctx.lineWidth = 2;
   ctx.strokeRect(cardX + 0.5, cardY + 0.5, cardW - 1, cardH - 1);
 
-  // Paragraph Description (Word-wrapped cleanly inside card)
   ctx.textAlign = 'left';
   ctx.font = `8.5px ${PIXEL_FONT}`;
   ctx.fillStyle = '#e2e8f0';
@@ -417,7 +476,6 @@ function renderScenarioLegendScreen(now, elapsedSec) {
   });
   if (line.trim()) ctx.fillText(line.trim(), cardX + 16, ly);
 
-  // Divider
   const legTop = ly + 22;
   ctx.fillStyle = '#334155';
   ctx.fillRect(cardX + 16, legTop - 10, cardW - 32, 1);
@@ -425,18 +483,15 @@ function renderScenarioLegendScreen(now, elapsedSec) {
   ctx.font = `bold 9px ${PIXEL_FONT}`;
   ctx.fillText('SCENARIO SPRITE LEGEND', cardX + 16, legTop + 6);
 
-  // 4 Sprite Legend Swatches & Mechanics Breakdown
   const items = active.legend.length ? active.legend : THEME_CAROUSEL[0].legend;
   items.forEach((item, idx) => {
     const iy = legTop + 22 + idx * 44;
-    // Pixel swatch box
     ctx.fillStyle = '#090f1d';
     ctx.fillRect(cardX + 16, iy, 32, 32);
     ctx.strokeStyle = item.col;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(cardX + 16.5, iy + 0.5, 31, 31);
 
-    // Stylized pixel icon inside swatch
     ctx.fillStyle = item.col;
     if (item.role === 'HALL') {
       ctx.fillRect(cardX + 22, iy + 12, 20, 14);
@@ -460,7 +515,7 @@ function renderScenarioLegendScreen(now, elapsedSec) {
     ctx.fillText(item.desc, cardX + 58, iy + 26);
   });
 
-  // Bottom Loading Progress Bar (3.0s minimum hold + iframe ready check)
+  // Loading Progress Bar
   const prog = Math.min(1, elapsedSec / 3.0);
   const barW = 420, barH = 14;
   const barX = Math.floor((W - barW) * 0.5), barY = 476;
@@ -475,7 +530,7 @@ function renderScenarioLegendScreen(now, elapsedSec) {
   ctx.font = `bold 8px ${PIXEL_FONT}`;
   ctx.fillStyle = '#cbd5e1';
   ctx.fillText(
-    prog >= 1 && state.iframeReady ? 'ENTERING WORLD...' : 'LOADING SCENARIO PACK & ISOMETRIC ATLAS...',
+    prog >= 1 ? 'ENTERING WORLD...' : 'LOADING SCENARIO PACK & ISOMETRIC ATLAS...',
     W * 0.5,
     barY + 28
   );
@@ -502,7 +557,7 @@ function drawBuffaloLogoMatrix(cx, cy, pSize) {
 function loop(now) {
   state.tick++;
 
-  // 1. BuffaloHyde Creative Intro (No extra title)
+  // 1. BuffaloHyde Creative Intro
   if (state.phase === 'INTRO_LOGO') {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, W, H);
@@ -614,7 +669,7 @@ function loop(now) {
   } else if (state.phase === 'LOADING_LEGEND') {
     const el = (now - state.phaseStartTime) / 1000;
     renderScenarioLegendScreen(now, el);
-    if (el >= 3.2 && state.iframeReady) {
+    if (el >= 3.2) {
       state.phase = 'PLAYING';
       document.getElementById('menu-canvas').style.display = 'none';
       document.getElementById('game-frame').style.display = 'block';
