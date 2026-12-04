@@ -80,25 +80,27 @@ const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 const W = 960, H = 540;
-const PIXEL_FONT = '"Press Start 2P", "Courier New", monospace';
+const PIXEL_FONT = '"Press Start 2P", "Courier New', monospace';
 
 // ============================================================================
-// 10-SLOT SCENARIO CAROUSEL REGISTRY (WIRED TO ROOT REPO FILES)
+// TINY HEARTHS: THE COMPLETE STARTING 10 LINEUP
 // ============================================================================
 const THEME_CAROUSEL = [
   {
     id: 1,
     archType: 'BASE',
-    packId: '', // Boots game.html with built-in Base Sandbox defaults
-    title: 'BASE SANDBOX',
-    subtitle: 'Tiny Hearths — Core 2.5D Engine',
+    packId: '',
+    title: 'BASE MODE',
+    subtitle: 'Standard Balanced Map',
     status: 'READY',
     turfA: '#4d8f3a', turfB: '#396e29', turfHi: '#62ab49',
+    waterCol: null,
     crustSoilL: '#5c3a1e', crustSoilR: '#4a2e16',
     crustRockL: '#323b4d', crustRockR: '#272e3d',
     roofCol: '#dc2626', wallCol: '#ede8de', accent: '#fde047',
+    titleColors: { top: '#fef9c3', mid: '#fde047', low: '#ca8a04', bevel: '#422006' },
     underworldParticle: '#94a3b8',
-    description: 'Guide autonomous wanderers from humble pitched tents into a thriving self-governing town. Harvest timber, lay stone roads, balance wages and taxes, and tame wild herd animals.',
+    description: 'Baseline nomad-to-settler resource and building loop. Guide 3D Peg Men from humble pitched tents into a self-governing town with balanced wages, taxes, and roads.',
     legend: [
       { role: 'WANDERER', label: 'Wanderer', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
       { role: 'LEADER',   label: 'Leader',   desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
@@ -109,50 +111,201 @@ const THEME_CAROUSEL = [
   {
     id: 2,
     archType: 'VERSAILLES',
-    packId: 'scnpkg1.json', // Root GitHub file for Versailles, 1683
-    title: 'VERSAILLES, 1683',
-    subtitle: 'The Sun King’s Domain',
+    packId: 'scnpkg1.json',
+    title: 'VERSAILLES 1684',
+    subtitle: 'The Seine River',
     status: 'READY',
     turfA: '#3B7A47', turfB: '#265330', turfHi: '#58A65C',
+    waterCol: '#2563eb',
     crustSoilL: '#5C4028', crustSoilR: '#422D1B',
     crustRockL: '#B5AFA2', crustRockR: '#948E82',
     roofCol: '#4A5568', wallCol: '#FAF3E6', accent: '#D4AF37',
+    titleColors: { top: '#fef3c7', mid: '#D4AF37', low: '#1e3a8a', bevel: '#172554' },
     underworldParticle: '#F7E396',
-    description: 'Under Louis XIV, serfs clear manicured gardens and quarry French limestone to raise the Chateau de Versailles. Heavy royal taxes fill the crown treasury while R.C. Priests tend the Cathedrale.',
+    description: 'High Tax / Free Feasts: King Louis enforces strict rules & heavy royal taxes along the Seine River, while Dining Halls cost 0 raw materials to build and run once the Atelier stands.',
     legend: [
       { role: 'WANDERER', label: 'Serf',        desc: 'Dwells in Peasant Huts; recruited by Priests.', col: '#9E8360' },
-      { role: 'LEADER',   label: 'Louis XIV',   desc: 'Defaults to Strict tax seizures; every 2 pts taxed.', col: '#1B3B73' },
-      { role: 'HERD',     label: 'Cattle Ox',   desc: 'Led by Priests to Cathedrale for Cattle Shelter.', col: '#8C583A' },
-      { role: 'HALL',     label: 'Versailles',  desc: 'Baroque palace; Cathedrale is 0 Raw after Atelier.', col: '#D4AF37' }
+      { role: 'LEADER',   label: 'Louis XIV',   desc: 'Strict seizures by default; every 2 pts taxed.', col: '#1B3B73' },
+      { role: 'HERD',     label: 'Cattle Ox',   desc: 'Led by Priests to Cathédrale for Shelter.', col: '#8C583A' },
+      { role: 'HALL',     label: 'Versailles',  desc: 'Baroque palace; Dining costs 0 Raw after Atelier.', col: '#D4AF37' }
     ]
   },
   {
     id: 3,
-    archType: 'ANTIQUETY',
-    packId: 'scnpkg2.json', // Root GitHub file for Antiquety
-    title: 'ANTIQUETY',
-    subtitle: 'Fertile Crescent & Marble Polis',
+    archType: 'ANTIQUITY',
+    packId: 'scnpkg2.json',
+    title: 'ANTIQUITY',
+    subtitle: 'The Euphrates River',
     status: 'READY',
-    turfA: '#489652', turfB: '#2E6B38', turfHi: '#70BA68',
+    turfA: '#489652', turfB: '#C2AC86', turfHi: '#70BA68',
+    waterCol: '#0284c7',
     crustSoilL: '#9C5A38', crustSoilR: '#784226',
     crustRockL: '#EAE6DC', crustRockR: '#C4BEB2',
     roofCol: '#C95B3B', wallCol: '#FAF8F2', accent: '#E6B83A',
+    titleColors: { top: '#FAF8F2', mid: '#E6B83A', low: '#C95B3B', bevel: '#5c2314' },
     underworldParticle: '#FFE89E',
-    description: 'From Mesopotamian camel-hair canopies to colonnaded marble poleis, guide nomads and toga-clad Citizens beneath Caesar’s Acropolis. Offer Goats at the Temple altar or pen them at the Agora.',
+    description: 'Temple Herd Economy & River Decay: Herds process strictly through the Ziggurat/Temple; harvestable plants spawn densely near the fertile Euphrates and thin out into arid sand with distance.',
     legend: [
-      { role: 'WANDERER', label: 'Wanderer', desc: 'Nomadic herder in camel-hair burlap canopy.', col: '#B89262' },
-      { role: 'LEADER',   label: 'Caesar',   desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#781D4E' },
-      { role: 'HERD',     label: 'Goat',     desc: 'Merchants fence on-site; Priests light Temple fire.', col: '#E8DEC8' },
-      { role: 'HALL',     label: 'Acropolis',desc: 'Sacred Temple fire stops hunger when gathering Raw.', col: '#2B7BBA' }
+      { role: 'WANDERER', label: 'Nomad',    desc: 'Forages dense flora along the Euphrates banks.', col: '#B89262' },
+      { role: 'LEADER',   label: 'Archon',   desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#781D4E' },
+      { role: 'HERD',     label: 'Herd',     desc: 'Processed strictly through the Temple altar.', col: '#E8DEC8' },
+      { role: 'HALL',     label: 'Ziggurat', desc: 'Mudbrick & marble citadel anchoring river trade.', col: '#2B7BBA' }
     ]
   },
-  { id: 4,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
-  { id: 5,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
-  { id: 6,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
-  { id: 7,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
-  { id: 8,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
-  { id: 9,  archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] },
-  { id: 10, archType: 'NA', packId: '', title: 'N/A', subtitle: 'Coming Soon', status: 'COMING SOON', turfA: '#2d3748', turfB: '#1a202c', turfHi: '#4a5568', crustSoilL: '#1e293b', crustSoilR: '#0f172a', roofCol: '#334155', wallCol: '#475569', accent: '#64748b', underworldParticle: '#475569', description: '', legend: [] }
+  {
+    id: 4,
+    archType: 'CAVE',
+    packId: 'scnpkg3.json',
+    title: 'THE CAVE',
+    subtitle: 'Shadowed Cavern & Wilds',
+    status: 'COMING SOON',
+    turfA: '#334155', turfB: '#1e293b', turfHi: '#475569',
+    waterCol: null,
+    crustSoilL: '#292524', crustSoilR: '#1c1917',
+    crustRockL: '#44403c', crustRockR: '#292524',
+    roofCol: '#ea580c', wallCol: '#78716c', accent: '#fb923c',
+    titleColors: { top: '#fed7aa', mid: '#fb923c', low: '#9a3412', bevel: '#292524' },
+    underworldParticle: '#fb923c',
+    description: 'Reverse Progression: Start settled inside a shadowed stone cavern; you must disband and force all units (including the Leader) out into the wilds to wander and unlock true tech.',
+    legend: [
+      { role: 'WANDERER', label: 'Wanderer', desc: 'Ventures beyond cave shadows to discover tech.', col: '#fb923c' },
+      { role: 'LEADER',   label: 'Philosopher',desc: 'Must step down to wander and unlock enlightenment.', col: '#facc15' },
+      { role: 'HERD',     label: 'Wild Beast',desc: 'Roams the sunlit wilds outside the cavern.', col: '#a8a29e' },
+      { role: 'HALL',     label: 'Cavern Hearth',desc: 'Starting stone shelter; disband to progress.', col: '#ea580c' }
+    ]
+  },
+  {
+    id: 5,
+    archType: 'VIKING',
+    packId: 'scnpkg4.json',
+    title: "FJORD'S",
+    subtitle: 'Coastal Fjords & Snowfields',
+    status: 'COMING SOON',
+    turfA: '#cbd5e1', turfB: '#94a3b8', turfHi: '#f8fafc',
+    waterCol: '#0369a1',
+    crustSoilL: '#334155', crustSoilR: '#1e293b',
+    crustRockL: '#475569', crustRockR: '#334155',
+    roofCol: '#15803d', wallCol: '#78350f', accent: '#38bdf8',
+    titleColors: { top: '#f0f9ff', mid: '#7dd3fc', low: '#0369a1', bevel: '#0c4a6e' },
+    underworldParticle: '#bae6fd',
+    description: 'Dual-Biome Split: Coastal Vikings build timber longhouses and sail the fjords, while nomadic Sámi herders hunt and guide reindeer across inland snowfields without ever settling.',
+    legend: [
+      { role: 'WANDERER', label: 'Sámi Nomad', desc: 'Hunts & herds inland tundra without settling.', col: '#38bdf8' },
+      { role: 'LEADER',   label: 'Jarl',       desc: 'Governs coastal fjord longhouses & shipwrights.', col: '#eab308' },
+      { role: 'HERD',     label: 'Reindeer',   desc: 'Traverses deep snowfields at high speed.', col: '#e2e8f0' },
+      { role: 'HALL',     label: 'Mead Hall',  desc: 'Turf-roofed Viking hall anchored by the fjord.', col: '#15803d' }
+    ]
+  },
+  {
+    id: 6,
+    archType: 'SOGDIAN',
+    packId: 'scnpkg5.json',
+    title: 'SILK ROAD',
+    subtitle: 'Arid Desert & Oases',
+    status: 'COMING SOON',
+    turfA: '#d97706', turfB: '#b45309', turfHi: '#fbbf24',
+    waterCol: '#0d9488',
+    crustSoilL: '#92400e', crustSoilR: '#78350f',
+    crustRockL: '#d6d3d1', crustRockR: '#a8a29e',
+    roofCol: '#b45309', wallCol: '#fef3c7', accent: '#2dd4bf',
+    titleColors: { top: '#fef3c7', mid: '#f59e0b', low: '#0d9488', bevel: '#451a03' },
+    underworldParticle: '#fde68a',
+    description: 'Scarcity & Distance: Oasis tiles yield only 1 harvest (instead of 2), and your fixed Silk Road city spawns on the far opposite edge of the desert from raw material groves.',
+    legend: [
+      { role: 'WANDERER', label: 'Caravaneer', desc: 'Crosses long desert routes between oases.', col: '#d97706' },
+      { role: 'LEADER',   label: 'Satrap',     desc: 'Manages long-haul logistics & road networks.', col: '#facc15' },
+      { role: 'HERD',     label: 'Camel',      desc: 'Essential pack speed across wide arid sands.', col: '#fde68a' },
+      { role: 'HALL',     label: 'Caravanserai',desc: 'Mud-walled Silk Road hub opposite raw oases.', col: '#0d9488' }
+    ]
+  },
+  {
+    id: 7,
+    archType: 'RED_RIVER',
+    packId: 'scnpkg6.json',
+    title: 'RIVIÈRE ROUGE',
+    subtitle: 'Prairie & Riverfront Strips',
+    status: 'COMING SOON',
+    turfA: '#65a30d', turfB: '#4d7c0f', turfHi: '#a3e635',
+    waterCol: '#1d4ed8',
+    crustSoilL: '#451a03', crustSoilR: '#292524',
+    crustRockL: '#57534e', crustRockR: '#44403c',
+    roofCol: '#991b1b', wallCol: '#92400e', accent: '#f87171',
+    titleColors: { top: '#fee2e2', mid: '#ef4444', low: '#991b1b', bevel: '#3b0712' },
+    underworldParticle: '#fca5a5',
+    description: 'Land-Claim Race: Wintering Bois-Brûlés must stake and claim territory early along the Red River or lose access to narrow river-lot farms and prairie bison runs.',
+    legend: [
+      { role: 'WANDERER', label: 'Bois-Brûlé', desc: 'Races to stake narrow riverfront lot strips.', col: '#dc2626' },
+      { role: 'LEADER',   label: 'Captain',    desc: 'Coordinates Red River cart brigades & claims.', col: '#facc15' },
+      { role: 'HERD',     label: 'Bison',      desc: 'Prairie herds supplying pemmican & hides.', col: '#78350f' },
+      { role: 'HALL',     label: 'Log Fort',   desc: 'Timber trading post anchoring river lots.', col: '#991b1b' }
+    ]
+  },
+  {
+    id: 8,
+    archType: 'GREAT_LAKES',
+    packId: 'scnpkg7.json',
+    title: 'BANANA GROVE',
+    subtitle: 'Savanna & Highland Hills',
+    status: 'COMING SOON',
+    turfA: '#4d7c0f', turfB: '#3f6212', turfHi: '#84cc16',
+    waterCol: '#0284c7',
+    crustSoilL: '#7c2d12', crustSoilR: '#431407',
+    crustRockL: '#57534e', crustRockR: '#292524',
+    roofCol: '#a16207', wallCol: '#d6d3d1', accent: '#a3e635',
+    titleColors: { top: '#ecfccb', mid: '#a3e635', low: '#4d7c0f', bevel: '#1a2e05' },
+    underworldParticle: '#bef264',
+    description: 'Fluid Role-Swapping: Across fertile banana groves and highland cattle kraals, Bantu units freely toggle between settled Farmer and mobile Herder states with 0 recruitment cost.',
+    legend: [
+      { role: 'WANDERER', label: 'Herder',     desc: 'Tends cattle kraals; swaps to Farmer for 0 cost.', col: '#84cc16' },
+      { role: 'LEADER',   label: 'Mwami',      desc: 'Balances highland banana groves & cattle wealth.', col: '#facc15' },
+      { role: 'HERD',     label: 'Ankole Ox',  desc: 'Long-horned cattle central to kraal prosperity.', col: '#fef3c7' },
+      { role: 'HALL',     label: 'Royal Kraal',desc: 'Highland enclosure uniting farmers & herders.', col: '#a16207' }
+    ]
+  },
+  {
+    id: 9,
+    archType: 'ATOLL',
+    packId: 'scnpkg8.json',
+    title: 'ATOLL',
+    subtitle: 'Central Volcano & Outer Atolls',
+    status: 'COMING SOON',
+    turfA: '#16a34a', turfB: '#15803d', turfHi: '#4ade80',
+    waterCol: '#06b6d4',
+    crustSoilL: '#44403c', crustSoilR: '#292524',
+    crustRockL: '#1c1917', crustRockR: '#0c0a09',
+    roofCol: '#ca8a04', wallCol: '#fef9c3', accent: '#22d3ee',
+    titleColors: { top: '#cffafe', mid: '#22d3ee', low: '#0284c7', bevel: '#083344' },
+    underworldParticle: '#67e8f9',
+    description: 'Island Hopping: Mainland volcanic taro growers rely on Arioi voyagers who paddle outrigger canoes across turquoise lagoons to pitch temporary camps on outer coral islets.',
+    legend: [
+      { role: 'WANDERER', label: 'Arioi',      desc: 'Voyages to outer atolls to pitch temporary camps.', col: '#22d3ee' },
+      { role: 'LEADER',   label: 'Ari’i',      desc: 'Directs lagoon trade between peak & outer islets.', col: '#facc15' },
+      { role: 'HERD',     label: 'Outrigger',  desc: 'Speeds lagoon crossings between island rings.', col: '#fef08a' },
+      { role: 'HALL',     label: 'Marae',      desc: 'Volcanic stone temple overlooking the lagoon.', col: '#ca8a04' }
+    ]
+  },
+  {
+    id: 10,
+    archType: 'ANDES',
+    packId: 'scnpkg9.json',
+    title: 'ANDES',
+    subtitle: 'Elevation Frost Line',
+    status: 'COMING SOON',
+    turfA: '#65a30d', turfB: '#a8a29e', turfHi: '#e2e8f0',
+    waterCol: null,
+    crustSoilL: '#57534e', crustSoilR: '#44403c',
+    crustRockL: '#78716c', crustRockR: '#57534e',
+    roofCol: '#b91c1c', wallCol: '#e7e5e4', accent: '#f87171',
+    titleColors: { top: '#ffffff', mid: '#fca5a5', low: '#b91c1c', bevel: '#450a0a' },
+    underworldParticle: '#e2e8f0',
+    description: 'Altitude Zoning: Stone terrace crops grow strictly below the elevation frost line, while high-altitude Puna herders tend llamas above it (herd animals cannot enter town zones).',
+    legend: [
+      { role: 'WANDERER', label: 'Puna Herder',desc: 'Tends llamas above the frost line on ichu grass.', col: '#f87171' },
+      { role: 'LEADER',   label: 'Kuraka',     desc: 'Coordinates vertical trade across terrace zones.', col: '#facc15' },
+      { role: 'HERD',     label: 'Llama',      desc: 'Hauls high-altitude goods; restricted from town.', col: '#f5f5f4' },
+      { role: 'HALL',     label: 'Stone Citadel',desc: 'Ashlar terrace fortress below the frost line.', col: '#b91c1c' }
+    ]
+  }
 ];
 
 const SPACE_STARS = Array.from({ length: 72 }, (_, i) => ({
@@ -167,7 +320,7 @@ const UNDERWORLD_PARTICLES = Array.from({ length: 34 }, (_, i) => ({
   u: ((i * 37) % 100) / 100,
   edge: i % 2,
   fallDist: ((i * 29) % 75),
-  spd: 0.25 + (i % 4) * 0.12,
+  spd: 0.08 + (i % 4) * 0.035,
   size: (i % 2) + 2
 }));
 
@@ -224,9 +377,16 @@ function playBuffaloHerdRumble() {
 }
 
 // ============================================================================
-// TWILIGHT CRYSTAL-GLASS FONT RENDERER
+// STYLIZED ARCADE PIXEL TITLE FONT (SUPPORTS LEVEL-APPROPRIATE COLOR SETS)
 // ============================================================================
-function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0) {
+const DEFAULT_CRYSTAL_COLORS = {
+  top: '#e0f2fe',
+  mid: '#a5b4fc',
+  low: '#6366f1',
+  bevel: '#312e81'
+};
+
+function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0, colors = DEFAULT_CRYSTAL_COLORS) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.font = `bold ${fontPx}px ${PIXEL_FONT}`;
@@ -236,7 +396,7 @@ function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0) {
   const depth = Math.max(2, Math.round(fontPx * 0.12));
   ctx.fillStyle = '#070b19';
   for (let d = 1; d <= depth + 1; d++) ctx.fillText(text, Math.round(cx + d), Math.round(cy + d));
-  ctx.fillStyle = '#312e81';
+  ctx.fillStyle = colors.bevel;
   for (let d = 1; d <= depth; d++) ctx.fillText(text, Math.round(cx + d), Math.round(cy + d - 1));
 
   [[-2, 0], [2, 0], [0, -2], [0, 2]].forEach(([ox, oy]) => {
@@ -245,10 +405,10 @@ function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0) {
   });
 
   const grad = ctx.createLinearGradient(0, cy - fontPx * 0.5, 0, cy + fontPx * 0.5);
-  grad.addColorStop(0, '#e0f2fe');
-  grad.addColorStop(0.45, '#a5b4fc');
-  grad.addColorStop(0.55, '#6366f1');
-  grad.addColorStop(1, '#c7d2fe');
+  grad.addColorStop(0, colors.top);
+  grad.addColorStop(0.45, colors.mid);
+  grad.addColorStop(0.65, colors.low);
+  grad.addColorStop(1, colors.mid);
   ctx.fillStyle = grad;
   ctx.fillText(text, Math.round(cx), Math.round(cy));
 
@@ -293,7 +453,6 @@ function startThemeLoadSequence() {
   state.phase = 'LAUNCH_FADE_TO_BLACK';
   state.phaseStartTime = performance.now();
 
-  // Preload game.html?pack=<packId> in the hidden iframe behind the legend screen
   const frame = document.getElementById('game-frame');
   frame.src = item.packId ? `game.html?pack=${encodeURIComponent(item.packId)}` : 'game.html';
 }
@@ -308,7 +467,7 @@ function returnToCarousel() {
 }
 
 // ============================================================================
-// 2.5D ISOMETRIC FLOATING SQUARE ISLAND DIORAMA (PER-SCENARIO ARCHITECTURE)
+// 2.5D ISOMETRIC FLOATING SQUARE ISLAND DIORAMA (ALL 10 STARTING THEMES)
 // ============================================================================
 function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.0) {
   const cols = 15, rows = 15;
@@ -349,7 +508,7 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
   drawCliff(pSouth, pTip, theme.turfHi, theme.crustSoilL, theme.crustRockL);
   drawCliff(pTip, pEast, theme.turfA, theme.crustSoilR, theme.crustRockR);
 
-  // Dithered Underworld Particles falling into the void
+  // Slow, hypnotic dithered Underworld Particles falling into the void
   UNDERWORLD_PARTICLES.forEach(p => {
     p.fallDist = (p.fallDist + p.spd) % 72;
     const edgeA = p.edge === 0 ? pSouth : pTip;
@@ -364,20 +523,42 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
   });
   ctx.globalAlpha = alpha;
 
-  // 15x15 Isometric Diamond Tiles
+  // 15x15 Isometric Terrain Tiles
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const tN = isoPt(x, y), tE = isoPt(x + 1, y), tS = isoPt(x + 1, y + 1), tW = isoPt(x, y + 1);
       ctx.beginPath();
       ctx.moveTo(tN.x, tN.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(tW.x, tW.y);
       ctx.closePath();
-      const isRoad = theme.archType !== 'NA' && ((y === 9 && x >= 3 && x <= 11) || (x === 7 && y >= 5 && y <= 12));
-      ctx.fillStyle = isRoad ? '#cbd5e1' : (((x + y) & 1) === 0 ? theme.turfA : theme.turfB);
+
+      let tileCol = ((x + y) & 1) === 0 ? theme.turfA : theme.turfB;
+
+      if (theme.archType === 'VERSAILLES' && (x === 3 || x === 4)) {
+        tileCol = theme.waterCol; // The Seine River
+      } else if (theme.archType === 'ANTIQUITY') {
+        if (x === 2 || x === 3) tileCol = theme.waterCol; // The Euphrates River
+        else if (x <= 6) tileCol = ((x + y) & 1) === 0 ? theme.turfA : '#3d8247';
+        else tileCol = ((x + y) & 1) === 0 ? '#decba8' : theme.turfB;
+      } else if (theme.archType === 'VIKING' && (x <= 3 || y >= 12)) {
+        tileCol = theme.waterCol;
+      } else if (theme.archType === 'SOGDIAN' && ((x === 3 && y === 3) || (x === 4 && y === 3) || (x === 3 && y === 11))) {
+        tileCol = theme.waterCol;
+      } else if (theme.archType === 'RED_RIVER' && (x === 2 || x === 3)) {
+        tileCol = theme.waterCol;
+      } else if (theme.archType === 'ATOLL') {
+        const distCenter = Math.hypot(x - 7, y - 7);
+        if (distCenter > 3.6 && distCenter < 5.6) tileCol = theme.waterCol;
+      } else if (theme.archType === 'ANDES') {
+        tileCol = (x + y < 12) ? '#f8fafc' : (((x + y) & 1) === 0 ? theme.turfA : '#4d7c0f');
+      } else if ((y === 9 && x >= 3 && x <= 11) || (x === 7 && y >= 5 && y <= 12)) {
+        tileCol = '#cbd5e1';
+      }
+
+      ctx.fillStyle = tileCol;
       ctx.fill();
     }
   }
 
-  // Helper for extruded 2.5D isometric boxes on the preview island
   const drawMiniIsoBox = (gx, gy, w, h, zBase, zH, topC, leftC, rightC) => {
     const zTop = zBase + zH;
     const tN = isoPt(gx, gy, zTop), tE = isoPt(gx + w, gy, zTop), tS = isoPt(gx + w, gy + h, zTop), tW = isoPt(gx, gy + h, zTop);
@@ -387,38 +568,27 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
     ctx.fillStyle = topC; ctx.beginPath(); ctx.moveTo(tN.x, tN.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(tW.x, tW.y); ctx.closePath(); ctx.fill();
   };
 
-  if (theme.archType === 'NA') {
-    // Generic N/A shadowed monolith
-    drawMiniIsoBox(5.5, 5.5, 4, 4, 0, 14, '#475569', '#334155', '#1e293b');
+  if (theme.archType === 'VERSAILLES') {
+    drawMiniIsoBox(6.2, 5.5, 4.4, 2.5, 0, 11, '#FAF3E6', '#EFE6D5', '#C9C0AF');
+    drawMiniIsoBox(6.1, 5.4, 4.6, 2.7, 11, 5, '#64748B', '#4A5568', '#2B323E');
+    drawMiniIsoBox(7.8, 6.2, 1.1, 1.1, 16, 6, '#FFF099', '#D4AF37', '#9E7E1E');
+    drawMiniIsoBox(5.2, 9.0, 1.2, 1.2, 0, 6, '#D6AE68', '#C29B57', '#8F6F38');
+  } else if (theme.archType === 'ANTIQUITY') {
+    drawMiniIsoBox(5.8, 5.8, 3.4, 3.4, 0, 5, '#E6B83A', '#C95B3B', '#963E25');
+    drawMiniIsoBox(6.3, 6.3, 2.4, 2.4, 5, 6, '#FAF8F2', '#DED9CE', '#B8B2A6');
+    drawMiniIsoBox(6.8, 6.8, 1.4, 1.4, 11, 5, '#FFF2A6', '#2B7BBA', '#1B5180');
+  } else if (theme.archType === 'ATOLL') {
+    drawMiniIsoBox(5.6, 5.6, 3.8, 3.8, 0, 14, '#57534e', '#44403c', '#292524');
+    drawMiniIsoBox(6.6, 6.6, 1.8, 1.8, 14, 3, '#fb923c', '#ea580c', '#9a3412');
+  } else if (theme.archType === 'ANDES') {
+    drawMiniIsoBox(3.5, 3.5, 4.0, 4.0, 0, 16, '#f8fafc', '#cbd5e1', '#94a3b8');
+    drawMiniIsoBox(8.5, 8.5, 2.6, 2.6, 0, 9, '#e7e5e4', '#a8a29e', '#78716c');
   } else {
-    // Perimeter Foliage
-    [[2, 2], [12, 2], [2, 12], [12, 12], [4, 11], [11, 5]].forEach(([tx, ty]) => {
+    [[2, 2], [12, 2], [2, 12], [12, 12]].forEach(([tx, ty]) => {
       drawMiniIsoBox(tx + 0.25, ty + 0.25, 0.5, 0.5, 0, 9, theme.turfHi, theme.turfA, theme.turfB);
     });
-
-    if (theme.archType === 'BASE') {
-      // Base Town Hall (Crimson roof + belfry) & Wanderer Tent
-      drawMiniIsoBox(6.0, 6.0, 2.8, 2.8, 0, 12, '#ede8de', '#dcd6ca', '#b8b0a0');
-      drawMiniIsoBox(5.9, 5.9, 3.0, 3.0, 12, 6, '#f87171', '#dc2626', '#7f1d1d');
-      drawMiniIsoBox(6.2, 6.2, 1.0, 1.0, 18, 6, '#fef08a', '#facc15', '#a16207');
-      // Tent
-      drawMiniIsoBox(3.2, 7.2, 1.2, 1.2, 0, 7, '#fcd34d', '#d97706', '#92400e');
-    } else if (theme.archType === 'VERSAILLES') {
-      // Chateau de Versailles (Grand central Corps de Logis + flanking wings + gilded dome) & Peasant Hut
-      drawMiniIsoBox(5.2, 6.2, 4.6, 2.4, 0, 11, '#FAF3E6', '#EFE6D5', '#C9C0AF');
-      drawMiniIsoBox(5.1, 6.1, 4.8, 2.6, 11, 5, '#64748B', '#4A5568', '#2B323E');
-      drawMiniIsoBox(7.0, 6.8, 1.1, 1.1, 16, 6, '#FFF099', '#D4AF37', '#9E7E1E');
-      // Peasant Hut
-      drawMiniIsoBox(3.0, 7.2, 1.2, 1.2, 0, 6, '#D6AE68', '#C29B57', '#8F6F38');
-    } else if (theme.archType === 'ANTIQUETY') {
-      // Marble Acropolis (Stepped stylobate + white marble temple + gold acroterion) & Woven Canopy
-      drawMiniIsoBox(5.8, 5.8, 3.2, 3.2, 0, 4, '#FAF8F2', '#DED9CE', '#B8B2A6');
-      drawMiniIsoBox(6.2, 6.2, 2.4, 2.4, 4, 10, '#FAF8F2', '#E6E1D6', '#C4BEB2');
-      drawMiniIsoBox(6.1, 6.1, 2.6, 2.6, 14, 5, '#EB8668', '#C95B3B', '#963E25');
-      drawMiniIsoBox(7.0, 7.0, 0.8, 0.8, 19, 4, '#FFF2A6', '#E6B83A', '#B88A1E');
-      // Woven Canopy
-      drawMiniIsoBox(3.1, 7.2, 1.2, 1.2, 0, 6, '#D1A975', '#B89262', '#7A5634');
-    }
+    drawMiniIsoBox(6.2, 6.2, 2.8, 2.8, 0, 11, theme.wallCol, theme.wallCol, '#94a3b8');
+    drawMiniIsoBox(6.1, 6.1, 3.0, 3.0, 11, 5, theme.accent, theme.roofCol, '#1e293b');
   }
 
   ctx.restore();
@@ -442,16 +612,14 @@ function renderScenarioLegendScreen(now, elapsedSec) {
     ctx.fillRect(st.x, st.y, st.s, st.s);
   });
 
-  drawTwilightCrystalText(active.title, W * 0.5, 44, 22, 1);
+  drawTwilightCrystalText(active.title, W * 0.5, 44, 22, 1, active.titleColors);
   ctx.font = `bold 9px ${PIXEL_FONT}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = active.accent;
   ctx.fillText(active.subtitle.toUpperCase(), W * 0.5, 72);
 
-  // Left Side: 2.5D Isometric Diorama Preview
   drawIsoDioramaPreview(active, 235, 255, 22, 11, 1);
 
-  // Right Side: Sprite Legend Card & Paragraph Narrative Description
   const cardX = 435, cardY = 104, cardW = 475, cardH = 338;
   ctx.fillStyle = 'rgba(12, 20, 38, 0.92)';
   ctx.fillRect(cardX, cardY, cardW, cardH);
@@ -515,7 +683,6 @@ function renderScenarioLegendScreen(now, elapsedSec) {
     ctx.fillText(item.desc, cardX + 58, iy + 26);
   });
 
-  // Loading Progress Bar
   const prog = Math.min(1, elapsedSec / 3.0);
   const barW = 420, barH = 14;
   const barX = Math.floor((W - barW) * 0.5), barY = 476;
@@ -557,7 +724,7 @@ function drawBuffaloLogoMatrix(cx, cy, pSize) {
 function loop(now) {
   state.tick++;
 
-  // 1. BuffaloHyde Creative Intro
+  // 1. BuffaloHyde Creative Intro (Clean Fade-In / Fade-Out Loading Screen)
   if (state.phase === 'INTRO_LOGO') {
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, W, H);
@@ -572,20 +739,20 @@ function loop(now) {
       ctx.fillText('CLICK TO ENTER', W * 0.5, H * 0.5 + 142);
     } else {
       const el = (now - state.introStartTime) / 1000;
-      const ease = Math.min(1, el / 0.85);
-      const scale = 1 - Math.pow(1 - ease, 3);
-      const rot = (1 - scale) * Math.PI * 2;
+      let logoAlpha = 1.0;
+      if (el < 1.2) logoAlpha = el / 1.2;
+      else if (el > 2.4) logoAlpha = Math.max(0, 1 - (el - 2.4) / 0.8);
+
       ctx.save();
-      ctx.translate(W * 0.5, H * 0.5 - 12);
-      ctx.rotate(rot);
-      ctx.scale(scale, scale);
-      drawBuffaloLogoMatrix(0, 0, 8);
+      ctx.globalAlpha = logoAlpha;
+      drawBuffaloLogoMatrix(W * 0.5, H * 0.5 - 12, 8);
       ctx.fillStyle = BFH_PALETTE['4'];
       ctx.font = `bold 18px ${PIXEL_FONT}`;
       ctx.textAlign = 'center';
-      ctx.fillText('BUFFALOHYDE CREATIVE', 0, 116);
+      ctx.fillText('BUFFALOHYDE CREATIVE', W * 0.5, H * 0.5 + 104);
       ctx.restore();
-      if (el >= 1.8) {
+
+      if (el >= 3.2) {
         state.phase = 'CAROUSEL_REVEAL';
         state.phaseStartTime = now;
       }
@@ -599,58 +766,63 @@ function loop(now) {
     uiHitBoxes = [];
     const el = (now - state.phaseStartTime) / 1000;
     const starAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.min(1, el / 0.9);
-    const titleAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.max(0, Math.min(1, (el - 0.5) / 0.9));
+    const titleAlpha = state.phase === 'CAROUSEL_READY' ? 0.78 : Math.max(0, Math.min(0.78, (el - 0.5) / 0.9));
     const dioAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.max(0, Math.min(1, (el - 1.1) / 1.0));
-    const ctrlAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.max(0, Math.min(1, (el - 1.8) / 0.7));
+    const ctrlAlpha = state.phase === 'CAROUSEL_READY' ? 0.82 : Math.max(0, Math.min(0.82, (el - 1.8) / 0.7));
     if (state.phase === 'CAROUSEL_REVEAL' && el >= 2.6) state.phase = 'CAROUSEL_READY';
 
     ctx.fillStyle = '#03050a';
     ctx.fillRect(0, 0, W, H);
 
+    // Hypnotic staggered star glow
     ctx.save();
     ctx.globalAlpha = starAlpha;
-    SPACE_STARS.forEach(st => {
-      const tw = 0.65 + 0.35 * Math.sin(now * 0.003 + st.twinklePhase);
-      ctx.fillStyle = `rgba(226, 232, 240, ${(st.alpha * tw).toFixed(2)})`;
+    SPACE_STARS.forEach((st, i) => {
+      const wave = Math.pow(Math.max(0, Math.sin(now * 0.0011 + st.twinklePhase + i * 0.37)), 4);
+      const a = Math.min(1, st.alpha * 0.45 + wave * 0.75);
+      ctx.fillStyle = `rgba(226, 232, 240, ${a.toFixed(2)})`;
       ctx.fillRect(st.x, st.y, st.s, st.s);
     });
     ctx.restore();
 
-    if (titleAlpha > 0) drawTwilightCrystalText('TINY HEARTHS', W * 0.5, 44, 26, titleAlpha);
-
     const active = THEME_CAROUSEL[state.selectedIdx];
+
+    // Main Title ("TINY HEARTHS") + Level Title directly below in matching stylized font & level color set
+    if (titleAlpha > 0) {
+      drawTwilightCrystalText('TINY HEARTHS', W * 0.5, 40, 26, titleAlpha, DEFAULT_CRYSTAL_COLORS);
+      drawTwilightCrystalText(active.title, W * 0.5, 76, 15, titleAlpha, active.titleColors);
+    }
+
+    // 2.5D Isometric Floating Island Diorama (No subtext underneath)
     if (dioAlpha > 0) {
-      drawIsoDioramaPreview(active, W * 0.5, 252, 26, 13, dioAlpha);
-      ctx.save();
-      ctx.globalAlpha = dioAlpha;
-      ctx.textAlign = 'center';
-      ctx.font = `bold 11px ${PIXEL_FONT}`;
-      ctx.fillStyle = active.accent;
-      ctx.fillText(active.title, W * 0.5, 368);
-      ctx.font = `8px ${PIXEL_FONT}`;
-      ctx.fillStyle = active.status === 'READY' ? '#4ade80' : '#94a3b8';
-      ctx.fillText(`${active.subtitle} (${String(active.id).padStart(2, '0')}/10)`, W * 0.5, 386);
-      ctx.restore();
+      drawIsoDioramaPreview(active, W * 0.5, 290, 28, 14, dioAlpha);
     }
 
     if (ctrlAlpha > 0) {
-      const leftBox = { x: W * 0.5 - 260, y: 215, w: 48, h: 48 };
-      const rightBox = { x: W * 0.5 + 212, y: 215, w: 48, h: 48 };
-      drawTwilightCrystalText('◄', leftBox.x + 24, leftBox.y + 24, 24, ctrlAlpha);
-      drawTwilightCrystalText('►', rightBox.x + 24, rightBox.y + 24, 24, ctrlAlpha);
+      const leftBox = { x: W * 0.5 - 260, y: 225, w: 48, h: 48 };
+      const rightBox = { x: W * 0.5 + 212, y: 225, w: 48, h: 48 };
+      drawTwilightCrystalText('◄', leftBox.x + 24, leftBox.y + 24, 24, ctrlAlpha, DEFAULT_CRYSTAL_COLORS);
+      drawTwilightCrystalText('►', rightBox.x + 24, rightBox.y + 24, 24, ctrlAlpha, DEFAULT_CRYSTAL_COLORS);
       uiHitBoxes.push({ ...leftBox, fn: () => selectCarouselIndex(state.selectedIdx - 1) });
       uiHitBoxes.push({ ...rightBox, fn: () => selectCarouselIndex(state.selectedIdx + 1) });
 
       const isReady = active.status === 'READY';
-      const startBtn = { x: W * 0.5 - 116, y: 416, w: 232, h: 46 };
+      const startBtn = { x: W * 0.5 - 116, y: 422, w: 232, h: 46 };
       ctx.save();
       ctx.globalAlpha = ctrlAlpha;
-      ctx.fillStyle = isReady ? 'rgba(30, 41, 82, 0.85)' : 'rgba(15, 23, 42, 0.7)';
+      ctx.fillStyle = isReady ? 'rgba(30, 41, 82, 0.72)' : 'rgba(15, 23, 42, 0.58)';
       ctx.fillRect(startBtn.x, startBtn.y, startBtn.w, startBtn.h);
-      ctx.strokeStyle = isReady ? '#a5b4fc' : '#334155';
+      ctx.strokeStyle = isReady ? active.accent : '#334155';
       ctx.lineWidth = 2.5;
       ctx.strokeRect(startBtn.x + 1, startBtn.y + 1, startBtn.w - 2, startBtn.h - 2);
-      drawTwilightCrystalText(isReady ? 'START' : 'COMING SOON', W * 0.5, startBtn.y + 24, isReady ? 16 : 11, ctrlAlpha);
+      drawTwilightCrystalText(
+        isReady ? 'START' : 'COMING SOON',
+        W * 0.5,
+        startBtn.y + 24,
+        isReady ? 16 : 11,
+        ctrlAlpha,
+        isReady ? active.titleColors : DEFAULT_CRYSTAL_COLORS
+      );
       ctx.restore();
       uiHitBoxes.push({ ...startBtn, fn: startThemeLoadSequence });
     }
