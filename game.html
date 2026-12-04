@@ -3678,15 +3678,17 @@ document.getElementById('packFileInput').addEventListener('change', e => {
 });
 
 // Auto-load ?pack=<scenario_id> from URL if launched from index.html
+// Auto-load ?pack=<filename> from the repository root if launched from index.html
 async function boot() {
   initWorld();
   const packParam = new URLSearchParams(window.location.search).get('pack');
   if (packParam) {
+    const filePath = packParam.endsWith('.json') ? packParam : `${packParam}.json`;
     try {
-      const res = await fetch(`scenarios/${packParam}.scenario.json`);
+      const res = await fetch(filePath);
       if (res.ok) applyScenarioPack(await res.json());
     } catch (err) {
-      console.warn('Could not auto-fetch scenario pack:', err);
+      console.warn('Could not auto-fetch scenario pack:', filePath, err);
     }
   }
   requestAnimationFrame(loop);
