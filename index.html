@@ -114,21 +114,21 @@ const THEME_CAROUSEL = [
     archType: 'VERSAILLES',
     packId: 'scnpkg1.json',
     title: 'VERSAILLES 1684',
-    subtitle: 'The Seine River',
+    subtitle: 'The Seine River & Royal Court',
     status: 'READY',
     turfA: '#3B7A47', turfB: '#265330', turfHi: '#58A65C',
-    waterCol: '#2563eb',
+    waterCol: '#1d6fa5',
     crustSoilL: '#5C4028', crustSoilR: '#422D1B',
     crustRockL: '#B5AFA2', crustRockR: '#948E82',
     roofCol: '#4A5568', wallCol: '#FAF3E6', accent: '#D4AF37',
     titleColors: { top: '#fef3c7', mid: '#D4AF37', low: '#1e3a8a', bevel: '#172554' },
     underworldParticle: '#F7E396',
-    description: 'High Tax / Free Feasts: King Louis enforces strict rules & heavy royal taxes along the Seine River, while Dining Halls cost 0 raw materials to build and run once the Atelier stands.',
+    description: 'High Tax & Royal Transit: The 3-tile Seine River arcs across the domain. King Louis enforces heavy taxes (every 2 pts) and cannot cross water alone—staff a riverbank Royal Port with a Bourgeois Bargeman to ferry him, while the Grand Cathedral costs 0 Raw.',
     legend: [
-      { role: 'WANDERER', label: 'Serf',        desc: 'Dwells in Peasant Huts; recruited by Priests.', col: '#9E8360' },
-      { role: 'LEADER',   label: 'Louis XIV',   desc: 'Strict seizures by default; every 2 pts taxed.', col: '#1B3B73' },
-      { role: 'HERD',     label: 'Cattle Ox',   desc: 'Led by Priests to Cathédrale for Shelter.', col: '#8C583A' },
-      { role: 'HALL',     label: 'Versailles',  desc: 'Baroque palace; Dining costs 0 Raw after Atelier.', col: '#D4AF37' }
+      { role: 'WANDERER', label: 'Vagabond / Serf',  desc: 'Gathers up to 5 Raw; recruited by Priests.', col: '#7A5634' },
+      { role: 'LEADER',   label: 'King Louis XIV',   desc: 'Absolutist taxes; rides Bargeman across Seine.', col: '#1B3B73' },
+      { role: 'HERD',     label: 'Rooster & Hens',   desc: 'Escorted by Priests to Cathedral Cloister Coop.', col: '#DC2626' },
+      { role: 'HALL',     label: 'Versailles & Port',desc: 'Port snaps to riverbank; Cathedral costs 0 Raw.', col: '#D4AF37' }
     ]
   },
   {
@@ -432,6 +432,7 @@ const state = {
   introStartTime: 0,
   phaseStartTime: 0,
   selectedIdx: 0,
+  iframeReady: false,
   tick: 0
 };
 
@@ -452,10 +453,16 @@ function startThemeLoadSequence() {
   playTone(523.25, 0, 0.16, 'triangle', 0.18);
   state.phase = 'LAUNCH_FADE_TO_BLACK';
   state.phaseStartTime = performance.now();
+  state.iframeReady = false;
 
   const frame = document.getElementById('game-frame');
+  frame.onload = () => { state.iframeReady = true; };
   frame.src = item.packId ? `game.html?pack=${encodeURIComponent(item.packId)}` : 'game.html';
 }
+
+window.addEventListener('message', ev => {
+  if (ev.data === 'TINY_HEARTHS_PACK_READY') state.iframeReady = true;
+});
 
 function returnToCarousel() {
   const frame = document.getElementById('game-frame');
@@ -533,8 +540,9 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
 
       let tileCol = ((x + y) & 1) === 0 ? theme.turfA : theme.turfB;
 
-      if (theme.archType === 'VERSAILLES' && (x === 3 || x === 4)) {
-        tileCol = theme.waterCol;
+      if (theme.archType === 'VERSAILLES') {
+        const arcCenter = Math.round(4.5 + Math.sin((y / (rows - 1)) * Math.PI) * 3.2);
+        if (Math.abs(x - arcCenter) <= 1) tileCol = theme.waterCol; // 3-tile wide arcing Seine River
       } else if (theme.archType === 'ANTIQUITY') {
         if (x === 2 || x === 3) tileCol = theme.waterCol;
         else if (x <= 6) tileCol = ((x + y) & 1) === 0 ? theme.turfA : '#3d8247';
@@ -569,10 +577,16 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
   };
 
   if (theme.archType === 'VERSAILLES') {
-    drawMiniIsoBox(6.2, 5.5, 4.4, 2.5, 0, 11, '#FAF3E6', '#EFE6D5', '#C9C0AF');
-    drawMiniIsoBox(6.1, 5.4, 4.6, 2.7, 11, 5, '#64748B', '#4A5568', '#2B323E');
-    drawMiniIsoBox(7.8, 6.2, 1.1, 1.1, 16, 6, '#FFF099', '#D4AF37', '#9E7E1E');
-    drawMiniIsoBox(5.2, 9.0, 1.2, 1.2, 0, 6, '#D6AE68', '#C29B57', '#8F6F38');
+    // U-Shaped Cour d'Honneur Palace of Versailles + Riverbank Royal Port + Tiered Topiaries
+    drawMiniIsoBox(9.2, 5.2, 4.2, 1.4, 0, 11, '#FAF3E6', '#EFE6D5', '#C9C0AF');
+    drawMiniIsoBox(9.1, 5.1, 4.4, 1.6, 11, 5, '#64748B', '#4A5568', '#2B323E');
+    drawMiniIsoBox(9.2, 6.6, 1.1, 1.6, 0, 9, '#FAF3E6', '#EFE6D5', '#C9C0AF');
+    drawMiniIsoBox(12.3, 6.6, 1.1, 1.6, 0, 9, '#FAF3E6', '#EFE6D5', '#C9C0AF');
+    drawMiniIsoBox(10.8, 5.4, 1.0, 1.0, 16, 5, '#FFF099', '#D4AF37', '#9E7E1E');
+    // Riverbank Royal Port (Quai) along the East bank of the Seine
+    drawMiniIsoBox(8.4, 9.2, 1.6, 1.6, 0, 5, '#244B8A', '#F4F1EA', '#6E4E32');
+    // Vagabond Lean-To on West bank
+    drawMiniIsoBox(1.4, 6.8, 1.2, 1.2, 0, 6, '#D6AE68', '#B8A68E', '#8F6F38');
   } else if (theme.archType === 'ANTIQUITY') {
     drawMiniIsoBox(5.8, 5.8, 3.4, 3.4, 0, 5, '#E6B83A', '#C95B3B', '#963E25');
     drawMiniIsoBox(6.3, 6.3, 2.4, 2.4, 5, 6, '#FAF8F2', '#DED9CE', '#B8B2A6');
@@ -597,6 +611,52 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
 // ============================================================================
 // SCENARIO LOADING SCREEN (LEGEND GRAPHIC + PARAGRAPH DESCRIPTION)
 // ============================================================================
+function drawLegendSwatchSprite(role, x, y, theme) {
+  if (theme.archType === 'VERSAILLES') {
+    if (role === 'WANDERER') {
+      // Vagabond slouch hat + tattered brown wool tunic
+      ctx.fillStyle = '#7A5634'; ctx.fillRect(x + 11, y + 13, 10, 12);
+      ctx.fillStyle = '#4A3321'; ctx.fillRect(x + 8, y + 8, 16, 3);
+      ctx.fillStyle = '#E8BC9C'; ctx.fillRect(x + 12, y + 9, 8, 5);
+    } else if (role === 'LEADER') {
+      // King Louis XIV towering periwig + royal blue & gold coat
+      ctx.fillStyle = '#1B3B73'; ctx.fillRect(x + 10, y + 14, 12, 12);
+      ctx.fillStyle = '#D4AF37'; ctx.fillRect(x + 15, y + 14, 2, 12);
+      ctx.fillStyle = '#EAE6DA'; ctx.fillRect(x + 9, y + 5, 14, 10);
+      ctx.fillStyle = '#F2C9AC'; ctx.fillRect(x + 13, y + 9, 6, 5);
+    } else if (role === 'HERD') {
+      // Gallic Rooster (red comb + bronze-green tail + golden hackles) & hen
+      ctx.fillStyle = '#265330'; ctx.fillRect(x + 6, y + 13, 5, 7);
+      ctx.fillStyle = '#B85A3A'; ctx.fillRect(x + 10, y + 14, 11, 8);
+      ctx.fillStyle = '#D4AF37'; ctx.fillRect(x + 16, y + 11, 6, 5);
+      ctx.fillStyle = '#DC2626'; ctx.fillRect(x + 18, y + 7, 4, 4);
+      ctx.fillStyle = '#EFE6D5'; ctx.fillRect(x + 21, y + 18, 6, 5);
+    } else {
+      // U-Shaped Palace of Versailles + Gold Mansard Crown
+      ctx.fillStyle = '#FAF3E6'; ctx.fillRect(x + 5, y + 13, 22, 13);
+      ctx.fillStyle = '#4A5568'; ctx.fillRect(x + 4, y + 8, 24, 5);
+      ctx.fillStyle = '#D4AF37'; ctx.fillRect(x + 12, y + 4, 8, 4);
+      ctx.fillStyle = '#C9BA9B'; ctx.fillRect(x + 11, y + 17, 10, 9);
+    }
+    return;
+  }
+
+  // Default Legend Swatch Icons
+  ctx.fillStyle = theme.legend.find(l => l.role === role)?.col || '#fde047';
+  if (role === 'HALL') {
+    ctx.fillRect(x + 6, y + 12, 20, 14);
+    ctx.fillStyle = theme.accent;
+    ctx.fillRect(x + 4, y + 7, 24, 5);
+  } else if (role === 'HERD') {
+    ctx.fillRect(x + 5, y + 14, 18, 10);
+    ctx.fillRect(x + 19, y + 10, 6, 7);
+  } else {
+    ctx.fillRect(x + 11, y + 13, 10, 12);
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(x + 12, y + 6, 8, 7);
+  }
+}
+
 function renderScenarioLegendScreen(now, elapsedSec) {
   const active = THEME_CAROUSEL[state.selectedIdx];
 
@@ -628,58 +688,46 @@ function renderScenarioLegendScreen(now, elapsedSec) {
   ctx.strokeRect(cardX + 0.5, cardY + 0.5, cardW - 1, cardH - 1);
 
   ctx.textAlign = 'left';
-  ctx.font = `8.5px ${PIXEL_FONT}`;
+  ctx.font = `8px ${PIXEL_FONT}`;
   ctx.fillStyle = '#e2e8f0';
   const words = active.description.split(' ');
-  let line = '', ly = cardY + 24;
+  let line = '', ly = cardY + 22;
   words.forEach(w => {
     const test = line + w + ' ';
     if (ctx.measureText(test).width > cardW - 32) {
       ctx.fillText(line.trim(), cardX + 16, ly);
       line = w + ' ';
-      ly += 15;
+      ly += 14;
     } else {
       line = test;
     }
   });
   if (line.trim()) ctx.fillText(line.trim(), cardX + 16, ly);
 
-  const legTop = ly + 22;
+  const legTop = ly + 20;
   ctx.fillStyle = '#334155';
   ctx.fillRect(cardX + 16, legTop - 10, cardW - 32, 1);
   ctx.fillStyle = active.accent;
-  ctx.font = `bold 9px ${PIXEL_FONT}`;
-  ctx.fillText('SCENARIO SPRITE LEGEND', cardX + 16, legTop + 6);
+  ctx.font = `bold 8.5px ${PIXEL_FONT}`;
+  ctx.fillText('SCENARIO SPRITE LEGEND', cardX + 16, legTop + 5);
 
   const items = active.legend.length ? active.legend : THEME_CAROUSEL[0].legend;
   items.forEach((item, idx) => {
-    const iy = legTop + 22 + idx * 44;
+    const iy = legTop + 20 + idx * 42;
     ctx.fillStyle = '#090f1d';
     ctx.fillRect(cardX + 16, iy, 32, 32);
     ctx.strokeStyle = item.col;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(cardX + 16.5, iy + 0.5, 31, 31);
 
-    ctx.fillStyle = item.col;
-    if (item.role === 'HALL') {
-      ctx.fillRect(cardX + 22, iy + 12, 20, 14);
-      ctx.fillStyle = active.accent;
-      ctx.fillRect(cardX + 20, iy + 7, 24, 5);
-    } else if (item.role === 'HERD') {
-      ctx.fillRect(cardX + 21, iy + 14, 18, 10);
-      ctx.fillRect(cardX + 35, iy + 10, 6, 7);
-    } else {
-      ctx.fillRect(cardX + 27, iy + 13, 10, 12);
-      ctx.fillStyle = '#fde68a';
-      ctx.fillRect(cardX + 28, iy + 6, 8, 7);
-    }
+    drawLegendSwatchSprite(item.role, cardX + 16, iy, active);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = `bold 8.5px ${PIXEL_FONT}`;
     ctx.fillText(item.label, cardX + 58, iy + 12);
 
     ctx.fillStyle = '#94a3b8';
-    ctx.font = `7.5px ${PIXEL_FONT}`;
+    ctx.font = `7px ${PIXEL_FONT}`;
     ctx.fillText(item.desc, cardX + 58, iy + 26);
   });
 
@@ -762,14 +810,12 @@ function renderIntroScene(now) {
 function loop(now) {
   state.tick++;
 
-  // 1. BuffaloHyde Creative Intro
   if (state.phase === 'INTRO_LOGO') {
     renderIntroScene(now);
     requestAnimationFrame(loop);
     return;
   }
 
-  // 2. Staged Fade-In & 2.5D Isometric Diorama Carousel
   if (state.phase === 'CAROUSEL_REVEAL' || state.phase === 'CAROUSEL_READY') {
     uiHitBoxes = [];
     const el = (now - state.phaseStartTime) / 1000;
@@ -833,7 +879,6 @@ function loop(now) {
     }
   }
 
-  // 3. 1.5s Fade to Black -> 3.0s Legend Loading Screen -> Reveal Live game.html
   if (state.phase === 'LAUNCH_FADE_TO_BLACK') {
     const el = (now - state.phaseStartTime) / 1000;
     const fade = Math.min(1, el / 1.5);
