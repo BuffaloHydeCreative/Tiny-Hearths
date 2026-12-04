@@ -79,8 +79,9 @@ const canvas = document.getElementById('menu-canvas');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
-const W = 960, H = 540;
-const PIXEL_FONT = '"Press Start 2P", "Courier New', monospace';
+const W = 960;
+const H = 540;
+const PIXEL_FONT = '"Press Start 2P", "Courier New", monospace';
 
 // ============================================================================
 // TINY HEARTHS: THE COMPLETE STARTING 10 LINEUP
@@ -327,29 +328,28 @@ const UNDERWORLD_PARTICLES = Array.from({ length: 34 }, (_, i) => ({
 // ============================================================================
 // BUFFALOHYDE CREATIVE PIXEL MATRIX & AUDIO
 // ============================================================================
-const BFH_PALETTE = {
-  '1': '#111111', '2': '#12AEA2', '3': '#c7f1ef',
-  '4': '#AD1C21', '5': '#F7C844', '6': '#ffffff'
+const PALETTE = {
+  '0': null,
+  '1': '#1e1b18',
+  '2': '#dcd7c9',
+  '3': '#c7f1ef',
+  '4': '#AD1C21',
+  '5': '#F7C844',
+  '6': '#ffffff'
 };
 
-const BUFFALO_MATRIX = [
-  "000000002222222200000000",
-  "000000221111111122000000",
-  "000022111111111111200000",
-  "000211111111111111122000",
-  "002111111111111111111200",
-  "021111111111111111111120",
-  "021111111111111123211120",
-  "211111111111111113111112",
-  "211111111111111111111112",
-  "211111111111111111111120",
-  "211111111111111111111200",
-  "021111122111111111112000",
-  "021111200211111111120000",
-  "002112000211111111200000",
-  "002112000021111222000000",
-  "000232000002113200000000",
-  "000020000000222000000000"
+const BUFFALO_SPRITE = [
+  "0000000011100000",
+  "0000000111120000",
+  "0000011111121000",
+  "0000111111111000",
+  "0001111111111000",
+  "0001111111111000",
+  "0001111111133000",
+  "0001111111130000",
+  "0000111111100000",
+  "0000100100100000",
+  "0000100100100000"
 ];
 
 let audioCtx = null;
@@ -534,9 +534,9 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
       let tileCol = ((x + y) & 1) === 0 ? theme.turfA : theme.turfB;
 
       if (theme.archType === 'VERSAILLES' && (x === 3 || x === 4)) {
-        tileCol = theme.waterCol; // The Seine River
+        tileCol = theme.waterCol;
       } else if (theme.archType === 'ANTIQUITY') {
-        if (x === 2 || x === 3) tileCol = theme.waterCol; // The Euphrates River
+        if (x === 2 || x === 3) tileCol = theme.waterCol;
         else if (x <= 6) tileCol = ((x + y) & 1) === 0 ? theme.turfA : '#3d8247';
         else tileCol = ((x + y) & 1) === 0 ? '#decba8' : theme.turfB;
       } else if (theme.archType === 'VIKING' && (x <= 3 || y >= 12)) {
@@ -704,59 +704,67 @@ function renderScenarioLegendScreen(now, elapsedSec) {
 }
 
 // ============================================================================
-// MAIN RENDER LOOP
+// BUFFALOHYDE CREATIVE INTRO SCENE
 // ============================================================================
-function drawBuffaloLogoMatrix(cx, cy, pSize) {
-  const mw = BUFFALO_MATRIX[0].length * pSize;
-  const mh = BUFFALO_MATRIX.length * pSize;
-  const sx = Math.round(cx - mw * 0.5), sy = Math.round(cy - mh * 0.5);
-  for (let y = 0; y < BUFFALO_MATRIX.length; y++) {
-    for (let x = 0; x < BUFFALO_MATRIX[y].length; x++) {
-      const code = BUFFALO_MATRIX[y][x];
-      if (code !== '0' && BFH_PALETTE[code]) {
-        ctx.fillStyle = BFH_PALETTE[code];
+function drawBuffaloSprite(cx, cy, pSize) {
+  const mw = BUFFALO_SPRITE[0].length * pSize;
+  const mh = BUFFALO_SPRITE.length * pSize;
+  const sx = Math.round(cx - mw * 0.5);
+  const sy = Math.round(cy - mh * 0.5);
+  for (let y = 0; y < BUFFALO_SPRITE.length; y++) {
+    for (let x = 0; x < BUFFALO_SPRITE[y].length; x++) {
+      const code = BUFFALO_SPRITE[y][x];
+      if (code !== '0' && PALETTE[code]) {
+        ctx.fillStyle = PALETTE[code];
         ctx.fillRect(sx + x * pSize, sy + y * pSize, pSize, pSize);
       }
     }
   }
 }
 
+function renderIntroScene(now) {
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, W, H);
+  if (!state.introStarted) {
+    drawBuffaloSprite(W * 0.5, H * 0.5 - 16, 12);
+    ctx.fillStyle = PALETTE['4'];
+    ctx.font = `bold 18px ${PIXEL_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('BUFFALOHYDE CREATIVE', W * 0.5, H * 0.5 + 88);
+    ctx.fillStyle = '#64748b';
+    ctx.font = `8px ${PIXEL_FONT}`;
+    ctx.fillText('CLICK TO ENTER', W * 0.5, H * 0.5 + 128);
+  } else {
+    const el = (now - state.introStartTime) / 1000;
+    let logoAlpha = 1.0;
+    if (el < 1.2) logoAlpha = el / 1.2;
+    else if (el > 2.4) logoAlpha = Math.max(0, 1 - (el - 2.4) / 0.8);
+
+    ctx.save();
+    ctx.globalAlpha = logoAlpha;
+    drawBuffaloSprite(W * 0.5, H * 0.5 - 16, 12);
+    ctx.fillStyle = PALETTE['4'];
+    ctx.font = `bold 18px ${PIXEL_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('BUFFALOHYDE CREATIVE', W * 0.5, H * 0.5 + 88);
+    ctx.restore();
+
+    if (el >= 3.2) {
+      state.phase = 'CAROUSEL_REVEAL';
+      state.phaseStartTime = now;
+    }
+  }
+}
+
+// ============================================================================
+// MAIN RENDER LOOP
+// ============================================================================
 function loop(now) {
   state.tick++;
 
-  // 1. BuffaloHyde Creative Intro (Clean Fade-In / Fade-Out Loading Screen)
+  // 1. BuffaloHyde Creative Intro
   if (state.phase === 'INTRO_LOGO') {
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, W, H);
-    if (!state.introStarted) {
-      drawBuffaloLogoMatrix(W * 0.5, H * 0.5 - 12, 8);
-      ctx.fillStyle = BFH_PALETTE['4'];
-      ctx.font = `bold 18px ${PIXEL_FONT}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('BUFFALOHYDE CREATIVE', W * 0.5, H * 0.5 + 104);
-      ctx.fillStyle = '#64748b';
-      ctx.font = `8px ${PIXEL_FONT}`;
-      ctx.fillText('CLICK TO ENTER', W * 0.5, H * 0.5 + 142);
-    } else {
-      const el = (now - state.introStartTime) / 1000;
-      let logoAlpha = 1.0;
-      if (el < 1.2) logoAlpha = el / 1.2;
-      else if (el > 2.4) logoAlpha = Math.max(0, 1 - (el - 2.4) / 0.8);
-
-      ctx.save();
-      ctx.globalAlpha = logoAlpha;
-      drawBuffaloLogoMatrix(W * 0.5, H * 0.5 - 12, 8);
-      ctx.fillStyle = BFH_PALETTE['4'];
-      ctx.font = `bold 18px ${PIXEL_FONT}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('BUFFALOHYDE CREATIVE', W * 0.5, H * 0.5 + 104);
-      ctx.restore();
-
-      if (el >= 3.2) {
-        state.phase = 'CAROUSEL_REVEAL';
-        state.phaseStartTime = now;
-      }
-    }
+    renderIntroScene(now);
     requestAnimationFrame(loop);
     return;
   }
@@ -774,7 +782,6 @@ function loop(now) {
     ctx.fillStyle = '#03050a';
     ctx.fillRect(0, 0, W, H);
 
-    // Hypnotic staggered star glow
     ctx.save();
     ctx.globalAlpha = starAlpha;
     SPACE_STARS.forEach((st, i) => {
@@ -787,13 +794,11 @@ function loop(now) {
 
     const active = THEME_CAROUSEL[state.selectedIdx];
 
-    // Main Title ("TINY HEARTHS") + Level Title directly below in matching stylized font & level color set
     if (titleAlpha > 0) {
       drawTwilightCrystalText('TINY HEARTHS', W * 0.5, 40, 26, titleAlpha, DEFAULT_CRYSTAL_COLORS);
       drawTwilightCrystalText(active.title, W * 0.5, 76, 15, titleAlpha, active.titleColors);
     }
 
-    // 2.5D Isometric Floating Island Diorama (No subtext underneath)
     if (dioAlpha > 0) {
       drawIsoDioramaPreview(active, W * 0.5, 290, 28, 14, dioAlpha);
     }
