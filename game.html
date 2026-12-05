@@ -53,12 +53,20 @@ const THEME_CONFIG = {
   card: {
     title: 'BASE ENGINE',
     accent: '#fde047',
-    description: 'Baseline nomad-to-settler resource and building loop. Guide Peg Men from pitched tents into a self-governing town with balanced wages, taxes, bridges, and roads.',
-    legend: [
-      { role: 'WANDERER', label: 'Wanderer', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
-      { role: 'LEADER',   label: 'Leader',   desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
-      { role: 'HERD',     label: 'Herd Ox',  desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' },
-      { role: 'HALL',     label: 'Town Hall',desc: 'Unlocks jobs, workshops, markets & civic pot.', col: '#dc2626' }
+    mechanicTitle: 'BALANCED CIVIC PROGRESSION',
+    mechanicDesc: 'Pitch 4 Wanderer Tents to unlock the Town Hall, elect a Leader, and balance wages, taxes, bridges, and roads.',
+    description: 'Baseline nomad-to-settler resource and building loop. Guide Peg Men from pitched tents into a self-governing town.',
+    roles: [
+      { role: 'WANDERER', label: 'Wanderer',    bldg: 'Wanderer Tent', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
+      { role: 'LEADER',   label: 'Leader',      bldg: 'Town Hall',     desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
+      { role: 'HERD',     label: 'Herd Ox',     bldg: 'Animal Shelter',desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' }
+    ],
+    jobs: [
+      { jobKey: 'UNASSIGNED', label: 'Unassigned',  bldg: 'Citizen Home', desc: 'Forages selfishly for home (2 Raw -> 1 Food).', col: '#64748b' },
+      { jobKey: 'HARVESTER',  label: 'Harvester',   bldg: 'Town Hall',    desc: 'Delivers Raw logs to Hall for Pool Pt wages.', col: '#10b981' },
+      { jobKey: 'CRAFTER',    label: 'Crafter',     bldg: 'Workshop',     desc: 'Converts Raw into Supplies & builds Roads/Bridges.', col: '#a855f7' },
+      { jobKey: 'SHOPKEEPER', label: 'Shop Keeper', bldg: 'Marketplace',  desc: 'Stocks Supplies at Market for workers to buy.', col: '#22c55e' },
+      { jobKey: 'COOK',       label: 'Cook',        bldg: 'Dining Hall',  desc: 'Serves Food meals & escorts Herd Animals to Shelter.', col: '#f97316' }
     ]
   },
   titles: {
@@ -175,7 +183,12 @@ const THEME_CONFIG = {
     freeDiningAfterWorkshop: false,
     freeDiningAlways: false,
     terrainPreset: 'MEADOW',
+    startSettledInCave: false,
+    leaderLeavesFirst: false,
+    blindingThresholdEnabled: false,
+    blindingThresholdRow: 4,
     waterWalkableForWanderers: false,
+    waterCrossingJobKey: null,
     shopkeeperCrossesWater: false,
     leaderNeedsShopkeeperEscortAcrossWater: false,
     marketPlacementRule: 'any',
@@ -262,6 +275,80 @@ const spriteAtlas = {
   }
 };
 
+function buildScenarioCardForActiveTheme(packCard = null) {
+  const B = THEME_CONFIG.titles.buildings;
+  const J = THEME_CONFIG.titles.jobs;
+  const id = THEME_CONFIG.id;
+
+  if (id === 'versailles_1684') {
+    return {
+      title: 'VERSAILLES 1684',
+      accent: '#D4AF37',
+      mechanicTitle: 'ROYAL SEINE FERRY & 0-RAW CATHEDRAL',
+      mechanicDesc: 'King Louis taxes every 2 pts and cannot cross the 3-tile Seine alone—staff a riverbank Royal Port with a Bourgeois Bargeman to ferry him, while the Grand Cathedral costs 0 Raw.',
+      roles: [
+        { role: 'WANDERER', label: THEME_CONFIG.titles.wanderers, bldg: B.tent.name, desc: 'Gathers up to 5 Raw; recruited by R.C. Priests.', col: '#7A5634' },
+        { role: 'LEADER',   label: THEME_CONFIG.titles.leader,    bldg: B.hall.name, desc: 'Absolutist taxes; rides Bargeman across Seine.', col: '#1B3B73' },
+        { role: 'HERD',     label: THEME_CONFIG.titles.herdAnimal,bldg: 'Cloister Coop', desc: 'Escorted by Priests to Cathedral Cloister Coop.', col: '#DC2626' }
+      ],
+      jobs: [
+        { jobKey: 'UNASSIGNED', label: J.unassigned, bldg: B.framedHome.name, desc: 'Forages for cottage; vulnerable to royal seizure.', col: '#64748b' },
+        { jobKey: 'HARVESTER',  label: J.harvester,  bldg: B.hall.name,       desc: 'Delivers timber & stone to Versailles.', col: '#10b981' },
+        { jobKey: 'CRAFTER',    label: J.crafter,    bldg: B.workshop.name,   desc: 'Crafts tools & builds stone bridges over Seine.', col: '#a855f7' },
+        { jobKey: 'SHOPKEEPER', label: J.shopKeeper, bldg: B.market.name,     desc: 'Poles river barge across Seine & ferries King Louis.', col: '#22c55e' },
+        { jobKey: 'COOK',       label: J.cook,       bldg: B.dining.name,     desc: 'Serves 0-Raw feasts, recruits Vagabonds & pens hens.', col: '#f97316' }
+      ],
+      ...(packCard || {})
+    };
+  }
+
+  if (id === 'antiquity') {
+    return {
+      title: 'ANTIQUITY',
+      accent: '#E6B83A',
+      mechanicTitle: 'EUPHRATES GRADIENT & THERMAE DECADENCE',
+      mechanicDesc: 'Flora thrives near the Euphrates and turns to desert inland. Scribes process Oxen at the Ziggurat altar, while over-using the Thermae Baths triggers unrest that turns citizens into Barbarians.',
+      roles: [
+        { role: 'WANDERER', label: THEME_CONFIG.titles.wanderers, bldg: B.tent.name, desc: 'Forages dense flora along the Euphrates banks.', col: '#B89262' },
+        { role: 'LEADER',   label: THEME_CONFIG.titles.leader,    bldg: B.hall.name, desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#6A1B78' },
+        { role: 'HERD',     label: THEME_CONFIG.titles.herdAnimal,bldg: B.workshop.name, desc: 'Processed at Ziggurat altar for Sacred Fire & Food.', col: '#F7F4EB' }
+      ],
+      jobs: [
+        { jobKey: 'UNASSIGNED', label: J.unassigned, bldg: B.framedHome.name, desc: 'Plebeian awaiting civic assignment.', col: '#64748b' },
+        { jobKey: 'HARVESTER',  label: J.harvester,  bldg: B.hall.name,       desc: 'Harvests riverside crops & inland marble quarries.', col: '#10b981' },
+        { jobKey: 'CRAFTER',    label: J.crafter,    bldg: B.workshop.name,   desc: 'Processes Sacred Oxen at Ziggurat & crafts Scrolls.', col: '#4FA3E3' },
+        { jobKey: 'SHOPKEEPER', label: J.shopKeeper, bldg: B.market.name,     desc: 'Trades Scrolls & tools at the riverbank Forum.', col: '#C83E3B' },
+        { jobKey: 'COOK',       label: J.cook,       bldg: B.dining.name,     desc: 'Runs Thermae Baths; luxury meals risk civic unrest.', col: '#6A1B78' }
+      ],
+      ...(packCard || {})
+    };
+  }
+
+  if (id === 'dawn_of_man') {
+    return {
+      title: 'DAWN OF MAN',
+      accent: '#fb923c',
+      mechanicTitle: 'REVERSE PROGRESSION & BLINDING THRESHOLD',
+      mechanicDesc: 'Start settled inside the dark Great Cavern while the valley is blinded by glare. Move the Chief across the threshold first to collapse the cave, link with Aurochs to descend cliffs, and ford the bottom river.',
+      roles: [
+        { role: 'WANDERER', label: THEME_CONFIG.titles.wanderers, bldg: B.tent.name, desc: 'Emerges into sunlit meadow; links with Aurochs on cliffs.', col: '#b45309' },
+        { role: 'LEADER',   label: THEME_CONFIG.titles.leader,    bldg: B.hall.name, desc: 'Must exit Great Cavern first to lift blinding glare.', col: '#facc15' },
+        { role: 'HERD',     label: THEME_CONFIG.titles.herdAnimal,bldg: 'Cliff Ledges', desc: 'Grazes cliff ledges; required to descend elevations.', col: '#8a5a36' }
+      ],
+      jobs: [
+        { jobKey: 'UNASSIGNED', label: J.unassigned, bldg: B.framedHome.name, desc: 'Cave kin reverting to Wanderers once Chief exits.', col: '#92400e' },
+        { jobKey: 'HARVESTER',  label: J.harvester,  bldg: B.market.name,     desc: 'Gathers sparse moss & roots inside the cavern trap.', col: '#4d7c0f' },
+        { jobKey: 'CRAFTER',    label: J.crafter,    bldg: B.workshop.name,   desc: 'Knaps flint tools at the Flint Pile.', col: '#78716c' },
+        { jobKey: 'SHOPKEEPER', label: J.shopKeeper, bldg: B.market.name,     desc: 'Tends the woven Moss & Root Cache.', col: '#65a30d' },
+        { jobKey: 'COOK',       label: J.cook,       bldg: B.dining.name,     desc: 'Tends Roasting Spit; can ford the bottom river edge.', col: '#ea580c' }
+      ],
+      ...(packCard || {})
+    };
+  }
+
+  return { ...THEME_CONFIG.card, ...(packCard || {}) };
+}
+
 async function applyScenarioPack(pack) {
   if (pack.id) THEME_CONFIG.id = pack.id;
   if (pack.titles) {
@@ -272,7 +359,7 @@ async function applyScenarioPack(pack) {
     if (pack.titles.herdAnimal) THEME_CONFIG.titles.herdAnimal = pack.titles.herdAnimal;
     if (pack.titles.buildings) {
       Object.entries(pack.titles.buildings).forEach(([k, val]) => {
-        const mapKey = { TENT: 'tent', HALL: 'hall', WORKSHOP: 'workshop', MARKET: 'market', DINING: 'dining' }[k] || k;
+        const mapKey = { TENT: 'tent', HOME_FRAME: 'framedHome', HALL: 'hall', WORKSHOP: 'workshop', MARKET: 'market', DINING: 'dining' }[k] || k;
         if (THEME_CONFIG.titles.buildings[mapKey]) {
           THEME_CONFIG.titles.buildings[mapKey].name = typeof val === 'string' ? val : val.name;
         }
@@ -315,36 +402,12 @@ async function applyScenarioPack(pack) {
     if (pack.rules.terrainPreset) {
       applyTerrainPreset(pack.rules.terrainPreset);
     }
+    if (pack.rules.startSettledInCave) {
+      setupDawnOfManCaveStart();
+    }
   }
 
-  // Populate Scenario Card metadata (from pack.card or built-in scenario profiles)
-  if (pack.card) {
-    THEME_CONFIG.card = { ...THEME_CONFIG.card, ...pack.card };
-  } else if (pack.id === 'versailles_1684') {
-    THEME_CONFIG.card = {
-      title: 'VERSAILLES 1684',
-      accent: '#D4AF37',
-      description: 'High Tax / Free Feasts: Centralized royal rule enforces heavy taxes (every 2 pts) while offering zero-cost court feasts at the Grand Cathedral; ruined peasants and artisans slip off the parish ledger into the lawless road.',
-      legend: [
-        { role: 'WANDERER', label: 'Gens Sans Aveu',    desc: 'Gathers up to 5 Raw; recruited by R.C. Priests.', col: '#7A5634' },
-        { role: 'LEADER',   label: 'King Louis XIV',    desc: 'Absolutist taxes; rides Bargeman across Seine.', col: '#1B3B73' },
-        { role: 'HERD',     label: 'Rooster & Hens',    desc: 'Escorted by Priests to Cathedral Cloister Coop.', col: '#DC2626' },
-        { role: 'HALL',     label: 'Versailles & Port', desc: 'Port snaps to riverbank; Cathedral costs 0 Raw.', col: '#D4AF37' }
-      ]
-    };
-  } else if (pack.id === 'antiquity') {
-    THEME_CONFIG.card = {
-      title: 'ANTIQUITY',
-      accent: '#E6B83A',
-      description: 'Temple Economy & Decadence: Led by Caesar from the Pantheon/Acropolis; herds process strictly at the Ziggurat (Scribe), trade flows at the riverbank Forum (Mercator), and the Bathhouse (Cult Leader) triggers civic decadence that drives disillusioned citizens outside the walls to become Barbarians.',
-      legend: [
-        { role: 'WANDERER', label: 'Barbaroi',          desc: 'Forages dense flora along the river banks.', col: '#B89262' },
-        { role: 'LEADER',   label: 'Caesar',            desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#6A1B78' },
-        { role: 'HERD',     label: 'Sacred Ox',         desc: 'Processed strictly through the Ziggurat altar.', col: '#F7F4EB' },
-        { role: 'HALL',     label: 'Pantheon & Temple', desc: 'Sacred Temple fire halts hunger during harvest.', col: '#1A65B8' }
-      ]
-    };
-  }
+  THEME_CONFIG.card = buildScenarioCardForActiveTheme(pack.card || null);
 
   BUILDINGS[0].name = THEME_CONFIG.titles.buildings.tent.name;
   BUILDINGS[1].name = THEME_CONFIG.titles.buildings.hall.name;
@@ -646,7 +709,9 @@ function bakeGroundLayer() {
       }
 
       let baseCol = ((gx + gy) & 1) === 0 ? T.stage0Lush.base : T.stage0Lush.shade;
-      if (elev >= THEME_CONFIG.rules.frostLineElevation) {
+      if (THEME_CONFIG.rules.terrainPreset === 'DAWN_OF_MAN_CLIFFS' && gy <= 3) {
+        baseCol = ((gx + gy) & 1) === 0 ? '#57534e' : '#44403c';
+      } else if (elev >= THEME_CONFIG.rules.frostLineElevation) {
         baseCol = ((gx + gy) & 1) === 0 ? T.frostTop : '#cbd5e1';
       } else if (cell.soilDepletion === 1) {
         baseCol = T.stage2Depleted.base;
@@ -660,7 +725,7 @@ function bakeGroundLayer() {
       const cx = top.x;
       const cy = top.y + ISO_TILE_H * 0.5;
 
-      if (elev < THEME_CONFIG.rules.frostLineElevation) {
+      if (elev < THEME_CONFIG.rules.frostLineElevation && !(THEME_CONFIG.rules.terrainPreset === 'DAWN_OF_MAN_CLIFFS' && gy <= 3)) {
         if (cell.soilDepletion === 0) {
           c.fillStyle = T.stage0Lush.highlight;
           c.fillRect(Math.round(cx - 8 + (hash % 7)), Math.round(cy - 3), 4, 2);
@@ -859,6 +924,9 @@ const state = {
   tick: 0,
   paused: false,
   showScenarioCard: false,
+  blindingGlareActive: false,
+  caveCollapsed: false,
+  riverCrossedVictory: false,
   mouse: { x: 480, y: 270, gx: -1, gy: -1 },
 
   hallRaw: 0,
@@ -941,9 +1009,9 @@ function isTempleAltarActive() {
 }
 
 // ============================================================================
-// TERRAIN PRESETS
+// TERRAIN PRESETS & DAWN OF MAN 4-BAND CAVE-TO-VALLEY SETUP
 // ============================================================================
-const TERRAIN_PRESETS = ['MEADOW', 'RIVER', 'HIGHLAND', 'SEINE_ARC_3WIDE', 'EUPHRATES_GRADIENT'];
+const TERRAIN_PRESETS = ['MEADOW', 'RIVER', 'HIGHLAND', 'SEINE_ARC_3WIDE', 'EUPHRATES_GRADIENT', 'DAWN_OF_MAN_CLIFFS'];
 
 function applyTerrainPreset(presetName) {
   THEME_CONFIG.rules.terrainPreset = presetName;
@@ -1037,11 +1105,129 @@ function applyTerrainPreset(presetName) {
         }
       }
     }
+  } else if (presetName === 'DAWN_OF_MAN_CLIFFS') {
+    // Clear existing flora to sculpt the 4-band Dawn of Man progression
+    state.nature = [];
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const c = state.grid[y][x];
+        if (c.entity?.type === 'NATURE') c.entity = null;
+        c.stump = null;
+        c.soilDepletion = 0;
+
+        if (y <= 3) {
+          // ZONE 1: THE GREAT CAVERN (Elevation 2)
+          c.elevation = 2;
+          c.soilDepletion = 1;
+          if ((x === 1 || x === 13) && (y === 1 || y === 2)) spawnNatureNode('SHRUB', x, y);
+          if ((x === 2 || x === 12) && y === 3) spawnNatureNode('ROCK', x, y);
+        } else if (y <= 6) {
+          // ZONE 2: THE CAVED CLIFFS (Elevation 1)
+          c.elevation = 1;
+          if ((x === 3 || x === 11) && y === 5) spawnNatureNode('ROCK', x, y);
+        } else if (y <= 13) {
+          // ZONE 3: THE LUSH PASTURE MEADOW (Elevation 0)
+          c.elevation = 0;
+          if (Math.random() < 0.62 && !(x >= 6 && x <= 8)) {
+            const lush = ['TREE1', 'TREE2', 'SHRUB', 'GRASS'];
+            spawnNatureNode(lush[(x * 7 + y * 5) % lush.length], x, y);
+          }
+        } else {
+          // ZONE 4: THE RIVER EDGE (Bottom Row y === 14)
+          c.water = true;
+          c.bridge = false;
+        }
+      }
+    }
   }
 
   state.units.forEach(u => ensureActorOnWalkable(u));
   state.squads.forEach(sq => ensureActorOnWalkable(sq));
   state.herdAnimals.filter(a => a.state === 'WILD').forEach(a => ensureActorOnWalkable(a));
+  invalidateGroundCache();
+}
+
+function setupDawnOfManCaveStart() {
+  // Clear prior entities
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (state.grid[y][x].entity?.type === 'BLDG') state.grid[y][x].entity = null;
+    }
+  }
+  state.buildings = [];
+  state.units = [];
+  state.squads = [];
+  state.herdAnimals = [];
+  state.communityUnlocked = true;
+  state.blindingGlareActive = !!THEME_CONFIG.rules.blindingThresholdEnabled;
+  state.caveCollapsed = false;
+  state.riverCrossedVictory = false;
+  state.hallRaw = 4;
+  state.hallSupplies = 1;
+  state.poolPts = 4;
+
+  const placePresetBldg = (key, gx, gy, w, h, stock = 2) => {
+    const b = {
+      id: 'b_cave_' + key + '_' + Math.random().toString(36).slice(2),
+      type: 'BLDG', key, gx, gy, w, h,
+      mirrored: false, rawStock: 0, stock,
+      hasShelter: false, shelterAnimalId: null, hasSacredAltar: false, altarGoatId: null, ownerUnit: null
+    };
+    state.buildings.push(b);
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) state.grid[gy + dy][gx + dx].entity = b;
+    }
+    return b;
+  };
+
+  // Zone 1 Cave Structures
+  const cavern = placePresetBldg('HALL', 6, 0, 2, 2, 0);
+  placePresetBldg('WORKSHOP', 3, 1, 2, 1, 0);
+  placePresetBldg('MARKET', 9, 1, 2, 1, 2);
+  placePresetBldg('DINING', 11, 2, 1, 1, 3);
+
+  // Chief (Leader) inside Great Cavern
+  const chiefPt = tileCenter(7, 2);
+  const chief = {
+    id: 'u_chief', name: 'Chief', mode: 'LEADER', home: cavern,
+    companionAnimalId: null, packedTent: false, packedRaw: 0,
+    canJoinCommunity: true, hunger: 5, maxHunger: 5, pts: 0, supplyUses: 5,
+    carryingRaw: 0, hallContribution: 10,
+    x: chiefPt.x, y: chiefPt.y, facing: 2, path: [], task: 'AT_HALL_FRONT', timer: 10, targetNode: null, walkPhase: 0
+  };
+  state.units.push(chief);
+  state.leaderUnit = chief;
+  state.leaderType = 'OFF';
+
+  // 3 Cave Kin Squads (Forager, Toolmaker, Firekeeper)
+  const caveWorkers = [
+    { name: 'K1', job: 'HARVESTER', gx: 5, gy: 2 },
+    { name: 'K2', job: 'CRAFTER',   gx: 4, gy: 2 },
+    { name: 'K3', job: 'COOK',      gx: 10, gy: 2 }
+  ];
+  caveWorkers.forEach(cw => {
+    const pt = tileCenter(cw.gx, cw.gy);
+    const u = {
+      id: 'u_' + cw.name, name: cw.name, mode: 'COMMUNITY', home: cavern,
+      companionAnimalId: null, packedTent: false, packedRaw: 0,
+      canJoinCommunity: true, unassignedByHunger: false, hungerUnassignedTimer: 0,
+      hunger: 5, maxHunger: 5, pts: 1, supplyUses: 3, carryingRaw: 0, hallContribution: 2,
+      x: pt.x, y: pt.y, facing: 2, path: [], task: 'IDLE', timer: 12, targetNode: null, walkPhase: 0
+    };
+    state.units.push(u);
+    state.squads.push({
+      id: 'sq_' + cw.name, members: [u], pts: 1, rawHeld: 0, supHeld: 0,
+      companionAnimalId: null, escortingAnimalId: null, recruitingUnitId: null,
+      job: cw.job, state: 'IDLE', timer: 15, x: pt.x, y: pt.y, facing: 2, path: [], targetRef: null, walkPhase: 0
+    });
+  });
+
+  // Zone 2 Cliffside Grazing Aurochs (needed to descend cliffs once Chief exits)
+  spawnWildHerdAnimal(4, 5);
+  spawnWildHerdAnimal(10, 5);
+
+  state.leftTab = 'JOBS';
+  state.rightTab = 'LEADER';
   invalidateGroundCache();
 }
 
@@ -1261,7 +1447,9 @@ function isTileWalkable(gx, gy, actor = null) {
     const isWanderer = actor && actor.mode === 'WANDERER';
     const isBargeman = actor && actor.job === 'SHOPKEEPER' && THEME_CONFIG.rules.shopkeeperCrossesWater;
     const isEscortedLeader = actor && actor.mode === 'LEADER' && actor.bargeEscortSquadId;
-    if (!(isWanderer && THEME_CONFIG.rules.waterWalkableForWanderers) && !isBargeman && !isEscortedLeader) {
+    const isDawnFord = THEME_CONFIG.rules.terrainPreset === 'DAWN_OF_MAN_CLIFFS' && state.caveCollapsed &&
+                       (isWanderer || (actor && actor.job === THEME_CONFIG.rules.waterCrossingJobKey));
+    if (!(isWanderer && THEME_CONFIG.rules.waterWalkableForWanderers) && !isBargeman && !isEscortedLeader && !isDawnFord) {
       return false;
     }
   }
@@ -1275,7 +1463,9 @@ function canActorStepBetween(actor, fromGx, fromGy, toGx, toGy) {
   if (!fromCell || !toCell) return false;
 
   if ((fromCell.elevation || 0) !== (toCell.elevation || 0)) {
-    if (THEME_CONFIG.rules.herdRequiredForElevation) {
+    // In Dawn of Man, the Chief can step across the cave threshold (row 3 -> 4) to trigger the cave collapse
+    const isChiefThresholdExit = THEME_CONFIG.rules.leaderLeavesFirst && actor && actor.mode === 'LEADER' && fromGy <= 3 && toGy >= 4;
+    if (THEME_CONFIG.rules.herdRequiredForElevation && !isChiefThresholdExit) {
       const hasHerd = !!(actor && (actor.companionAnimalId || actor.state === 'WILD'));
       if (!hasHerd) return false;
     }
@@ -1910,6 +2100,12 @@ function toggleHarvestAreaMode() {
 function handleWorldClick(gx, gy) {
   if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return;
   const tool = state.activeTool;
+
+  // Allow clicking a cliff threshold tile in Dawn of Man to move the Chief out of the Great Cavern
+  if (!tool && THEME_CONFIG.rules.leaderLeavesFirst && state.leaderUnit && !state.caveCollapsed) {
+    if (routeActorToTile(state.leaderUnit, gx, gy)) return;
+  }
+
   if (!tool || tool === 'HARVEST_AREA') return;
   const cell = state.grid[gy][gx];
 
@@ -2215,12 +2411,13 @@ function transferSquadToWanderers(squadId, requiresRecruit = false) {
     u.pts = baseShare + (remPts > 0 ? 1 : 0);
     if (remPts > 0) remPts--;
     u.carryingRaw = 0; u.x = sq.x; u.y = sq.y; u.path = []; u.task = 'IDLE'; u.timer = 18;
-    if (u.home && state.buildings.includes(u.home)) {
+    if (u.home && state.buildings.includes(u.home) && u.home.key === 'HOME_FRAME') {
       u.home.key = 'TENT';
       if (u.home.rawStock > maxRaw) u.home.rawStock = maxRaw;
       u.packedTent = false; u.packedRaw = 0; u.justPitchedGrace = 12;
     } else {
-      u.packedTent = true; u.packedRaw = 0; u.roamHungerTimer = ROAM_HUNGER_SECONDS;
+      u.home = null;
+      u.packedTent = true; u.packedRaw = 1; u.roamHungerTimer = ROAM_HUNGER_SECONDS;
     }
     lastWandererId = u.id;
   });
@@ -2234,7 +2431,13 @@ function transferSquadToWanderers(squadId, requiresRecruit = false) {
 }
 
 function stepDownLeaderToWanderer() {
-  if (!state.leaderUnit || state.squads.length > 0) return;
+  if (!state.leaderUnit) return;
+  // If leaderLeavesFirst (Dawn of Man), departing automatically disbands all remaining cave squads first
+  if (THEME_CONFIG.rules.leaderLeavesFirst && state.squads.length > 0) {
+    [...state.squads].forEach(sq => transferSquadToWanderers(sq.id, false));
+  }
+  if (state.squads.length > 0) return;
+
   const ldr = state.leaderUnit;
   const maxRaw = THEME_CONFIG.rules.wandererMaxRaw;
 
@@ -2243,9 +2446,10 @@ function stepDownLeaderToWanderer() {
   ldr.hallContribution = 0; ldr.carryingRaw = 0; ldr.path = []; ldr.task = 'IDLE'; ldr.timer = 18;
   ldr.bargeEscortSquadId = null;
 
-  if (ldr.home && state.buildings.includes(ldr.home)) {
+  if (ldr.home && state.buildings.includes(ldr.home) && ldr.home.key === 'HOME_FRAME') {
     ldr.home.key = 'TENT'; ldr.home.rawStock = Math.min(maxRaw, ldr.home.rawStock); ldr.packedTent = false;
   } else {
+    ldr.home = null;
     ldr.packedTent = true; ldr.packedRaw = 1; ldr.roamHungerTimer = ROAM_HUNGER_SECONDS;
   }
 
@@ -2275,6 +2479,8 @@ function stepDownLeaderToWanderer() {
   state.buildings = state.buildings.filter(b => b.key === 'TENT');
 
   state.leaderUnit = null; state.communityUnlocked = false; state.thermaeDecadence = 0;
+  state.blindingGlareActive = false;
+  state.caveCollapsed = true;
   state.hallRaw = 0; state.hallSupplies = 0; state.poolPts = 0;
   state.leftTab = 'BUILD'; state.rightTab = 'WANDERERS';
   state.activeTool = 'TENT'; state.harvestAreaActive = false;
@@ -2407,6 +2613,11 @@ function updateWanderers(dt) {
   const maxRaw = THEME_CONFIG.rules.wandererMaxRaw;
 
   state.units.filter(u => u.mode === 'WANDERER').forEach(u => {
+    const ug = posToGrid(u.x, u.y);
+    if (THEME_CONFIG.rules.terrainPreset === 'DAWN_OF_MAN_CLIFFS' && ug.gy === ROWS - 1) {
+      state.riverCrossedVictory = true;
+    }
+
     if (u.justPitchedGrace > 0) u.justPitchedGrace = Math.max(0, u.justPitchedGrace - dt);
 
     if (u.packedTent) {
@@ -2482,6 +2693,15 @@ function updateLeader() {
   const hall = getBldg('HALL');
   const ldr = state.leaderUnit;
   if (!hall || !ldr) return;
+
+  // Dawn of Man (Plato's Cave): Chief stepping across threshold (row 4+) collapses the cave & lifts glare
+  if (THEME_CONFIG.rules.leaderLeavesFirst && !state.caveCollapsed) {
+    const lg = posToGrid(ldr.x, ldr.y);
+    if (lg.gy >= (THEME_CONFIG.rules.blindingThresholdRow || 4)) {
+      stepDownLeaderToWanderer();
+      return;
+    }
+  }
 
   if (ldr.bargeEscortSquadId) {
     const bargeman = state.squads.find(sq => sq.id === ldr.bargeEscortSquadId && sq.job === 'SHOPKEEPER');
@@ -3216,6 +3436,11 @@ function drawIsoBuilding(b, isGhost = false) {
       drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, elev + 1.24, 0.12, '#FFF3B0', '#1A65B8', '#104E8B');
       drawIsoPitchedRoof(rx + 0.10, ry + 0.10, rotW - 0.20, rotH - 0.20, elev + 1.36, 0.54, '#E07A48', B.hall.mansardRoof, B.hall.roofRight, !b.mirrored);
       drawIsoPrism(rx + rotW * 0.5 - 0.22, ry + rotH * 0.5 - 0.22, 0.44, 0.44, elev + 1.84, 0.26, '#FFF3B0', B.hall.goldTrim, '#B88A1E');
+    } else if (renderer === 'dawn_of_man') {
+      // Great Cavern: Shadowed stone overhang with ochre cave-painting trim
+      drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.22, '#292524', '#1c1917', '#0c0a09');
+      drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, elev + 0.22, 1.15, '#78716c', '#57534e', '#44403c');
+      drawIsoPrism(rx + 0.30, ry + 0.30, rotW - 0.60, rotH - 0.60, elev + 1.37, 0.24, '#a8a29e', '#78716c', '#57534e');
     } else {
       drawIsoPrism(rx + 0.04, ry + 0.04, rotW - 0.08, rotH - 0.08, elev, 0.20, B.hall.facade, B.hall.courtyard, '#94a3b8');
       drawIsoPrism(rx + 0.12, ry + 0.12, rotW - 0.24, rotH - 0.24, elev + 0.20, 1.05, B.hall.facade, B.hall.wallLeft, B.hall.wallRight);
@@ -3266,6 +3491,11 @@ function drawIsoBuilding(b, isGhost = false) {
       if (b.hasShelter) {
         drawIsoPrism(rx + 0.10, ry + 0.10, 0.22, 0.22, elev + 0.76, 0.32, '#FFFFFF', '#F7F4EB', '#D9D4C7');
       }
+    } else if (renderer === 'dawn_of_man') {
+      // Roasting Spit: Stone hearth ring + flickering hearth fire
+      drawIsoPrism(rx + 0.14, ry + 0.14, 0.72, 0.72, elev, 0.22, '#57534e', '#44403c', '#292524');
+      const flicker = (Math.floor(state.tick / 7) % 3) * 0.10;
+      drawIsoPrism(rx + 0.30, ry + 0.30, 0.40, 0.40, elev + 0.22, 0.42 + flicker, '#fef08a', '#ea580c', '#9a3412', null);
     } else {
       drawIsoPrism(rx + 0.10, ry + 0.10, 0.80, 0.80, elev, 0.82, B.dining.stone, B.dining.wallLeft, B.dining.wallRight);
       drawIsoPitchedRoof(rx + 0.06, ry + 0.06, 0.88, 0.88, elev + 0.82, 0.46, '#fb923c', B.dining.spireRoof, B.dining.roofRight, !b.mirrored);
@@ -3552,7 +3782,6 @@ function toggleScenarioCardPopup() {
 function drawTopControls() {
   uiCameraRects = [];
 
-  // 1. PAUSE Button
   const b = PAUSE_BTN;
   ctx.fillStyle = state.paused ? '#7f1d1d' : 'rgba(14, 20, 32, 0.96)';
   ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -3573,7 +3802,6 @@ function drawTopControls() {
     ctx.fillText('PAUSE', b.x + 23, b.y + 15);
   }
 
-  // 2. Toggleable Scenario Card HUD Button (📜 CARD)
   const cb = CARD_BTN;
   ctx.fillStyle = state.showScenarioCard ? '#1e3a8a' : 'rgba(14, 20, 32, 0.96)';
   ctx.fillRect(cb.x, cb.y, cb.w, cb.h);
@@ -3584,7 +3812,6 @@ function drawTopControls() {
   ctx.font = 'bold 9.5px monospace';
   ctx.fillText('📜 CARD', cb.x + 10, cb.y + 15);
 
-  // 3. Center Camera Controls
   const showBaseDevTools = isBaseSandboxMode();
   const barW = showBaseDevTools ? 368 : 224;
   const barH = 22;
@@ -3624,18 +3851,21 @@ function drawTopControls() {
   }
 }
 
+// ============================================================================
+// FULL SCENARIO CARD POP-UP (JOBS + BUILDINGS, HERD, LEADER, WANDERER & TWIST)
+// ============================================================================
 function drawScenarioCardOverlay() {
   uiCardOverlayRects = [];
   if (!state.showScenarioCard) return;
 
-  const card = THEME_CONFIG.card;
+  const card = buildScenarioCardForActiveTheme(THEME_CONFIG.card);
   const accent = card.accent || '#fde047';
-  const cw = 520, ch = 360;
+  const cw = 720, ch = 430;
   const cx = Math.floor((W - cw) * 0.5);
   const cy = Math.floor((H - ch) * 0.5);
 
   ctx.save();
-  ctx.fillStyle = 'rgba(4, 7, 15, 0.72)';
+  ctx.fillStyle = 'rgba(4, 7, 15, 0.78)';
   ctx.fillRect(0, 0, W, H);
 
   ctx.fillStyle = '#0c1426';
@@ -3647,7 +3877,7 @@ function drawScenarioCardOverlay() {
   // Header & Close Button
   ctx.fillStyle = accent;
   ctx.font = 'bold 14px monospace';
-  ctx.fillText(card.title || THEME_CONFIG.meta.themeName, cx + 16, cy + 25);
+  ctx.fillText(`${card.title || THEME_CONFIG.meta.themeName} — SCENARIO GUIDE`, cx + 16, cy + 24);
 
   const closeBtn = { x: cx + cw - 34, y: cy + 8, w: 24, h: 22 };
   ctx.fillStyle = '#7f1d1d';
@@ -3660,60 +3890,130 @@ function drawScenarioCardOverlay() {
   ctx.fillText('✕', closeBtn.x + 7, closeBtn.y + 15);
   uiCardOverlayRects.push({ ...closeBtn, fn: () => { state.showScenarioCard = false; } });
 
-  // Paragraph description
+  // Specific In-Game Mechanic Banner
+  const mechY = cy + 34;
+  ctx.fillStyle = '#162238';
+  ctx.fillRect(cx + 14, mechY, cw - 28, 52);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cx + 14.5, mechY + 0.5, cw - 29, 51);
+  ctx.fillStyle = accent;
+  ctx.font = 'bold 9.5px monospace';
+  ctx.fillText(`★ SCENARIO MECHANIC: ${card.mechanicTitle || ''}`, cx + 22, mechY + 14);
+
   ctx.fillStyle = '#e2e8f0';
-  ctx.font = '10px monospace';
-  const words = (card.description || '').split(' ');
-  let line = '', ly = cy + 48;
-  words.forEach(w => {
-    const test = line + w + ' ';
-    if (ctx.measureText(test).width > cw - 32) {
-      ctx.fillText(line.trim(), cx + 16, ly);
-      line = w + ' ';
-      ly += 14;
+  ctx.font = '9px monospace';
+  const mWords = (card.mechanicDesc || card.description || '').split(' ');
+  let mLine = '', mLy = mechY + 28;
+  mWords.forEach(w => {
+    const test = mLine + w + ' ';
+    if (ctx.measureText(test).width > cw - 44) {
+      ctx.fillText(mLine.trim(), cx + 22, mLy);
+      mLine = w + ' ';
+      mLy += 12;
     } else {
-      line = test;
+      mLine = test;
     }
   });
-  if (line.trim()) ctx.fillText(line.trim(), cx + 16, ly);
+  if (mLine.trim()) ctx.fillText(mLine.trim(), cx + 22, mLy);
 
-  // Sprite Legend Breakdown
-  const legTop = ly + 18;
-  ctx.fillStyle = '#334155';
-  ctx.fillRect(cx + 16, legTop - 8, cw - 32, 1);
+  // Left Column: Core Actors (Wanderer, Leader, Herd Animal) + Associated Buildings
+  const colTop = mechY + 62;
+  const leftX = cx + 14, leftW = 330;
   ctx.fillStyle = accent;
-  ctx.font = 'bold 10px monospace';
-  ctx.fillText('SCENARIO SPRITE LEGEND', cx + 16, legTop + 6);
+  ctx.font = 'bold 9.5px monospace';
+  ctx.fillText('CORE ROLES & ASSOCIATED BUILDINGS', leftX, colTop + 10);
 
-  (card.legend || []).forEach((item, idx) => {
-    const iy = legTop + 16 + idx * 42;
-    ctx.fillStyle = '#090f1d';
-    ctx.fillRect(cx + 16, iy, 32, 32);
-    ctx.strokeStyle = item.col || accent;
+  (card.roles || []).forEach((r, idx) => {
+    const ry = colTop + 18 + idx * 96;
+    ctx.fillStyle = '#111b2e';
+    ctx.fillRect(leftX, ry, leftW, 88);
+    ctx.strokeStyle = r.col || accent;
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(cx + 16.5, iy + 0.5, 31, 31);
+    ctx.strokeRect(leftX + 0.5, ry + 0.5, leftW - 1, 87);
 
-    // Live procedural isometric mini-swatch matching the current theme
-    if (item.role === 'WANDERER') {
-      drawIsoCharacter(cx + 32, iy + 27, { base: THEME_CONFIG.characters.wanderer.outfit, hi: '#e2e8f0', shade: THEME_CONFIG.characters.wanderer.accent, canonicalFacing: 2, isWanderer: true });
-    } else if (item.role === 'LEADER') {
-      drawIsoCharacter(cx + 32, iy + 27, { base: THEME_CONFIG.characters.leader.mantle, hi: THEME_CONFIG.characters.leader.goldTrim, shade: '#1e293b', canonicalFacing: 2, isLeader: true });
-    } else if (item.role === 'HERD') {
-      drawIsoHerdSprite(cx + 32, iy + 25, 1, 0, false, false, null);
+    // Character / Herd Sprite Box
+    ctx.fillStyle = '#090f1d';
+    ctx.fillRect(leftX + 8, ry + 10, 34, 34);
+    if (r.role === 'WANDERER') {
+      drawIsoCharacter(leftX + 25, ry + 39, { base: THEME_CONFIG.characters.wanderer.outfit, hi: '#e2e8f0', shade: THEME_CONFIG.characters.wanderer.accent, canonicalFacing: 2, isWanderer: true });
+    } else if (r.role === 'LEADER') {
+      drawIsoCharacter(leftX + 25, ry + 39, { base: THEME_CONFIG.characters.leader.mantle, hi: THEME_CONFIG.characters.leader.goldTrim, shade: '#1e293b', canonicalFacing: 2, isLeader: true });
     } else {
-      ctx.fillStyle = THEME_CONFIG.buildings.hall.facade;
-      ctx.fillRect(cx + 22, iy + 13, 20, 13);
-      ctx.fillStyle = THEME_CONFIG.buildings.hall.mansardRoof;
-      ctx.fillRect(cx + 20, iy + 8, 24, 5);
+      drawIsoHerdSprite(leftX + 25, ry + 36, 1, 0, false, false, null);
     }
+
+    // Associated Building Mini-Icon Box
+    ctx.fillStyle = '#090f1d';
+    ctx.fillRect(leftX + 8, ry + 48, 34, 32);
+    const bKey = r.role === 'WANDERER' ? 'TENT' : (r.role === 'LEADER' ? 'HALL' : 'DINING');
+    drawMiniDockBuildingIcon(bKey, leftX + 11, ry + 52);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 10px monospace';
-    ctx.fillText(item.label, cx + 56, iy + 13);
+    ctx.fillText(r.label, leftX + 50, ry + 18);
+
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = 'bold 8.5px monospace';
+    ctx.fillText(`Building: ${r.bldg}`, leftX + 50, ry + 32);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '8.5px monospace';
+    const dWords = (r.desc || '').split(' ');
+    let dLine = '', dLy = ry + 48;
+    dWords.forEach(w => {
+      const test = dLine + w + ' ';
+      if (ctx.measureText(test).width > leftW - 58) {
+        ctx.fillText(dLine.trim(), leftX + 50, dLy);
+        dLine = w + ' ';
+        dLy += 12;
+      } else {
+        dLine = test;
+      }
+    });
+    if (dLine.trim()) ctx.fillText(dLine.trim(), leftX + 50, dLy);
+  });
+
+  // Right Column: All 5 Community Jobs + Associated Buildings
+  const rightX = cx + 356, rightW = 350;
+  ctx.fillStyle = accent;
+  ctx.font = 'bold 9.5px monospace';
+  ctx.fillText('JOBS & UNLOCKING BUILDINGS', rightX, colTop + 10);
+
+  const jobBldgMap = { UNASSIGNED: 'TENT', HARVESTER: 'HALL', CRAFTER: 'WORKSHOP', SHOPKEEPER: 'MARKET', COOK: 'DINING' };
+
+  (card.jobs || []).forEach((jb, idx) => {
+    const jy = colTop + 18 + idx * 58;
+    ctx.fillStyle = '#111b2e';
+    ctx.fillRect(rightX, jy, rightW, 53);
+    ctx.strokeStyle = jb.col || accent;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(rightX + 0.5, jy + 0.5, rightW - 1, 52);
+
+    // Job Character Swatch
+    ctx.fillStyle = '#090f1d';
+    ctx.fillRect(rightX + 6, jy + 8, 32, 36);
+    drawIsoCharacter(rightX + 22, jy + 39, {
+      base: jb.col, hi: '#e2e8f0', shade: '#1e293b',
+      canonicalFacing: 2, jobKey: jb.jobKey
+    });
+
+    // Associated Building Icon
+    ctx.fillStyle = '#090f1d';
+    ctx.fillRect(rightX + 42, jy + 8, 32, 36);
+    drawMiniDockBuildingIcon(jobBldgMap[jb.jobKey] || 'HALL', rightX + 44, jy + 14);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 9.5px monospace';
+    ctx.fillText(`${jb.label}`, rightX + 80, jy + 17);
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText(`+ ${jb.bldg}`, rightX + 80, jy + 29);
 
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '9px monospace';
-    ctx.fillText(item.desc, cx + 56, iy + 27);
+    ctx.font = '8px monospace';
+    ctx.fillText((jb.desc || '').slice(0, 44), rightX + 80, jy + 43);
   });
 
   ctx.restore();
@@ -4264,12 +4564,16 @@ function drawRightCensusDock() {
   ly += 84;
 
   const commLeft = state.squads.reduce((s, q) => s + q.members.length, 0);
-  const canStepDown = state.squads.length === 0;
+  const canStepDown = state.squads.length === 0 || !!THEME_CONFIG.rules.leaderLeavesFirst;
   const sdRect = { x: 8, y: ly, w: DOCK_W - 16, h: 32 };
   ctx.fillStyle = canStepDown ? '#7c2d12' : '#0f1623'; ctx.fillRect(sdRect.x, sdRect.y, sdRect.w, sdRect.h);
   ctx.strokeStyle = canStepDown ? '#fb923c' : '#334155'; ctx.strokeRect(sdRect.x + 0.5, sdRect.y + 0.5, sdRect.w - 1, sdRect.h - 1);
   ctx.fillStyle = canStepDown ? '#ffedd5' : '#475569'; ctx.font = 'bold 8.5px monospace';
-  ctx.fillText(canStepDown ? '⛺ Step Down (To Ruins)' : `🔒 Step Down (${commLeft} Left)`, sdRect.x + 12, sdRect.y + 20);
+  ctx.fillText(
+    THEME_CONFIG.rules.leaderLeavesFirst ? '⛺ Exit Cavern (Collapse)' : (canStepDown ? '⛺ Step Down (To Ruins)' : `🔒 Step Down (${commLeft} Left)`),
+    sdRect.x + 12,
+    sdRect.y + 20
+  );
   if (canStepDown) uiRightRects.push({ x: sdRect.x + xPos, y: sdRect.y, w: sdRect.w, h: sdRect.h, fn: stepDownLeaderToWanderer });
 
   ctx.restore();
@@ -4289,7 +4593,7 @@ function updateDockTimers(now, dt) {
 }
 
 // ============================================================================
-// MAIN RENDER LOOP (PAINTER'S ALGORITHM DEPTH SORTING WITH Z-ELEVATION)
+// MAIN RENDER LOOP (PAINTER'S ALGORITHM DEPTH SORTING + BLINDING GLARE)
 // ============================================================================
 const keysHeld = {};
 function updateCameraPan(dt) {
@@ -4453,6 +4757,20 @@ function loop(now) {
 
   drawList.sort((a, b) => a.depth - b.depth).forEach(item => item.fn());
 
+  // Blinding Threshold Glare (Dawn of Man: masks outside world until Chief exits cavern)
+  if (state.blindingGlareActive) {
+    const startRow = THEME_CONFIG.rules.blindingThresholdRow || 4;
+    for (let y = startRow; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const { rx, ry } = rotateGridCoords(x, y, COLS, ROWS, camera.rotation);
+        const elev = state.grid[y][x].elevation || 0;
+        const alpha = y === startRow ? 0.65 : 0.94;
+        const col = `rgba(255, 251, 235, ${alpha})`;
+        drawIsoPrism(rx, ry, 1, 1, elev, 0.35, col, col, col, null);
+      }
+    }
+  }
+
   const { gx, gy } = state.mouse;
   if (state.harvestDrag.active) {
     const minX = Math.min(state.harvestDrag.x0, state.harvestDrag.x1), maxX = Math.max(state.harvestDrag.x0, state.harvestDrag.x1);
@@ -4488,6 +4806,16 @@ function loop(now) {
     const fillCol = state.activeTool === 'BULLDOZE' ? (valid ? 'rgba(239,68,68,0.38)' : 'rgba(100,116,139,0.22)')
       : (state.activeTool === 'HARVEST_AREA' ? 'rgba(250, 204, 21, 0.35)' : (valid ? 'rgba(74,222,128,0.34)' : 'rgba(248,113,113,0.34)'));
     drawIsoPrism(fp.rx, fp.ry, fp.rotW, fp.rotH, elev, 0.03, fillCol, fillCol, fillCol, valid ? '#4ade80' : '#f87171');
+  }
+
+  if (state.riverCrossedVictory) {
+    ctx.fillStyle = 'rgba(6, 78, 59, 0.92)';
+    ctx.fillRect(Math.floor(W * 0.5 - 190), 38, 380, 26);
+    ctx.strokeStyle = '#34d399';
+    ctx.strokeRect(Math.floor(W * 0.5 - 189.5), 38.5, 379, 25);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText('★ RIVER CROSSED! DAWN OF MAN COMPLETE ★', Math.floor(W * 0.5 - 166), 54);
   }
 
   drawBoxlessBottomHUD();
