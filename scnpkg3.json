@@ -1,0 +1,152 @@
+{
+  "id": "dawn_of_man",
+  "version": "1.0",
+  "titles": {
+    "pageTitle": "Tiny Hearths — Dawn of Man",
+    "wanderers": "Wanderers",
+    "wandererSingular": "Wanderer",
+    "citizens": "Cave Kin",
+    "leader": "Chief",
+    "herdAnimal": "Aurochs",
+    "buildings": {
+      "TENT": "Hide Lean-To",
+      "HOME_FRAME": "Cliff Alcove",
+      "HALL": "Great Cavern",
+      "WORKSHOP": "Flint Pile",
+      "MARKET": "Moss Cache",
+      "DINING": "Roasting Spit"
+    },
+    "jobs": {
+      "UNASSIGNED": "Cave Kin",
+      "HARVESTER": "Forager",
+      "CRAFTER": "Toolmaker",
+      "SHOPKEEPER": "Moss Keeper",
+      "COOK": "Firekeeper"
+    },
+    "leaderModes": {
+      "strict": "Elder",
+      "kind": "Provider",
+      "recruit": "Guide",
+      "off": "Depart"
+    }
+  },
+  "card": {
+    "title": "DAWN OF MAN",
+    "accent": "#fb923c",
+    "description": "Reverse Progression: Starts inside a cozy, fire-lit cliff cavern harvesting sparse moss and roots while the outside world is blinded by glare. Command the Chief across the cave threshold first to collapse the settlement, lifting the glare so kin can link with cliffside Aurochs to descend into the lush meadow and ford the bottom river.",
+    "legend": [
+      { "role": "WANDERER", "label": "Wanderer",    "desc": "Emerges into sunlit wilds; links with Aurochs on cliffs.", "col": "#d97706" },
+      { "role": "LEADER",   "label": "Chief",       "desc": "Must exit the Great Cavern first to lift blinding glare.", "col": "#facc15" },
+      { "role": "HERD",     "label": "Aurochs",     "desc": "Grazes cliff ledges; required to descend elevations.",     "col": "#8a5a36" },
+      { "role": "HALL",     "label": "Great Cavern","desc": "Fire-lit cave trap; abandon to reach the lush valley.",    "col": "#ea580c" }
+    ]
+  },
+  "terrain": {
+    "stage0Lush":     { "base": "#3f8f47", "shade": "#2d6e35", "highlight": "#62bd68" },
+    "stage1Patchy":   { "patch": "#7c7856", "underRim": "#544835" },
+    "stage2Depleted": { "base": "#9c8b74", "ripple": "#85745e", "pebble": "#5c5042" },
+    "waterA":         "#1d6fa5",
+    "waterB":         "#2589bd",
+    "waterFoam":      "#bae6fd",
+    "elevCliffLeft":  "#57534e",
+    "elevCliffRight": "#3f3b37",
+    "frostTop":       "#e7e5e4"
+  },
+  "backdrop": {
+    "voidSkyTop": "#1c120c",
+    "voidSkyBottom": "#3b2316",
+    "ambientDust": "#fdba74",
+    "islandCrust": {
+      "turfLip": "#4d8f3a",
+      "soilLeft": "#6e472b",
+      "soilRight": "#4f311c",
+      "bedrockLeft": "#44403c",
+      "bedrockRight": "#292524"
+    },
+    "roads": {
+      "fill": "#a8a29e",
+      "border": "#57534e",
+      "highlight": "#d6d3d1",
+      "bridgeDeck": "#78350f",
+      "bridgeRail": "#b45309"
+    },
+    "fences": {
+      "post": "#78350f",
+      "postShade": "#451a03",
+      "rail": "#92400e",
+      "railShade": "#5c2b0c",
+      "finial": "#d97706"
+    }
+  },
+  "buildings": {
+    "tent":       { "walls": "#9a5b32", "wallsShade": "#6b3c1e", "timber": "#451a03", "roof": "#c27d48", "roofLeft": "#9a5b32", "roofRight": "#5c3318" },
+    "framedHome": { "stone": "#78716c", "stoneLeft": "#57534e", "stoneRight": "#44403c", "timber": "#451a03", "roof": "#92400e", "roofShade": "#5c2b0c", "accent": "#fb923c" },
+    "hall":       { "facade": "#57534e", "wallLeft": "#44403c", "wallRight": "#292524", "mansardRoof": "#78716c", "roofRight": "#44403c", "goldTrim": "#f97316", "courtyard": "#292524" },
+    "workshop":   { "stone": "#a8a29e", "wallLeft": "#78716c", "wallRight": "#57534e", "roof": "#d6d3d1", "roofRight": "#78716c", "skylight": "#fb923c", "fireOuter": "#ea580c", "fireInner": "#fef08a" },
+    "market":     { "dockWood": "#5c3a1e", "wallLeft": "#78716c", "wallRight": "#57534e", "awningPrimary": "#65a30d", "awningSecondary": "#a8a29e" },
+    "dining":     { "stone": "#44403c", "wallLeft": "#292524", "wallRight": "#1c1917", "spireRoof": "#ea580c", "roofRight": "#9a3412", "goldCross": "#fde047" },
+    "shelter":    { "timber": "#5c3a1e", "thatch": "#9a6538", "thatchShade": "#5c3a1e", "hay": "#ca8a04" }
+  },
+  "nature": {
+    "tree1": { "foliage": "#1e5e2f", "shade": "#123b1d", "hi": "#439958", "trunk": "#5c3a21" },
+    "tree2": { "foliage": "#4d8f3a", "shade": "#356627", "hi": "#84cc16", "trunk": "#78553a" },
+    "shrub": { "foliage": "#2e7d32", "shade": "#1b5e20", "flower": "#f43f5e", "highlight": "#66bb6a" },
+    "rock":  { "base": "#78716c", "left": "#57534e", "right": "#44403c", "highlight": "#a8a29e" },
+    "grass": { "blade": "#4d8f3a", "tip": "#a3e635" },
+    "ruins": { "stone": "#57534e", "left": "#44403c", "right": "#292524", "moss": "#65a30d", "water": "#fb923c" }
+  },
+  "characters": {
+    "leader":   { "wig": "#78350f", "wigShade": "#451a03", "mantle": "#b45309", "ermine": "#fde68a", "goldTrim": "#fb923c", "skin": "#d99b72" },
+    "wanderer": { "outfit": "#b45309", "accent": "#78350f", "skin": "#d99b72" },
+    "citizen":  { "outfit": "#92400e", "accent": "#5c2b0c", "skin": "#d99b72" },
+    "jobs": {
+      "unassigned": "#92400e",
+      "harvester":  "#4d7c0f",
+      "crafter":    "#78716c",
+      "shopKeeper": "#65a30d",
+      "cook":       "#ea580c"
+    }
+  },
+  "herdAnimal": {
+    "species": "Aurochs",
+    "coat": "#5c3a21",
+    "coatShade": "#3b2516",
+    "mane": "#24150b",
+    "horns": "#f5f5f4",
+    "snout": "#8a5a36",
+    "packKit": "#b45309"
+  },
+  "hudIcons": {
+    "raw":        { "primary": "#78350f", "secondary": "#d6d3d1" },
+    "supplies":   { "primary": "#a8a29e", "secondary": "#fb923c" },
+    "food":       { "primary": "#ea580c", "secondary": "#fde047" },
+    "points":     { "primary": "#fb923c", "secondary": "#fef08a" },
+    "packedTent": { "primary": "#b45309", "secondary": "#451a03" },
+    "herd":       { "primary": "#5c3a21", "secondary": "#f5f5f4" }
+  },
+  "rules": {
+    "enabledLeaderModes": ["OFF", "KIND", "STRICT"],
+    "defaultLeaderMode": "OFF",
+    "recruiterJobKey": "LEADER",
+    "defaultTaxEveryX": 5,
+    "wandererMaxRaw": 5,
+    "herdAnimalBehaviour": "ESCORT_TO_DINING",
+    "freeDiningAfterWorkshop": false,
+    "freeDiningAlways": false,
+    "terrainPreset": "DAWN_OF_MAN_CLIFFS",
+    "startSettledInCave": true,
+    "leaderLeavesFirst": true,
+    "blindingThresholdEnabled": true,
+    "blindingThresholdRow": 4,
+    "waterWalkableForWanderers": false,
+    "waterCrossingJobKey": "COOK",
+    "shopkeeperCrossesWater": false,
+    "leaderNeedsShopkeeperEscortAcrossWater": false,
+    "marketPlacementRule": "any",
+    "herdRequiredForElevation": true,
+    "herdAllowedInTown": true,
+    "frostLineElevation": 99,
+    "thermaeDecadenceEnabled": false,
+    "customAtlasRenderer": "dawn_of_man"
+  }
+}
