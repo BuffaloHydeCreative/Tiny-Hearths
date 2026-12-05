@@ -2,30 +2,41 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Tiny Hearths — BuffaloHyde Creative</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      background: #000000;
+      background: #03050a;
       font-family: 'Press Start 2P', 'Courier New', monospace;
     }
     #stage-wrap {
       width: 100vw;
       height: 100vh;
       position: relative;
-      background: #000000;
+      background: #03050a;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    canvas {
+    #globe-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+    }
+    #ui-canvas {
+      position: relative;
       width: 100%;
       height: 100%;
       max-width: 177.78vh;
@@ -33,6 +44,7 @@
       display: block;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
+      z-index: 2;
       cursor: pointer;
     }
     #game-frame {
@@ -46,17 +58,19 @@
       z-index: 15;
     }
   </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
   <div id="stage-wrap">
-    <canvas id="menu-canvas" width="960" height="540"></canvas>
+    <canvas id="globe-canvas"></canvas>
+    <canvas id="ui-canvas" width="960" height="540"></canvas>
   </div>
 
   <iframe id="game-frame" title="Tiny Hearths Engine"></iframe>
 
 <script>
-const canvas = document.getElementById('menu-canvas');
-const ctx = canvas.getContext('2d');
+const uiCanvas = document.getElementById('ui-canvas');
+const ctx = uiCanvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 const W = 960;
@@ -64,230 +78,234 @@ const H = 540;
 const PIXEL_FONT = '"Press Start 2P", "Courier New", monospace';
 
 // ============================================================================
-// TINY HEARTHS: THE COMPLETE STARTING 10 LINEUP
+// TINY HEARTHS: CAMPAIGN ROSTER ("SAME KIN, DIFFERENT CHOICE")
 // ============================================================================
-const THEME_CAROUSEL = [
+const DEV_SANDBOX_ENTRY = {
+  id: 'dev_base',
+  archType: 'BASE',
+  packId: '',
+  title: 'BASE ENGINE',
+  lat: 50.0,
+  lon: -97.0,
+  status: 'READY',
+  pinHex: '#fde047',
+  pinNum: 0xfde047,
+  accent: '#fde047',
+  titleColors: { top: '#fef9c3', mid: '#fde047', low: '#ca8a04', bevel: '#422006' },
+  description: 'Developer sandbox template for testing core engine systems, terrain presets (Meadow, River, Highland, Seine, Euphrates), and JSON scenario pack imports.',
+  legend: [
+    { role: 'WANDERER', label: 'Wanderer', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
+    { role: 'LEADER',   label: 'Leader',   desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
+    { role: 'HERD',     label: 'Herd Ox',  desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' },
+    { role: 'HALL',     label: 'Town Hall',desc: 'Unlocks jobs, workshops, markets & civic pot.', col: '#dc2626' }
+  ]
+};
+
+const CAMPAIGN_ROSTER = [
   {
-    id: 1,
-    archType: 'BASE',
-    packId: '',
-    title: 'BASE MODE',
-    subtitle: 'Standard Balanced Map',
-    status: 'READY',
-    turfA: '#4d8f3a', turfB: '#396e29', turfHi: '#62ab49',
-    waterCol: null,
-    crustSoilL: '#5c3a1e', crustSoilR: '#4a2e16',
-    crustRockL: '#323b4d', crustRockR: '#272e3d',
-    roofCol: '#dc2626', wallCol: '#ede8de', accent: '#fde047',
-    titleColors: { top: '#fef9c3', mid: '#fde047', low: '#ca8a04', bevel: '#422006' },
-    underworldParticle: '#94a3b8',
-    description: 'Baseline nomad-to-settler resource and building loop. Guide 3D Peg Men from humble pitched tents into a self-governing town with balanced wages, taxes, and roads.',
+    id: 'dawn_of_man',
+    archType: 'CAVE',
+    packId: 'scnpkg_cave.json',
+    title: 'DAWN OF MAN',
+    lat: 4.0,
+    lon: 36.0, // East African Rift Valley
+    status: 'COMING SOON',
+    pinHex: '#fb923c',
+    pinNum: 0xfb923c,
+    accent: '#fb923c',
+    titleColors: { top: '#fed7aa', mid: '#fb923c', low: '#9a3412', bevel: '#292524' },
+    description: 'Reverse Progression: Starts inside a cozy, fire-lit cliff cavern harvesting sparse moss and roots while the outside world is blinded by glare. The Leader must abandon the cave first to collapse the settlement, revealing the herd-assisted cliff descent down to a lush meadow and final river crossing.',
     legend: [
-      { role: 'WANDERER', label: 'Wanderer', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
-      { role: 'LEADER',   label: 'Leader',   desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
-      { role: 'HERD',     label: 'Herd Ox',  desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' },
-      { role: 'HALL',     label: 'Town Hall',desc: 'Unlocks jobs, workshops, markets & civic pot.', col: '#dc2626' }
+      { role: 'WANDERER', label: 'Meadow Wanderer', desc: 'Steps out of blinding glare into the lush valley.', col: '#fb923c' },
+      { role: 'LEADER',   label: 'Fire-Keeper',     desc: 'Must step down first to collapse cave & reveal world.', col: '#facc15' },
+      { role: 'HERD',     label: 'Steppe Aurochs',  desc: 'Links with kin to descend steep cliff elevations.', col: '#a8a29e' },
+      { role: 'HALL',     label: 'Cliff Cavern',    desc: 'Starting fire-lit shelter; abandon to evolve.', col: '#ea580c' }
     ]
   },
   {
-    id: 2,
-    archType: 'VERSAILLES',
-    packId: 'scnpkg1.json',
-    title: 'VERSAILLES 1684',
-    subtitle: 'The Seine River & Royal Court',
-    status: 'READY',
-    turfA: '#3B7A47', turfB: '#265330', turfHi: '#58A65C',
-    waterCol: '#1d6fa5',
-    crustSoilL: '#5C4028', crustSoilR: '#422D1B',
-    crustRockL: '#B5AFA2', crustRockR: '#948E82',
-    roofCol: '#4A5568', wallCol: '#FAF3E6', accent: '#D4AF37',
-    titleColors: { top: '#fef3c7', mid: '#D4AF37', low: '#1e3a8a', bevel: '#172554' },
-    underworldParticle: '#F7E396',
-    description: 'High Tax & Royal Transit: The 3-tile Seine River arcs across the domain. King Louis enforces heavy taxes (every 2 pts) and cannot cross water alone—staff a riverbank Royal Port with a Bourgeois Bargeman to ferry him, while the Grand Cathedral costs 0 Raw.',
+    id: 'fertile_crescent',
+    archType: 'MARSH_OASIS',
+    packId: 'scnpkg_ubaid.json',
+    title: 'THE FERTILE CRESCENT',
+    lat: 30.8,
+    lon: 46.2, // Lower Mesopotamian Marshes (Ubaid Period)
+    status: 'COMING SOON',
+    pinHex: '#38bdf8',
+    pinNum: 0x38bdf8,
+    accent: '#38bdf8',
+    titleColors: { top: '#fef3c7', mid: '#38bdf8', low: '#0369a1', bevel: '#451a03' },
+    description: 'Natufian Pockets to River Delta: Kin emerge into arid sands dotted with dense wild-harvest oasis pockets that tempt temporary camps before depleting, pushing players toward the river marshes to raise the first mudbrick shrines.',
     legend: [
-      { role: 'WANDERER', label: 'Vagabond / Serf',  desc: 'Gathers up to 5 Raw; recruited by Priests.', col: '#7A5634' },
-      { role: 'LEADER',   label: 'King Louis XIV',   desc: 'Absolutist taxes; rides Bargeman across Seine.', col: '#1B3B73' },
-      { role: 'HERD',     label: 'Rooster & Hens',   desc: 'Escorted by Priests to Cathedral Cloister Coop.', col: '#DC2626' },
-      { role: 'HALL',     label: 'Versailles & Port',desc: 'Port snaps to riverbank; Cathedral costs 0 Raw.', col: '#D4AF37' }
+      { role: 'WANDERER', label: 'Oasis Forager',   desc: 'Camps at dense desert pockets until soils deplete.', col: '#d97706' },
+      { role: 'LEADER',   label: 'Marsh Elder',     desc: 'Guides kin from arid sands to delta mudbrick shrines.', col: '#facc15' },
+      { role: 'HERD',     label: 'Water Buffalo',   desc: 'Navigates reed marshes & carries mudbrick loads.', col: '#78350f' },
+      { role: 'HALL',     label: 'Mudbrick Shrine', desc: 'First settled hearth anchoring the river delta.', col: '#0284c7' }
     ]
   },
   {
-    id: 3,
+    id: 'antiquity',
     archType: 'ANTIQUITY',
     packId: 'scnpkg2.json',
     title: 'ANTIQUITY',
-    subtitle: 'The Euphrates River',
+    lat: 41.9028,
+    lon: 12.4964, // Rome coordinate (spaced cleanly from The Fertile Crescent)
     status: 'READY',
-    turfA: '#489652', turfB: '#C2AC86', turfHi: '#70BA68',
-    waterCol: '#0284c7',
-    crustSoilL: '#9C5A38', crustSoilR: '#784226',
-    crustRockL: '#EAE6DC', crustRockR: '#C4BEB2',
-    roofCol: '#C95B3B', wallCol: '#FAF8F2', accent: '#E6B83A',
+    pinHex: '#e6b83a',
+    pinNum: 0xe6b83a,
+    accent: '#E6B83A',
     titleColors: { top: '#FAF8F2', mid: '#E6B83A', low: '#C95B3B', bevel: '#5c2314' },
-    underworldParticle: '#FFE89E',
-    description: 'Temple Herd Economy & River Decay: Herds process strictly through the Ziggurat/Temple; harvestable plants spawn densely near the fertile Euphrates and thin out into arid sand with distance.',
+    description: 'Temple Economy & Decadence: Led by Caesar from the Pantheon/Acropolis; herds process strictly at the Ziggurat (Scribe), trade flows at the riverbank Forum (Mercator), and the Bathhouse (Cult Leader) triggers civic decadence that drives disillusioned citizens outside the walls to become Barbarians.',
     legend: [
-      { role: 'WANDERER', label: 'Barbarian',       desc: 'Forages dense flora along the Euphrates banks.', col: '#B89262' },
-      { role: 'LEADER',   label: 'Caesar',          desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#6A1B78' },
-      { role: 'HERD',     label: 'Sacred Ox',       desc: 'Processed strictly through the Ziggurat altar.', col: '#F7F4EB' },
-      { role: 'HALL',     label: 'Pantheon & Temple',desc: 'Sacred Temple fire halts hunger during harvest.', col: '#1A65B8' }
+      { role: 'WANDERER', label: 'Barbaroi',          desc: 'Forages dense flora along the river banks.', col: '#B89262' },
+      { role: 'LEADER',   label: 'Caesar',            desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#6A1B78' },
+      { role: 'HERD',     label: 'Sacred Ox',         desc: 'Processed strictly through the Ziggurat altar.', col: '#F7F4EB' },
+      { role: 'HALL',     label: 'Pantheon & Temple', desc: 'Sacred Temple fire halts hunger during harvest.', col: '#1A65B8' }
     ]
   },
   {
-    id: 4,
-    archType: 'CAVE',
-    packId: 'scnpkg3.json',
-    title: 'THE CAVE',
-    subtitle: 'Shadowed Cavern & Wilds',
+    id: 'beringia',
+    archType: 'BERINGIA',
+    packId: 'scnpkg_beringia.json',
+    title: 'BERINGIA',
+    lat: 65.5,
+    lon: -168.0, // Bering Strait Land Bridge
     status: 'COMING SOON',
-    turfA: '#334155', turfB: '#1e293b', turfHi: '#475569',
-    waterCol: null,
-    crustSoilL: '#292524', crustSoilR: '#1c1917',
-    crustRockL: '#44403c', crustRockR: '#292524',
-    roofCol: '#ea580c', wallCol: '#78716c', accent: '#fb923c',
-    titleColors: { top: '#fed7aa', mid: '#fb923c', low: '#9a3412', bevel: '#292524' },
-    underworldParticle: '#fb923c',
-    description: 'Reverse Progression: Start settled inside a shadowed stone cavern; you must disband and force all units (including the Leader) out into the wilds to wander and unlock true tech.',
+    pinHex: '#7dd3fc',
+    pinNum: 0x7dd3fc,
+    accent: '#7dd3fc',
+    titleColors: { top: '#ffffff', mid: '#7dd3fc', low: '#0284c7', bevel: '#0c4a6e' },
+    description: 'Shrinking Land Bridge: Parallel to early Antiquity; depleting coastal camps force Eurasian steppe kin to link with herd animals and cross icy elevation passes into North America before rising seas close the land bridge.',
     legend: [
-      { role: 'WANDERER', label: 'Wanderer', desc: 'Ventures beyond cave shadows to discover tech.', col: '#fb923c' },
-      { role: 'LEADER',   label: 'Philosopher',desc: 'Must step down to wander and unlock enlightenment.', col: '#facc15' },
-      { role: 'HERD',     label: 'Wild Beast',desc: 'Roams the sunlit wilds outside the cavern.', col: '#a8a29e' },
-      { role: 'HALL',     label: 'Cavern Hearth',desc: 'Starting stone shelter; disband to progress.', col: '#ea580c' }
+      { role: 'WANDERER', label: 'Steppe Tracker',  desc: 'Follows herds across icy passes into new lands.', col: '#7dd3fc' },
+      { role: 'LEADER',   label: 'Pathfinder',      desc: 'Guides kin before rising waters submerge the bridge.', col: '#fde047' },
+      { role: 'HERD',     label: 'Steppe Mammoth',  desc: 'Required to traverse high glacial ridge passes.', col: '#cbd5e1' },
+      { role: 'HALL',     label: 'Whalebone Lodge', desc: 'Coastal camp anchor before the eastward crossing.', col: '#0284c7' }
     ]
   },
   {
-    id: 5,
+    id: 'fjords',
     archType: 'VIKING',
     packId: 'scnpkg4.json',
-    title: "FJORD'S",
-    subtitle: 'Coastal Fjords & Snowfields',
+    title: 'FJORDS',
+    lat: 63.4,
+    lon: 10.4, // Trondheim Fjord & Scandinavian Tundra
     status: 'COMING SOON',
-    turfA: '#cbd5e1', turfB: '#94a3b8', turfHi: '#f8fafc',
-    waterCol: '#0369a1',
-    crustSoilL: '#334155', crustSoilR: '#1e293b',
-    crustRockL: '#475569', crustRockR: '#334155',
-    roofCol: '#15803d', wallCol: '#78350f', accent: '#38bdf8',
+    pinHex: '#38bdf8',
+    pinNum: 0x38bdf8,
+    accent: '#38bdf8',
     titleColors: { top: '#f0f9ff', mid: '#7dd3fc', low: '#0369a1', bevel: '#0c4a6e' },
-    underworldParticle: '#bae6fd',
-    description: 'Dual-Biome Split: Coastal Vikings build timber longhouses and sail the fjords, while nomadic Sámi herders hunt and guide reindeer across inland snowfields without ever settling.',
+    description: 'Dual-Biome Split: Following Rome’s fall, northern kin split by terrain—coastal Norse farm fjords and sail longships, while Sámi cousins herd reindeer across inland snowfields without settling.',
     legend: [
-      { role: 'WANDERER', label: 'Sámi Nomad', desc: 'Hunts & herds inland tundra without settling.', col: '#38bdf8' },
-      { role: 'LEADER',   label: 'Jarl',       desc: 'Governs coastal fjord longhouses & shipwrights.', col: '#eab308' },
-      { role: 'HERD',     label: 'Reindeer',   desc: 'Traverses deep snowfields at high speed.', col: '#e2e8f0' },
-      { role: 'HALL',     label: 'Mead Hall',  desc: 'Turf-roofed Viking hall anchored by the fjord.', col: '#15803d' }
+      { role: 'WANDERER', label: 'Sámi Herder',     desc: 'Guides reindeer inland without building permanent halls.', col: '#38bdf8' },
+      { role: 'LEADER',   label: 'Jarl',            desc: 'Governs coastal fjord farms & longship trade.', col: '#eab308' },
+      { role: 'HERD',     label: 'Reindeer',        desc: 'Traverses deep tundra snowfields at high speed.', col: '#e2e8f0' },
+      { role: 'HALL',     label: 'Timber Longhouse',desc: 'Turf-roofed Norse hall anchored by the fjord.', col: '#15803d' }
     ]
   },
   {
-    id: 6,
+    id: 'silk_road',
     archType: 'SOGDIAN',
     packId: 'scnpkg5.json',
     title: 'SILK ROAD',
-    subtitle: 'Arid Desert & Oases',
+    lat: 39.6,
+    lon: 66.9, // Samarkand / Sogdian Oasis
     status: 'COMING SOON',
-    turfA: '#d97706', turfB: '#b45309', turfHi: '#fbbf24',
-    waterCol: '#0d9488',
-    crustSoilL: '#92400e', crustSoilR: '#78350f',
-    crustRockL: '#d6d3d1', crustRockR: '#a8a29e',
-    roofCol: '#b45309', wallCol: '#fef3c7', accent: '#2dd4bf',
+    pinHex: '#2dd4bf',
+    pinNum: 0x2dd4bf,
+    accent: '#2dd4bf',
     titleColors: { top: '#fef3c7', mid: '#f59e0b', low: '#0d9488', bevel: '#451a03' },
-    underworldParticle: '#fde68a',
-    description: 'Scarcity & Distance: Oasis tiles yield only 1 harvest (instead of 2), and your fixed Silk Road city spawns on the far opposite edge of the desert from raw material groves.',
+    description: 'East-West Bridge: Connects the Western and Eastern branches across harsh desert; scarce oasis harvests force reliance on caravan routes between fixed merchant walls and open steppe herders.',
     legend: [
-      { role: 'WANDERER', label: 'Caravaneer', desc: 'Crosses long desert routes between oases.', col: '#d97706' },
-      { role: 'LEADER',   label: 'Satrap',     desc: 'Manages long-haul logistics & road networks.', col: '#facc15' },
-      { role: 'HERD',     label: 'Camel',      desc: 'Essential pack speed across wide arid sands.', col: '#fde68a' },
-      { role: 'HALL',     label: 'Caravanserai',desc: 'Mud-walled Silk Road hub opposite raw oases.', col: '#0d9488' }
+      { role: 'WANDERER', label: 'Steppe Nomad',    desc: 'Bridges distant oases across the open desert.', col: '#d97706' },
+      { role: 'LEADER',   label: 'Caravan Satrap',  desc: 'Maintains East-West trade & paved desert roads.', col: '#facc15' },
+      { role: 'HERD',     label: 'Bactrian Camel',  desc: 'Essential pack speed between distant oasis groves.', col: '#fde68a' },
+      { role: 'HALL',     label: 'Caravanserai',    desc: 'Walled Silk Road hub opposite raw material groves.', col: '#0d9488' }
     ]
   },
   {
-    id: 7,
+    id: 'white_horse_plains',
+    archType: 'PLAINS',
+    packId: 'scnpkg_plains.json',
+    title: 'WHITE HORSE PLAINS',
+    lat: 50.0,
+    lon: -97.8, // St. François Xavier / Assiniboine Plains
+    status: 'COMING SOON',
+    pinHex: '#a3e635',
+    pinNum: 0xa3e635,
+    accent: '#facc15',
+    titleColors: { top: '#fef9c3', mid: '#a3e635', low: '#4d7c0f', bevel: '#1a2e05' },
+    description: 'Kin Breakaway: Dakota kin break away from woodland villages onto the northern plains, uniting with the Plains Cree and linking with herds to form the mobile Iron Confederacy—setting the exact geographic stage for Red River.',
+    legend: [
+      { role: 'WANDERER', label: 'Nakota / Cree',   desc: 'Breaks away onto open plains to follow bison.', col: '#eab308' },
+      { role: 'LEADER',   label: 'Council Chief',   desc: 'Unites woodland & plains kin in the Confederacy.', col: '#fde047' },
+      { role: 'HERD',     label: 'Plains Bison',    desc: 'Powers mobile prairie camps & pemmican trade.', col: '#78350f' },
+      { role: 'HALL',     label: 'Council Lodge',   desc: 'Woodland-edge gathering ground on the Assiniboine.', col: '#b45309' }
+    ]
+  },
+  {
+    id: 'versailles',
+    archType: 'VERSAILLES',
+    packId: 'scnpkg1.json',
+    title: 'VERSAILLES',
+    lat: 48.8049,
+    lon: 2.1204, // Palace of Versailles & Seine River
+    status: 'READY',
+    pinHex: '#d4af37',
+    pinNum: 0xd4af37,
+    accent: '#D4AF37',
+    titleColors: { top: '#fef3c7', mid: '#D4AF37', low: '#1e3a8a', bevel: '#172554' },
+    description: 'High Tax / Free Feasts: Centralized royal rule enforces heavy taxes (every 2 pts) while offering zero-cost court feasts at the Grand Cathedral; ruined peasants and artisans slip off the parish ledger into the lawless road.',
+    legend: [
+      { role: 'WANDERER', label: 'Gens Sans Aveu',    desc: 'Gathers up to 5 Raw; recruited by R.C. Priests.', col: '#7A5634' },
+      { role: 'LEADER',   label: 'King Louis XIV',    desc: 'Absolutist taxes; rides Bargeman across Seine.', col: '#1B3B73' },
+      { role: 'HERD',     label: 'Rooster & Hens',    desc: 'Escorted by Priests to Cathedral Cloister Coop.', col: '#DC2626' },
+      { role: 'HALL',     label: 'Versailles & Port', desc: 'Port snaps to riverbank; Cathedral costs 0 Raw.', col: '#D4AF37' }
+    ]
+  },
+  {
+    id: 'new_france',
+    archType: 'FUR_FRONTIER',
+    packId: 'scnpkg_frontier.json',
+    title: 'NEW FRANCE',
+    lat: 46.8139,
+    lon: -71.2080, // St. Lawrence Valley / Quebec
+    status: 'COMING SOON',
+    pinHex: '#38bdf8',
+    pinNum: 0x38bdf8,
+    accent: '#38bdf8',
+    titleColors: { top: '#e0f2fe', mid: '#38bdf8', low: '#1e3a8a', bevel: '#0f172a' },
+    description: 'Search for the Silk Road: Fueled by European desire to find a western passage to China and by Versailles’s rigid controls, unlicensed French "woods-runners" abandon river-lot farms to paddle deep into Indigenous river networks.',
+    legend: [
+      { role: 'WANDERER', label: 'Coureur de Bois', desc: 'Abandons seigneurial lots to paddle river networks.', col: '#38bdf8' },
+      { role: 'LEADER',   label: 'Intendant',       desc: 'Enforces crown licenses along St. Lawrence strips.', col: '#facc15' },
+      { role: 'HERD',     label: 'Birch Canoe',     desc: 'Speeds river crossings into the western interior.', col: '#fde68a' },
+      { role: 'HALL',     label: 'Trading Post',    desc: 'Stockaded river fort linking habitants & runners.', col: '#1e3a8a' }
+    ]
+  },
+  {
+    id: 'red_river_settlement',
     archType: 'RED_RIVER',
     packId: 'scnpkg6.json',
-    title: 'RIVIÈRE ROUGE',
-    subtitle: 'Prairie & Riverfront Strips',
+    title: 'RED RIVER SETTLEMENT',
+    lat: 49.8951,
+    lon: -97.1384, // Red & Assiniboine Forks (Winnipeg)
     status: 'COMING SOON',
-    turfA: '#65a30d', turfB: '#4d7c0f', turfHi: '#a3e635',
-    waterCol: '#1d4ed8',
-    crustSoilL: '#451a03', crustSoilR: '#292524',
-    crustRockL: '#57534e', crustRockR: '#44403c',
-    roofCol: '#991b1b', wallCol: '#92400e', accent: '#f87171',
+    pinHex: '#ef4444',
+    pinNum: 0xef4444,
+    accent: '#f87171',
     titleColors: { top: '#fee2e2', mid: '#ef4444', low: '#991b1b', bevel: '#3b0712' },
-    underworldParticle: '#fca5a5',
-    description: 'Land-Claim Race: Wintering Bois-Brûlés must stake and claim territory early along the Red River or lose access to narrow river-lot farms and prairie bison runs.',
+    description: 'Grand Convergence: Where the European fur-trade branch and the Plains Iron Confederacy converge; Michif families balance staking narrow riverfront strip farms against wintering on the open prairie following bison herds.',
     legend: [
-      { role: 'WANDERER', label: 'Bois-Brûlé', desc: 'Races to stake narrow riverfront lot strips.', col: '#dc2626' },
-      { role: 'LEADER',   label: 'Captain',    desc: 'Coordinates Red River cart brigades & claims.', col: '#facc15' },
-      { role: 'HERD',     label: 'Bison',      desc: 'Prairie herds supplying pemmican & hides.', col: '#78350f' },
-      { role: 'HALL',     label: 'Log Fort',   desc: 'Timber trading post anchoring river lots.', col: '#991b1b' }
-    ]
-  },
-  {
-    id: 8,
-    archType: 'GREAT_LAKES',
-    packId: 'scnpkg7.json',
-    title: 'BANANA GROVE',
-    subtitle: 'Savanna & Highland Hills',
-    status: 'COMING SOON',
-    turfA: '#4d7c0f', turfB: '#3f6212', turfHi: '#84cc16',
-    waterCol: '#0284c7',
-    crustSoilL: '#7c2d12', crustSoilR: '#431407',
-    crustRockL: '#57534e', crustRockR: '#292524',
-    roofCol: '#a16207', wallCol: '#d6d3d1', accent: '#a3e635',
-    titleColors: { top: '#ecfccb', mid: '#a3e635', low: '#4d7c0f', bevel: '#1a2e05' },
-    underworldParticle: '#bef264',
-    description: 'Fluid Role-Swapping: Across fertile banana groves and highland cattle kraals, Bantu units freely toggle between settled Farmer and mobile Herder states with 0 recruitment cost.',
-    legend: [
-      { role: 'WANDERER', label: 'Herder',     desc: 'Tends cattle kraals; swaps to Farmer for 0 cost.', col: '#84cc16' },
-      { role: 'LEADER',   label: 'Mwami',      desc: 'Balances highland banana groves & cattle wealth.', col: '#facc15' },
-      { role: 'HERD',     label: 'Ankole Ox',  desc: 'Long-horned cattle central to kraal prosperity.', col: '#fef3c7' },
-      { role: 'HALL',     label: 'Royal Kraal',desc: 'Highland enclosure uniting farmers & herders.', col: '#a16207' }
-    ]
-  },
-  {
-    id: 9,
-    archType: 'ATOLL',
-    packId: 'scnpkg8.json',
-    title: 'ATOLL',
-    subtitle: 'Central Volcano & Outer Atolls',
-    status: 'COMING SOON',
-    turfA: '#16a34a', turfB: '#15803d', turfHi: '#4ade80',
-    waterCol: '#06b6d4',
-    crustSoilL: '#44403c', crustSoilR: '#292524',
-    crustRockL: '#1c1917', crustRockR: '#0c0a09',
-    roofCol: '#ca8a04', wallCol: '#fef9c3', accent: '#22d3ee',
-    titleColors: { top: '#cffafe', mid: '#22d3ee', low: '#0284c7', bevel: '#083344' },
-    underworldParticle: '#67e8f9',
-    description: 'Island Hopping: Mainland volcanic taro growers rely on Arioi voyagers who paddle outrigger canoes across turquoise lagoons to pitch temporary camps on outer coral islets.',
-    legend: [
-      { role: 'WANDERER', label: 'Arioi',      desc: 'Voyages to outer atolls to pitch temporary camps.', col: '#22d3ee' },
-      { role: 'LEADER',   label: 'Ari’i',      desc: 'Directs lagoon trade between peak & outer islets.', col: '#facc15' },
-      { role: 'HERD',     label: 'Outrigger',  desc: 'Speeds lagoon crossings between island rings.', col: '#fef08a' },
-      { role: 'HALL',     label: 'Marae',      desc: 'Volcanic stone temple overlooking the lagoon.', col: '#ca8a04' }
-    ]
-  },
-  {
-    id: 10,
-    archType: 'ANDES',
-    packId: 'scnpkg9.json',
-    title: 'ANDES',
-    subtitle: 'Elevation Frost Line',
-    status: 'COMING SOON',
-    turfA: '#65a30d', turfB: '#a8a29e', turfHi: '#e2e8f0',
-    waterCol: null,
-    crustSoilL: '#57534e', crustSoilR: '#44403c',
-    crustRockL: '#78716c', crustRockR: '#57534e',
-    roofCol: '#b91c1c', wallCol: '#e7e5e4', accent: '#f87171',
-    titleColors: { top: '#ffffff', mid: '#fca5a5', low: '#b91c1c', bevel: '#450a0a' },
-    underworldParticle: '#e2e8f0',
-    description: 'Altitude Zoning: Stone terrace crops grow strictly below the elevation frost line, while high-altitude Puna herders tend llamas above it (herd animals cannot enter town zones).',
-    legend: [
-      { role: 'WANDERER', label: 'Puna Herder',desc: 'Tends llamas above the frost line on ichu grass.', col: '#f87171' },
-      { role: 'LEADER',   label: 'Kuraka',     desc: 'Coordinates vertical trade across terrace zones.', col: '#facc15' },
-      { role: 'HERD',     label: 'Llama',      desc: 'Hauls high-altitude goods; restricted from town.', col: '#f5f5f4' },
-      { role: 'HALL',     label: 'Stone Citadel',desc: 'Ashlar terrace fortress below the frost line.', col: '#b91c1c' }
+      { role: 'WANDERER', label: 'Bois-Brûlé',      desc: 'Winters on the open prairie following bison herds.', col: '#dc2626' },
+      { role: 'LEADER',   label: 'Hunt Captain',    desc: 'Governs buffalo hunt brigades & river-lot claims.', col: '#facc15' },
+      { role: 'HERD',     label: 'Bison & Red Cart',desc: 'Unites prairie hunts with Red River strip farms.', col: '#78350f' },
+      { role: 'HALL',     label: 'Upper Fort Garry',desc: 'Convergence hub at the Red & Assiniboine forks.', col: '#991b1b' }
     ]
   }
 ];
+
+const devParam = new URLSearchParams(window.location.search).get('dev') === '1';
+const THEME_CAROUSEL = devParam ? [DEV_SANDBOX_ENTRY, ...CAMPAIGN_ROSTER] : [...CAMPAIGN_ROSTER];
 
 const SPACE_STARS = Array.from({ length: 72 }, (_, i) => ({
   x: (i * 73 + 19) % W,
@@ -297,16 +315,8 @@ const SPACE_STARS = Array.from({ length: 72 }, (_, i) => ({
   twinklePhase: i * 0.7
 }));
 
-const UNDERWORLD_PARTICLES = Array.from({ length: 34 }, (_, i) => ({
-  u: ((i * 37) % 100) / 100,
-  edge: i % 2,
-  fallDist: ((i * 29) % 75),
-  spd: 0.08 + (i % 4) * 0.035,
-  size: (i % 2) + 2
-}));
-
 // ============================================================================
-// BUFFALOHYDE CREATIVE PIXEL MATRIX & AUDIO
+// BUFFALOHYDE CREATIVE PIXEL MATRIX & AMBIENT CHIPTUNE AUDIO
 // ============================================================================
 const PALETTE = {
   '0': null,
@@ -333,11 +343,16 @@ const BUFFALO_SPRITE = [
 ];
 
 let audioCtx = null;
+let audioEnabled = false;
+let ambientTimer = null;
+let ambientStep = 0;
+
 function initAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
-function playTone(freq, delay, dur, type, vol = 0.2) {
+
+function playTone(freq, delay, dur, type, vol = 0.16) {
   if (!audioCtx) return;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
@@ -350,14 +365,436 @@ function playTone(freq, delay, dur, type, vol = 0.2) {
   osc.start(audioCtx.currentTime + delay);
   osc.stop(audioCtx.currentTime + delay + dur + 0.02);
 }
+
 function playBuffaloHerdRumble() {
   initAudio();
-  [98.0, 116.54, 130.81, 146.83, 196.0, 146.83, 196.0].forEach((n, idx) => playTone(n, idx * 0.105, 0.12, 'triangle', 0.26));
-  [293.66, 392.0, 440.0, 587.33].forEach((f, idx) => playTone(f, 0.68 + idx * 0.09, idx === 3 ? 0.36 : 0.11, 'square', 0.10));
+  [98.0, 116.54, 130.81, 146.83, 196.0, 146.83, 196.0].forEach((n, idx) => playTone(n, idx * 0.105, 0.12, 'triangle', 0.24));
+  [293.66, 392.0, 440.0, 587.33].forEach((f, idx) => playTone(f, 0.68 + idx * 0.09, idx === 3 ? 0.36 : 0.11, 'square', 0.09));
+}
+
+function startAmbientLoop() {
+  initAudio();
+  audioEnabled = true;
+  if (ambientTimer) clearInterval(ambientTimer);
+  const arp = [293.66, 349.23, 440.00, 523.25, 659.25, 523.25, 440.00, 349.23];
+  ambientTimer = setInterval(() => {
+    if (!audioEnabled) return;
+    playTone(arp[ambientStep % arp.length], 0, 0.42, 'triangle', 0.055);
+    if (ambientStep % 2 === 0) playTone(146.83, 0, 0.65, 'sine', 0.065);
+    ambientStep++;
+  }, 360);
+}
+
+function toggleAmbientAudio() {
+  if (!audioEnabled) startAmbientLoop();
+  else {
+    audioEnabled = false;
+    if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = null; }
+  }
 }
 
 // ============================================================================
-// STYLIZED ARCADE PIXEL TITLE FONT (SUPPORTS LEVEL-APPROPRIATE COLOR SETS)
+// THREE.JS 3D PIXEL SPHERICAL GLOBE (23.4° AXIAL TILT + FLUFFY WHITE FOG)
+// ============================================================================
+const GLOBE_RADIUS = 10;
+const PIXEL_DOWNSCALE = 2.6;
+const EARTH_AXIAL_TILT_RAD = THREE.MathUtils.degToRad(23.4);
+
+const globeCanvas = document.getElementById('globe-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas: globeCanvas, antialias: false, alpha: false });
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x03050a, 1);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x03050a);
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 250);
+const BASE_CAM_DIST = 31.5;
+camera.position.set(0, 0.6, BASE_CAM_DIST);
+
+scene.add(new THREE.AmbientLight(0x8ba2c0, 0.92));
+const sunLight = new THREE.DirectionalLight(0xfff8eb, 1.18);
+sunLight.position.set(18, 22, 26);
+scene.add(sunLight);
+const rimLight = new THREE.DirectionalLight(0x4b7cb5, 0.45);
+rimLight.position.set(-20, -14, -18);
+scene.add(rimLight);
+
+function buildPixelEarthTexture() {
+  const TW = 360, TH = 180;
+  const c = document.createElement('canvas');
+  c.width = TW; c.height = TH;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+
+  g.fillStyle = '#163861';
+  g.fillRect(0, 0, TW, TH);
+
+  g.fillStyle = '#1d4678';
+  for (let y = 0; y < TH; y += 15) g.fillRect(0, y, TW, 1);
+  for (let x = 0; x < TW; x += 15) g.fillRect(x, 0, 1, TH);
+
+  const toXY = (lon, lat) => [Math.round(lon + 180), Math.round(90 - lat)];
+  const drawLand = (coords, base, shade, hi) => {
+    g.save();
+    g.beginPath();
+    coords.forEach(([lon, lat], idx) => {
+      const [x, y] = toXY(lon, lat);
+      if (idx === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    });
+    g.closePath();
+    g.lineWidth = 3; g.strokeStyle = '#2d6396'; g.stroke();
+    g.fillStyle = base; g.fill();
+    g.clip();
+    g.fillStyle = shade; g.fillRect(0, 0, TW, TH);
+    g.translate(-2, -2); g.fillStyle = base; g.fill();
+    g.translate(-2, -2); g.fillStyle = hi; g.fill();
+    g.restore();
+  };
+
+  // North America + Beringia
+  drawLand([
+    [-168, 66], [-162, 71], [-140, 70], [-125, 72], [-95, 74], [-78, 72],
+    [-64, 60], [-54, 48], [-67, 44], [-75, 36], [-81, 25], [-85, 30],
+    [-97, 26], [-96, 19], [-84, 9], [-78, 8], [-88, 15], [-105, 20],
+    [-115, 31], [-123, 38], [-125, 49], [-138, 59], [-152, 60], [-164, 55]
+  ], '#4e8558', '#376141', '#68a170');
+
+  // Greenland
+  drawLand([[-56, 60], [-44, 60], [-20, 70], [-18, 82], [-45, 83], [-62, 76], [-54, 68]], '#cedce8', '#9eb2c4', '#e8f1f7');
+
+  // South America
+  drawLand([
+    [-78, 10], [-62, 10], [-50, 1], [-35, -6], [-39, -18], [-48, -28],
+    [-58, -38], [-67, -54], [-74, -53], [-72, -36], [-71, -18], [-81, -5]
+  ], '#4b8255', '#345c3d', '#649e6c');
+
+  // Europe
+  drawLand([
+    [-9, 37], [-9, 43], [-4, 48], [2, 51], [8, 54], [10, 58], [5, 61],
+    [16, 69], [28, 71], [42, 67], [55, 65], [52, 52], [40, 46], [28, 41],
+    [24, 37], [16, 38], [13, 44], [6, 43], [0, 38]
+  ], '#568c5b', '#3c6642', '#70a873');
+
+  // Africa
+  drawLand([
+    [-17, 15], [-13, 28], [-5, 35], [10, 37], [25, 32], [34, 30],
+    [43, 12], [51, 11], [41, -2], [40, -15], [34, -26], [27, -34],
+    [18, -34], [13, -17], [11, -5], [8, 4], [-5, 5], [-16, 11]
+  ], '#bf954d', '#946f33', '#d6ad63');
+
+  // Asia
+  drawLand([
+    [28, 41], [42, 43], [55, 52], [60, 68], [85, 74], [115, 73],
+    [145, 70], [175, 66], [162, 55], [142, 52], [132, 42], [122, 39],
+    [121, 25], [109, 20], [104, 2], [98, 16], [89, 22], [78, 8],
+    [72, 21], [62, 25], [48, 30], [36, 33]
+  ], '#548758', '#3b6340', '#6da370');
+
+  // Australia & Japan
+  drawLand([[114, -22], [130, -12], [142, -11], [153, -27], [148, -38], [136, -35], [128, -32], [115, -34]], '#bd8446', '#91602c', '#d49b5b');
+  drawLand([[130, 31], [136, 34], [141, 36], [142, 41], [139, 40], [135, 35]], '#5e9660', '#406b43', '#78b378');
+
+  // Polar ice caps
+  g.fillStyle = '#dcebf5';
+  g.fillRect(0, 0, TW, 6);
+  g.fillRect(0, TH - 14, TW, 14);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function latLonToVector3(latDeg, lonDeg, radius = GLOBE_RADIUS) {
+  const phi = THREE.MathUtils.degToRad(90 - latDeg);
+  const theta = THREE.MathUtils.degToRad(lonDeg + 180);
+  return new THREE.Vector3(
+    -radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta)
+  );
+}
+
+// Outer group holds Earth's permanent 23.4° axial tilt; inner group rotates the globe
+const earthTiltGroup = new THREE.Group();
+earthTiltGroup.rotation.z = EARTH_AXIAL_TILT_RAD;
+scene.add(earthTiltGroup);
+
+const globeGroup = new THREE.Group();
+earthTiltGroup.add(globeGroup);
+
+const earthMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(GLOBE_RADIUS, 48, 36),
+  new THREE.MeshStandardMaterial({
+    map: buildPixelEarthTexture(),
+    roughness: 0.86,
+    metalness: 0.04,
+    flatShading: true
+  })
+);
+globeGroup.add(earthMesh);
+
+// Subtle Earth polar axis rod visual cue (23.4° tilt)
+const axisRod = new THREE.Mesh(
+  new THREE.BoxGeometry(0.08, GLOBE_RADIUS * 2.26, 0.08),
+  new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.26 })
+);
+globeGroup.add(axisRod);
+
+// Soft white atmospheric mist shell
+const hazeRim = new THREE.Mesh(
+  new THREE.SphereGeometry(GLOBE_RADIUS * 1.032, 40, 30),
+  new THREE.MeshBasicMaterial({
+    color: 0xe2e8f0,
+    transparent: true,
+    opacity: 0.14,
+    side: THREE.BackSide
+  })
+);
+globeGroup.add(hazeRim);
+
+// ============================================================================
+// FLUFFY WHITE HAZE & CLOUD BANKS COVERING UNEXPLORED REGIONS
+// ============================================================================
+const fogClusters = [];
+const fogGroup = new THREE.Group();
+globeGroup.add(fogGroup);
+
+function rebuildFogOfUnknown() {
+  while (fogGroup.children.length > 0) fogGroup.remove(fogGroup.children[0]);
+  fogClusters.length = 0;
+
+  // Only READY (discovered) levels have clear skies above them
+  const clearPoints = THEME_CAROUSEL
+    .filter(item => item.status === 'READY')
+    .map(item => latLonToVector3(item.lat, item.lon, GLOBE_RADIUS));
+
+  const whiteCloudPalette = [0xffffff, 0xf8fafc, 0xf1f5f9, 0xe2e8f0];
+
+  // Dense distribution of small, billowy, multi-layered white pixel clouds
+  const sampleCount = 340;
+  for (let i = 0; i < sampleCount; i++) {
+    const y = 1 - (i / (sampleCount - 1)) * 2;
+    const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = i * 2.399963229728653; // Golden angle
+    const dir = new THREE.Vector3(Math.cos(theta) * radiusAtY, y, Math.sin(theta) * radiusAtY).normalize();
+    const surfPt = dir.clone().multiplyScalar(GLOBE_RADIUS + 0.14);
+
+    let minArcDist = Infinity;
+    for (const cp of clearPoints) {
+      const d = surfPt.distanceTo(cp);
+      if (d < minArcDist) minArcDist = d;
+    }
+
+    // Leave crisp clearings around discovered nodes; veil unexplored world in fluffy white clouds
+    if (minArcDist < 2.35) continue;
+
+    const density = Math.min(1, (minArcDist - 2.35) / 2.6);
+    const cluster = new THREE.Group();
+    cluster.position.copy(surfPt);
+    cluster.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+
+    // 4 to 6 small, overlapping billowy white puffs per cloud cluster
+    const puffCount = density > 0.55 ? 6 : 4;
+    for (let p = 0; p < puffCount; p++) {
+      const ang = (p / puffCount) * Math.PI * 2 + (i % 5) * 0.4;
+      const rad = (p === 0) ? 0 : (0.22 + (p % 3) * 0.14);
+      const w = (p === 0 ? 0.68 : 0.44 + (p % 2) * 0.16) * (0.7 + density * 0.4);
+      const h = (p === 0 ? 0.22 : 0.14 + (p % 2) * 0.06);
+      const d = (p === 0 ? 0.64 : 0.42 + ((p + 1) % 2) * 0.16) * (0.7 + density * 0.4);
+
+      const col = whiteCloudPalette[(i + p) % whiteCloudPalette.length];
+      const mat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: (p === 0 ? 0.48 : 0.34) + density * 0.34
+      });
+      const puff = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      puff.position.set(
+        Math.cos(ang) * rad,
+        (p === 0 ? 0.10 : 0.04 + (p % 2) * 0.05),
+        Math.sin(ang) * rad
+      );
+      cluster.add(puff);
+    }
+
+    fogGroup.add(cluster);
+    fogClusters.push({
+      mesh: cluster,
+      basePos: surfPt.clone(),
+      normal: dir,
+      phase: i * 0.37
+    });
+  }
+}
+
+// ============================================================================
+// DISCOVERED NODE POP-UP: RESPECTIVE 3D TOWN HALL + LEADER SPRITE
+// (UNDISCOVERED LEVELS REMAIN HIDDEN UNDER THE HAZE & FOG)
+// ============================================================================
+const nodeAnchors = [];
+const POP_ANIM_SEC = 0.85;
+
+function easeOutBack(x) {
+  const c1 = 1.55, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
+function buildMiniTownHallAndLeader(loc) {
+  const group = new THREE.Group();
+  const mkBox = (w, h, d, y, col, x = 0, z = 0) => {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.78, flatShading: true })
+    );
+    m.position.set(x, y, z);
+    group.add(m);
+    return m;
+  };
+
+  if (loc.archType === 'ANTIQUITY') {
+    // 1. Antiquity Town Hall: Pantheon / Acropolis (stepped marble stylobate, columns, azure frieze, terracotta roof)
+    mkBox(1.50, 0.16, 1.40, 0.08, 0xeae5d8, -0.15, 0);          // Stylobate base
+    mkBox(1.10, 0.52, 1.00, 0.42, 0x7a7368, -0.15, 0);          // Recessed cella
+    [-0.58, -0.28, 0.02, 0.30].forEach(cx => {
+      mkBox(0.11, 0.52, 0.11, 0.42, 0xffffff, cx, 0.52);        // Front white marble columns
+    });
+    mkBox(1.38, 0.10, 1.28, 0.73, 0x1a65b8, -0.15, 0);          // Côte d'Azur frieze
+    mkBox(1.44, 0.24, 1.34, 0.90, 0xc85a32, -0.15, 0);          // Terracotta pediment roof
+    mkBox(0.32, 0.16, 0.32, 1.10, 0xe6b83a, -0.15, 0);          // Gilded acroterion
+
+    // 2. Leader Sprite: Caesar (white toga, royal purple sash, gold laurel crown, ivory scepter)
+    const lx = 0.86, lz = 0.28;
+    mkBox(0.14, 0.22, 0.14, 0.11, 0xd9d4c7, lx, lz);            // Sandals / lower toga
+    mkBox(0.28, 0.36, 0.22, 0.38, 0xf7f4eb, lx, lz);            // Crisp white tunic
+    mkBox(0.30, 0.20, 0.24, 0.40, 0x6a1b78, lx - 0.02, lz);     // Royal purple shawl
+    mkBox(0.22, 0.22, 0.22, 0.67, 0xe0ac8b, lx, lz);            // Head
+    mkBox(0.25, 0.07, 0.25, 0.78, 0xe6b83a, lx, lz);            // Gold laurel crown
+    mkBox(0.05, 0.56, 0.05, 0.34, 0xf7f4eb, lx + 0.20, lz + 0.04); // Ivory scepter
+
+  } else if (loc.archType === 'VERSAILLES') {
+    // 1. Versailles Town Hall: Château de Versailles (courtyard, cream Baroque wings, slate mansard, gold dome)
+    mkBox(1.66, 0.12, 1.35, 0.06, 0xb8b0a0, -0.15, 0);          // Stone courtyard
+    mkBox(1.56, 0.52, 0.62, 0.38, 0xfaf3e6, -0.15, -0.26);      // Corps de Logis
+    mkBox(1.62, 0.24, 0.68, 0.76, 0x4a5568, -0.15, -0.26);      // Slate mansard roof
+    mkBox(0.42, 0.44, 0.54, 0.34, 0xfaf3e6, -0.72, 0.26);       // Left wing
+    mkBox(0.42, 0.44, 0.54, 0.34, 0xfaf3e6,  0.42, 0.26);       // Right wing
+    mkBox(0.42, 0.22, 0.42, 0.98, 0xd4af37, -0.15, -0.26);      // Gilded royal cupola
+
+    // 2. Leader Sprite: King Louis XIV (royal blue velvet coat, gold embroidery, towering curled periwig, cane)
+    const lx = 0.88, lz = 0.32;
+    mkBox(0.16, 0.22, 0.14, 0.11, 0xf7f5f0, lx, lz);            // White silk stockings
+    mkBox(0.18, 0.06, 0.18, 0.03, 0xdc2626, lx, lz + 0.02);     // Red-heeled shoes
+    mkBox(0.28, 0.36, 0.22, 0.38, 0x1b3b73, lx, lz);            // Royal blue velvet coat
+    mkBox(0.10, 0.34, 0.24, 0.38, 0xd4af37, lx, lz);            // Gold embroidery trim
+    mkBox(0.32, 0.30, 0.28, 0.69, 0xeae6da, lx, lz - 0.02);     // Towering curled periwig
+    mkBox(0.18, 0.16, 0.16, 0.66, 0xf2c9ac, lx, lz + 0.06);     // Face
+    mkBox(0.05, 0.52, 0.05, 0.28, 0xd4af37, lx + 0.20, lz + 0.05); // Gilded cane
+
+  } else {
+    // 1. Base Engine Town Hall (for unlisted Dev Sandbox)
+    mkBox(1.36, 0.14, 1.36, 0.07, 0x94a3b8, -0.15, 0);
+    mkBox(1.18, 0.54, 1.18, 0.41, 0xede8de, -0.15, 0);
+    mkBox(1.26, 0.28, 1.26, 0.82, 0xdc2626, -0.15, 0);
+    mkBox(0.34, 0.22, 0.34, 1.07, 0xfacc15, -0.15, 0);
+
+    // 2. Leader Sprite (Gold mantle & crown)
+    const lx = 0.82, lz = 0.28;
+    mkBox(0.26, 0.36, 0.20, 0.26, 0xeab308, lx, lz);
+    mkBox(0.20, 0.20, 0.20, 0.54, 0xfef08a, lx, lz);
+    mkBox(0.24, 0.09, 0.24, 0.68, 0xfacc15, lx, lz);
+  }
+
+  return group;
+}
+
+function rebuildGlobeNodes() {
+  nodeAnchors.forEach(a => globeGroup.remove(a.rootGroup));
+  nodeAnchors.length = 0;
+
+  THEME_CAROUSEL.forEach((loc, idx) => {
+    const isDiscovered = loc.status === 'READY';
+    const surfacePos = latLonToVector3(loc.lat, loc.lon, GLOBE_RADIUS);
+    const normal = surfacePos.clone().normalize();
+
+    const rootGroup = new THREE.Group();
+    rootGroup.position.copy(surfacePos);
+    rootGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+    globeGroup.add(rootGroup);
+
+    // Undiscovered levels remain completely hidden beneath the white haze and fog
+    if (!isDiscovered) {
+      rootGroup.visible = false;
+      nodeAnchors.push({
+        loc,
+        isDiscovered: false,
+        rootGroup,
+        pinGroup: null,
+        pinHead: null,
+        monument: null,
+        isFocused: false,
+        popProgress: 0
+      });
+      return;
+    }
+
+    // Discovered Coordinate Beacon Pin (shown when another node is centered)
+    const pinGroup = new THREE.Group();
+    rootGroup.add(pinGroup);
+
+    const ringGeo = new THREE.RingGeometry(0.36, 0.58, 12);
+    ringGeo.rotateX(-Math.PI / 2);
+    const pinRing = new THREE.Mesh(
+      ringGeo,
+      new THREE.MeshBasicMaterial({ color: loc.pinNum, side: THREE.DoubleSide })
+    );
+    pinRing.position.y = 0.05;
+    pinGroup.add(pinRing);
+
+    const pinNeedle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.10, 1.15, 0.10),
+      new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+    );
+    pinNeedle.position.set(0, 0.58, 0);
+    pinGroup.add(pinNeedle);
+
+    const pinHead = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.42, 0.42),
+      new THREE.MeshStandardMaterial({
+        color: loc.pinNum,
+        emissive: loc.pinNum,
+        emissiveIntensity: 0.38,
+        flatShading: true
+      })
+    );
+    pinHead.position.set(0, 1.28, 0);
+    pinGroup.add(pinHead);
+
+    // Town Hall + Leader Pop-Up Model (grows out of the node when centered)
+    const monument = buildMiniTownHallAndLeader(loc);
+    rootGroup.add(monument);
+
+    const isInitial = idx === state.selectedIdx;
+    pinGroup.visible = !isInitial;
+    monument.visible = isInitial;
+
+    nodeAnchors.push({
+      loc,
+      isDiscovered: true,
+      rootGroup,
+      pinGroup,
+      pinHead,
+      monument,
+      isFocused: isInitial,
+      popProgress: isInitial ? 1.0 : 0.0
+    });
+  });
+}
+
+// ============================================================================
+// TWILIGHT CRYSTAL PIXEL TITLE RENDERER
 // ============================================================================
 const DEFAULT_CRYSTAL_COLORS = {
   top: '#e0f2fe',
@@ -404,7 +841,7 @@ function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0, colors = DEF
 }
 
 // ============================================================================
-// STATE MACHINE
+// STATE & GLOBE TARGET ROTATION (PRESERVING 23.4° TILT + SCREEN-CENTER FOCUS)
 // ============================================================================
 const state = {
   phase: 'INTRO_LOGO',
@@ -412,28 +849,63 @@ const state = {
   introStartTime: 0,
   phaseStartTime: 0,
   selectedIdx: 0,
+  devUnlocked: devParam,
   iframeReady: false,
-  tick: 0
+  isLaunching: false,
+  launchZoom: 0
 };
 
 let uiHitBoxes = [];
+const targetGlobeQuat = new THREE.Quaternion();
 
-function selectCarouselIndex(newIdx) {
+function computeTargetQuaternionForLocation(loc) {
+  // Node direction in local globe space
+  const localPointDir = latLonToVector3(loc.lat, loc.lon, 1).normalize();
+  // Desired screen-center direction in world space, converted into the 23.4° tilted parent's local frame
+  const worldFocusDir = new THREE.Vector3(0, 0.04, 1).normalize();
+  const invTiltQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -EARTH_AXIAL_TILT_RAD);
+  const tiltedFocusDir = worldFocusDir.applyQuaternion(invTiltQuat).normalize();
+  return new THREE.Quaternion().setFromUnitVectors(localPointDir, tiltedFocusDir);
+}
+
+function selectCarouselIndex(newIdx, instant = false) {
   const count = THEME_CAROUSEL.length;
   state.selectedIdx = ((newIdx % count) + count) % count;
-  playTone(440, 0, 0.06, 'square', 0.08);
+  const active = THEME_CAROUSEL[state.selectedIdx];
+
+  targetGlobeQuat.copy(computeTargetQuaternionForLocation(active));
+  if (instant) globeGroup.quaternion.copy(targetGlobeQuat);
+  else if (audioEnabled) playTone(440, 0, 0.06, 'square', 0.08);
+
+  nodeAnchors.forEach((a, idx) => {
+    a.isFocused = a.isDiscovered && (idx === state.selectedIdx);
+    if (instant) a.popProgress = a.isFocused ? 1.0 : 0.0;
+  });
+}
+
+function toggleDevSandboxSlot() {
+  if (!state.devUnlocked) {
+    state.devUnlocked = true;
+    THEME_CAROUSEL.unshift(DEV_SANDBOX_ENTRY);
+    rebuildGlobeNodes();
+    rebuildFogOfUnknown();
+    selectCarouselIndex(0, false);
+    if (audioEnabled) playTone(587.33, 0, 0.08, 'square', 0.1);
+  }
 }
 
 function startThemeLoadSequence() {
   const item = THEME_CAROUSEL[state.selectedIdx];
   if (!item || item.status !== 'READY') {
-    playTone(150, 0, 0.14, 'triangle', 0.16);
+    if (audioEnabled) playTone(150, 0, 0.14, 'triangle', 0.14);
     return;
   }
-  playTone(523.25, 0, 0.16, 'triangle', 0.18);
+  if (audioEnabled) playTone(523.25, 0, 0.16, 'triangle', 0.16);
   state.phase = 'LAUNCH_FADE_TO_BLACK';
   state.phaseStartTime = performance.now();
   state.iframeReady = false;
+  state.isLaunching = true;
+  state.launchZoom = 0;
 
   const frame = document.getElementById('game-frame');
   frame.onload = () => { state.iframeReady = true; };
@@ -444,142 +916,16 @@ function returnToCarousel() {
   const frame = document.getElementById('game-frame');
   frame.style.display = 'none';
   frame.src = '';
-  document.getElementById('menu-canvas').style.display = 'block';
+  document.getElementById('stage-wrap').style.display = 'flex';
   state.phase = 'CAROUSEL_READY';
+  state.isLaunching = false;
+  state.launchZoom = 0;
 }
 
 window.addEventListener('message', ev => {
   if (ev.data === 'TINY_HEARTHS_PACK_READY') state.iframeReady = true;
   if (ev.data === 'TINY_HEARTHS_RETURN_MENU') returnToCarousel();
 });
-
-// ============================================================================
-// 2.5D ISOMETRIC FLOATING SQUARE ISLAND DIORAMA (ALL 10 STARTING THEMES)
-// ============================================================================
-function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.0) {
-  const cols = 15, rows = 15;
-  const hw = tileW * 0.5;
-  const hh = tileH * 0.5;
-  const isoPt = (gx, gy, z = 0) => ({
-    x: (gx - gy) * hw + centerX,
-    y: (gx + gy) * hh - z + centerY - (rows * hh)
-  });
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-
-  const pSouth = isoPt(0, rows);
-  const pTip   = isoPt(cols, rows);
-  const pEast  = isoPt(cols, 0);
-  const pNorth = isoPt(0, 0);
-
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
-  ctx.beginPath();
-  ctx.moveTo(pSouth.x, pSouth.y + 30);
-  ctx.lineTo(pTip.x, pTip.y + 36);
-  ctx.lineTo(pEast.x, pEast.y + 30);
-  ctx.lineTo(pNorth.x, pNorth.y + 36);
-  ctx.closePath();
-  ctx.fill();
-
-  const drawCliff = (a, b, turf, soil, rock) => {
-    ctx.fillStyle = turf;
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(b.x, b.y + 3); ctx.lineTo(a.x, a.y + 3); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = soil;
-    ctx.beginPath(); ctx.moveTo(a.x, a.y + 3); ctx.lineTo(b.x, b.y + 3); ctx.lineTo(b.x, b.y + 10); ctx.lineTo(a.x, a.y + 10); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = rock;
-    ctx.beginPath(); ctx.moveTo(a.x, a.y + 10); ctx.lineTo(b.x, b.y + 10); ctx.lineTo(b.x, b.y + 22); ctx.lineTo(a.x, a.y + 22); ctx.closePath(); ctx.fill();
-  };
-  drawCliff(pSouth, pTip, theme.turfHi, theme.crustSoilL, theme.crustRockL);
-  drawCliff(pTip, pEast, theme.turfA, theme.crustSoilR, theme.crustRockR);
-
-  UNDERWORLD_PARTICLES.forEach(p => {
-    p.fallDist = (p.fallDist + p.spd) % 72;
-    const edgeA = p.edge === 0 ? pSouth : pTip;
-    const edgeB = p.edge === 0 ? pTip : pEast;
-    const px = Math.round(edgeA.x + (edgeB.x - edgeA.x) * p.u);
-    const py = Math.round(edgeA.y + (edgeB.y - edgeA.y) * p.u + 22 + p.fallDist);
-    if ((Math.floor(p.fallDist) + Math.floor(px)) % 3 !== 0) {
-      ctx.fillStyle = theme.underworldParticle;
-      ctx.globalAlpha = alpha * Math.max(0.08, 1 - p.fallDist / 72);
-      ctx.fillRect(px, py, p.size, p.size);
-    }
-  });
-  ctx.globalAlpha = alpha;
-
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const tN = isoPt(x, y), tE = isoPt(x + 1, y), tS = isoPt(x + 1, y + 1), tW = isoPt(x, y + 1);
-      ctx.beginPath();
-      ctx.moveTo(tN.x, tN.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(tW.x, tW.y);
-      ctx.closePath();
-
-      let tileCol = ((x + y) & 1) === 0 ? theme.turfA : theme.turfB;
-
-      if (theme.archType === 'VERSAILLES') {
-        const arcCenter = Math.round(4.5 + Math.sin((y / (rows - 1)) * Math.PI) * 3.2);
-        if (Math.abs(x - arcCenter) <= 1) tileCol = theme.waterCol;
-      } else if (theme.archType === 'ANTIQUITY') {
-        if (x === 2 || x === 3) tileCol = theme.waterCol;
-        else if (x <= 6) tileCol = ((x + y) & 1) === 0 ? theme.turfA : '#3d8247';
-        else tileCol = ((x + y) & 1) === 0 ? '#decba8' : theme.turfB;
-      } else if (theme.archType === 'VIKING' && (x <= 3 || y >= 12)) {
-        tileCol = theme.waterCol;
-      } else if (theme.archType === 'SOGDIAN' && ((x === 3 && y === 3) || (x === 4 && y === 3) || (x === 3 && y === 11))) {
-        tileCol = theme.waterCol;
-      } else if (theme.archType === 'RED_RIVER' && (x === 2 || x === 3)) {
-        tileCol = theme.waterCol;
-      } else if (theme.archType === 'ATOLL') {
-        const distCenter = Math.hypot(x - 7, y - 7);
-        if (distCenter > 3.6 && distCenter < 5.6) tileCol = theme.waterCol;
-      } else if (theme.archType === 'ANDES') {
-        tileCol = (x + y < 12) ? '#f8fafc' : (((x + y) & 1) === 0 ? theme.turfA : '#4d7c0f');
-      } else if ((y === 9 && x >= 3 && x <= 11) || (x === 7 && y >= 5 && y <= 12)) {
-        tileCol = '#cbd5e1';
-      }
-
-      ctx.fillStyle = tileCol;
-      ctx.fill();
-    }
-  }
-
-  const drawMiniIsoBox = (gx, gy, w, h, zBase, zH, topC, leftC, rightC) => {
-    const zTop = zBase + zH;
-    const tN = isoPt(gx, gy, zTop), tE = isoPt(gx + w, gy, zTop), tS = isoPt(gx + w, gy + h, zTop), tW = isoPt(gx, gy + h, zTop);
-    const bE = isoPt(gx + w, gy, zBase), bS = isoPt(gx + w, gy + h, zBase), bW = isoPt(gx, gy + h, zBase);
-    ctx.fillStyle = leftC; ctx.beginPath(); ctx.moveTo(tW.x, tW.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(bS.x, bS.y); ctx.lineTo(bW.x, bW.y); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = rightC; ctx.beginPath(); ctx.moveTo(tS.x, tS.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(bE.x, bE.y); ctx.lineTo(bS.x, bS.y); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = topC; ctx.beginPath(); ctx.moveTo(tN.x, tN.y); ctx.lineTo(tE.x, tE.y); ctx.lineTo(tS.x, tS.y); ctx.lineTo(tW.x, tW.y); ctx.closePath(); ctx.fill();
-  };
-
-  if (theme.archType === 'VERSAILLES') {
-    drawMiniIsoBox(9.2, 5.2, 4.2, 1.4, 0, 11, '#FAF3E6', '#EFE6D5', '#C9C0AF');
-    drawMiniIsoBox(9.1, 5.1, 4.4, 1.6, 11, 5, '#64748B', '#4A5568', '#2B323E');
-    drawMiniIsoBox(9.2, 6.6, 1.1, 1.6, 0, 9, '#FAF3E6', '#EFE6D5', '#C9C0AF');
-    drawMiniIsoBox(12.3, 6.6, 1.1, 1.6, 0, 9, '#FAF3E6', '#EFE6D5', '#C9C0AF');
-    drawMiniIsoBox(10.8, 5.4, 1.0, 1.0, 16, 5, '#FFF099', '#D4AF37', '#9E7E1E');
-    drawMiniIsoBox(8.4, 9.2, 1.6, 1.6, 0, 5, '#244B8A', '#F4F1EA', '#6E4E32');
-    drawMiniIsoBox(1.4, 6.8, 1.2, 1.2, 0, 6, '#D6AE68', '#B8A68E', '#8F6F38');
-  } else if (theme.archType === 'ANTIQUITY') {
-    drawMiniIsoBox(5.8, 5.8, 3.4, 3.4, 0, 5, '#E6B83A', '#C95B3B', '#963E25');
-    drawMiniIsoBox(6.3, 6.3, 2.4, 2.4, 5, 6, '#FAF8F2', '#DED9CE', '#B8B2A6');
-    drawMiniIsoBox(6.8, 6.8, 1.4, 1.4, 11, 5, '#FFF2A6', '#2B7BBA', '#1B5180');
-  } else if (theme.archType === 'ATOLL') {
-    drawMiniIsoBox(5.6, 5.6, 3.8, 3.8, 0, 14, '#57534e', '#44403c', '#292524');
-    drawMiniIsoBox(6.6, 6.6, 1.8, 1.8, 14, 3, '#fb923c', '#ea580c', '#9a3412');
-  } else if (theme.archType === 'ANDES') {
-    drawMiniIsoBox(3.5, 3.5, 4.0, 4.0, 0, 16, '#f8fafc', '#cbd5e1', '#94a3b8');
-    drawMiniIsoBox(8.5, 8.5, 2.6, 2.6, 0, 9, '#e7e5e4', '#a8a29e', '#78716c');
-  } else {
-    [[2, 2], [12, 2], [2, 12], [12, 12]].forEach(([tx, ty]) => {
-      drawMiniIsoBox(tx + 0.25, ty + 0.25, 0.5, 0.5, 0, 9, theme.turfHi, theme.turfA, theme.turfB);
-    });
-    drawMiniIsoBox(6.2, 6.2, 2.8, 2.8, 0, 11, theme.wallCol, theme.wallCol, '#94a3b8');
-    drawMiniIsoBox(6.1, 6.1, 3.0, 3.0, 11, 5, theme.accent, theme.roofCol, '#1e293b');
-  }
-
-  ctx.restore();
-}
 
 // ============================================================================
 // SCENARIO LOADING SCREEN (LEGEND GRAPHIC + PARAGRAPH DESCRIPTION)
@@ -625,7 +971,7 @@ function drawLegendSwatchSprite(role, x, y, theme) {
   }
 }
 
-function renderScenarioLegendScreen(now, elapsedSec) {
+function renderScenarioLegendScreen(elapsedSec) {
   const active = THEME_CAROUSEL[state.selectedIdx];
 
   const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -641,15 +987,9 @@ function renderScenarioLegendScreen(now, elapsedSec) {
   });
 
   drawTwilightCrystalText(active.title, W * 0.5, 44, 22, 1, active.titleColors);
-  ctx.font = `bold 9px ${PIXEL_FONT}`;
-  ctx.textAlign = 'center';
-  ctx.fillStyle = active.accent;
-  ctx.fillText(active.subtitle.toUpperCase(), W * 0.5, 72);
 
-  drawIsoDioramaPreview(active, 235, 255, 22, 11, 1);
-
-  const cardX = 435, cardY = 104, cardW = 475, cardH = 338;
-  ctx.fillStyle = 'rgba(12, 20, 38, 0.92)';
+  const cardX = Math.floor((W - 560) * 0.5), cardY = 86, cardW = 560, cardH = 360;
+  ctx.fillStyle = 'rgba(12, 20, 38, 0.94)';
   ctx.fillRect(cardX, cardY, cardW, cardH);
   ctx.strokeStyle = active.accent;
   ctx.lineWidth = 2;
@@ -672,16 +1012,16 @@ function renderScenarioLegendScreen(now, elapsedSec) {
   });
   if (line.trim()) ctx.fillText(line.trim(), cardX + 16, ly);
 
-  const legTop = ly + 20;
+  const legTop = ly + 18;
   ctx.fillStyle = '#334155';
-  ctx.fillRect(cardX + 16, legTop - 10, cardW - 32, 1);
+  ctx.fillRect(cardX + 16, legTop - 9, cardW - 32, 1);
   ctx.fillStyle = active.accent;
   ctx.font = `bold 8.5px ${PIXEL_FONT}`;
-  ctx.fillText('SCENARIO SPRITE LEGEND', cardX + 16, legTop + 5);
+  ctx.fillText('SCENARIO SPRITE LEGEND', cardX + 16, legTop + 4);
 
-  const items = active.legend.length ? active.legend : THEME_CAROUSEL[0].legend;
+  const items = active.legend.length ? active.legend : DEV_SANDBOX_ENTRY.legend;
   items.forEach((item, idx) => {
-    const iy = legTop + 20 + idx * 42;
+    const iy = legTop + 18 + idx * 42;
     ctx.fillStyle = '#090f1d';
     ctx.fillRect(cardX + 16, iy, 32, 32);
     ctx.strokeStyle = item.col;
@@ -701,7 +1041,7 @@ function renderScenarioLegendScreen(now, elapsedSec) {
 
   const prog = Math.min(1, elapsedSec / 3.0);
   const barW = 420, barH = 14;
-  const barX = Math.floor((W - barW) * 0.5), barY = 476;
+  const barX = Math.floor((W - barW) * 0.5), barY = 474;
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(barX, barY, barW, barH);
   ctx.strokeStyle = '#475569';
@@ -773,34 +1113,97 @@ function renderIntroScene(now) {
 }
 
 // ============================================================================
-// MAIN RENDER LOOP
+// MAIN RENDER LOOP (3D TILTED PIXEL GLOBE + WHITE CLOUD FOG + TITLE-ONLY HUD)
 // ============================================================================
+function handleResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  const rw = Math.max(240, Math.floor(w / PIXEL_DOWNSCALE));
+  const rh = Math.max(160, Math.floor(h / PIXEL_DOWNSCALE));
+  renderer.setSize(rw, rh, false);
+}
+window.addEventListener('resize', handleResize);
+handleResize();
+
+rebuildGlobeNodes();
+rebuildFogOfUnknown();
+selectCarouselIndex(0, true);
+
+const clock = new THREE.Clock();
+
 function loop(now) {
-  state.tick++;
+  const dt = Math.min(0.05, clock.getDelta());
+  const elapsed = clock.getElapsedTime();
+
+  // Smoothly rotate the 23.4° tilted Earth so the active node sits center-screen
+  globeGroup.quaternion.slerp(targetGlobeQuat, 0.085);
+
+  // Pop-up Town Hall & Leader models ONLY on discovered (READY) nodes
+  const popDelta = dt / POP_ANIM_SEC;
+  nodeAnchors.forEach(a => {
+    if (!a.isDiscovered) return;
+
+    a.pinHead.rotation.y = elapsed * 2.2;
+    if (a.isFocused) a.popProgress = Math.min(1, a.popProgress + popDelta);
+    else a.popProgress = Math.max(0, a.popProgress - popDelta);
+
+    const p = a.popProgress;
+    const pinScale = Math.max(0.001, 1 - Math.min(1, p * 2.5));
+    a.pinGroup.visible = p < 0.4;
+    a.pinGroup.scale.set(pinScale, pinScale, pinScale);
+
+    a.monument.visible = p > 0.001;
+    if (p > 0.001) {
+      const s = Math.max(0.01, a.isFocused ? easeOutBack(p) : p * p);
+      a.monument.scale.set(s, s, s);
+      a.monument.rotation.y = Math.sin(elapsed * 0.9) * 0.25;
+    }
+  });
+
+  // Gentle billowy drift for the white cloud & mist banks
+  fogClusters.forEach(fc => {
+    const bob = Math.sin(elapsed * 0.65 + fc.phase) * 0.06;
+    fc.mesh.position.copy(fc.basePos).addScaledVector(fc.normal, bob);
+    fc.mesh.rotation.y = Math.sin(elapsed * 0.3 + fc.phase) * 0.16;
+  });
+
+  if (state.isLaunching) {
+    state.launchZoom = Math.min(1, state.launchZoom + dt * 0.85);
+    const ease = state.launchZoom * state.launchZoom;
+    camera.position.z = THREE.MathUtils.lerp(BASE_CAM_DIST, GLOBE_RADIUS + 2.5, ease);
+  } else {
+    camera.position.z = BASE_CAM_DIST;
+    camera.position.y = 0.6 + Math.sin(elapsed * 1.1) * 0.12;
+  }
+  camera.lookAt(0, 0, 0);
 
   if (state.phase === 'INTRO_LOGO') {
+    globeCanvas.style.visibility = 'hidden';
     renderIntroScene(now);
     requestAnimationFrame(loop);
     return;
   }
 
+  globeCanvas.style.visibility = 'visible';
+  renderer.render(scene, camera);
+
+  // Clear transparent 2D HUD overlay canvas
+  ctx.clearRect(0, 0, W, H);
+
   if (state.phase === 'CAROUSEL_REVEAL' || state.phase === 'CAROUSEL_READY') {
     uiHitBoxes = [];
     const el = (now - state.phaseStartTime) / 1000;
-    const starAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.min(1, el / 0.9);
-    const titleAlpha = state.phase === 'CAROUSEL_READY' ? 0.78 : Math.max(0, Math.min(0.78, (el - 0.5) / 0.9));
-    const dioAlpha = state.phase === 'CAROUSEL_READY' ? 1 : Math.max(0, Math.min(1, (el - 1.1) / 1.0));
-    const ctrlAlpha = state.phase === 'CAROUSEL_READY' ? 0.82 : Math.max(0, Math.min(0.82, (el - 1.8) / 0.7));
-    if (state.phase === 'CAROUSEL_REVEAL' && el >= 2.6) state.phase = 'CAROUSEL_READY';
+    const titleAlpha = state.phase === 'CAROUSEL_READY' ? 0.90 : Math.max(0, Math.min(0.90, (el - 0.3) / 0.8));
+    const ctrlAlpha  = state.phase === 'CAROUSEL_READY' ? 0.92 : Math.max(0, Math.min(0.92, (el - 0.9) / 0.7));
+    if (state.phase === 'CAROUSEL_REVEAL' && el >= 1.8) state.phase = 'CAROUSEL_READY';
 
-    ctx.fillStyle = '#03050a';
-    ctx.fillRect(0, 0, W, H);
-
+    // Subtle twinkling stars in outer space
     ctx.save();
-    ctx.globalAlpha = starAlpha;
     SPACE_STARS.forEach((st, i) => {
       const wave = Math.pow(Math.max(0, Math.sin(now * 0.0011 + st.twinklePhase + i * 0.37)), 4);
-      const a = Math.min(1, st.alpha * 0.45 + wave * 0.75);
+      const a = Math.min(0.85, st.alpha * 0.35 + wave * 0.65);
       ctx.fillStyle = `rgba(226, 232, 240, ${a.toFixed(2)})`;
       ctx.fillRect(st.x, st.y, st.s, st.s);
     });
@@ -808,28 +1211,39 @@ function loop(now) {
 
     const active = THEME_CAROUSEL[state.selectedIdx];
 
+    // Top-right Audio Toggle
+    const audBtn = { x: W - 98, y: 14, w: 84, h: 24 };
+    ctx.fillStyle = 'rgba(10, 16, 30, 0.84)';
+    ctx.fillRect(audBtn.x, audBtn.y, audBtn.w, audBtn.h);
+    ctx.strokeStyle = audioEnabled ? active.accent : '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(audBtn.x + 0.5, audBtn.y + 0.5, audBtn.w - 1, audBtn.h - 1);
+    ctx.fillStyle = audioEnabled ? active.accent : '#94a3b8';
+    ctx.font = `bold 8px ${PIXEL_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(audioEnabled ? '♪ ON' : '♪ OFF', audBtn.x + audBtn.w * 0.5, audBtn.y + 15);
+    uiHitBoxes.push({ ...audBtn, fn: toggleAmbientAudio });
+
+    // Main Title + Level Title ONLY (No Subtext)
     if (titleAlpha > 0) {
-      drawTwilightCrystalText('TINY HEARTHS', W * 0.5, 40, 26, titleAlpha, DEFAULT_CRYSTAL_COLORS);
-      drawTwilightCrystalText(active.title, W * 0.5, 76, 15, titleAlpha, active.titleColors);
+      drawTwilightCrystalText('TINY HEARTHS', W * 0.5, 38, 25, titleAlpha, DEFAULT_CRYSTAL_COLORS);
+      drawTwilightCrystalText(active.title, W * 0.5, 76, 16, titleAlpha, active.titleColors);
     }
 
-    if (dioAlpha > 0) {
-      drawIsoDioramaPreview(active, W * 0.5, 290, 28, 14, dioAlpha);
-    }
-
+    // Left/Right Arrows & Start Button
     if (ctrlAlpha > 0) {
-      const leftBox = { x: W * 0.5 - 260, y: 225, w: 48, h: 48 };
-      const rightBox = { x: W * 0.5 + 212, y: 225, w: 48, h: 48 };
+      const leftBox = { x: W * 0.5 - 270, y: 246, w: 48, h: 48 };
+      const rightBox = { x: W * 0.5 + 222, y: 246, w: 48, h: 48 };
       drawTwilightCrystalText('◄', leftBox.x + 24, leftBox.y + 24, 24, ctrlAlpha, DEFAULT_CRYSTAL_COLORS);
       drawTwilightCrystalText('►', rightBox.x + 24, rightBox.y + 24, 24, ctrlAlpha, DEFAULT_CRYSTAL_COLORS);
       uiHitBoxes.push({ ...leftBox, fn: () => selectCarouselIndex(state.selectedIdx - 1) });
       uiHitBoxes.push({ ...rightBox, fn: () => selectCarouselIndex(state.selectedIdx + 1) });
 
       const isReady = active.status === 'READY';
-      const startBtn = { x: W * 0.5 - 116, y: 422, w: 232, h: 46 };
+      const startBtn = { x: W * 0.5 - 116, y: 454, w: 232, h: 44 };
       ctx.save();
       ctx.globalAlpha = ctrlAlpha;
-      ctx.fillStyle = isReady ? 'rgba(30, 41, 82, 0.72)' : 'rgba(15, 23, 42, 0.58)';
+      ctx.fillStyle = isReady ? 'rgba(18, 28, 56, 0.84)' : 'rgba(12, 18, 34, 0.68)';
       ctx.fillRect(startBtn.x, startBtn.y, startBtn.w, startBtn.h);
       ctx.strokeStyle = isReady ? active.accent : '#334155';
       ctx.lineWidth = 2.5;
@@ -837,8 +1251,8 @@ function loop(now) {
       drawTwilightCrystalText(
         isReady ? 'START' : 'COMING SOON',
         W * 0.5,
-        startBtn.y + 24,
-        isReady ? 16 : 11,
+        startBtn.y + 23,
+        isReady ? 15 : 11,
         ctrlAlpha,
         isReady ? active.titleColors : DEFAULT_CRYSTAL_COLORS
       );
@@ -849,19 +1263,19 @@ function loop(now) {
 
   if (state.phase === 'LAUNCH_FADE_TO_BLACK') {
     const el = (now - state.phaseStartTime) / 1000;
-    const fade = Math.min(1, el / 1.5);
+    const fade = Math.min(1, el / 1.4);
     ctx.fillStyle = `rgba(0, 0, 0, ${fade.toFixed(2)})`;
     ctx.fillRect(0, 0, W, H);
-    if (el >= 1.5) {
+    if (el >= 1.4) {
       state.phase = 'LOADING_LEGEND';
       state.phaseStartTime = now;
     }
   } else if (state.phase === 'LOADING_LEGEND') {
     const el = (now - state.phaseStartTime) / 1000;
-    renderScenarioLegendScreen(now, el);
+    renderScenarioLegendScreen(el);
     if (el >= 3.2) {
       state.phase = 'PLAYING';
-      document.getElementById('menu-canvas').style.display = 'none';
+      document.getElementById('stage-wrap').style.display = 'none';
       document.getElementById('game-frame').style.display = 'block';
     }
   }
@@ -870,19 +1284,20 @@ function loop(now) {
 }
 
 // ============================================================================
-// INPUT HANDLERS
+// INPUT HANDLERS (NO FREE-FLOWING GLOBE DRAG)
 // ============================================================================
 function toCanvasCoords(e) {
-  const r = canvas.getBoundingClientRect();
+  const r = uiCanvas.getBoundingClientRect();
   return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
 }
 
-canvas.addEventListener('mousedown', e => {
+uiCanvas.addEventListener('mousedown', e => {
   if (state.phase === 'INTRO_LOGO') {
     if (!state.introStarted) {
       state.introStarted = true;
       state.introStartTime = performance.now();
       playBuffaloHerdRumble();
+      startAmbientLoop();
     } else {
       state.phase = 'CAROUSEL_REVEAL';
       state.phaseStartTime = performance.now();
@@ -902,6 +1317,7 @@ canvas.addEventListener('mousedown', e => {
 
 window.addEventListener('keydown', e => {
   if (state.phase === 'CAROUSEL_READY') {
+    if (e.shiftKey && e.key.toLowerCase() === 'd') { toggleDevSandboxSlot(); return; }
     if (e.key === 'ArrowLeft') selectCarouselIndex(state.selectedIdx - 1);
     else if (e.key === 'ArrowRight') selectCarouselIndex(state.selectedIdx + 1);
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startThemeLoadSequence(); }
