@@ -78,9 +78,9 @@ const H = 540;
 const PIXEL_FONT = '"Press Start 2P", "Courier New", monospace';
 
 // ============================================================================
-// TINY HEARTHS: CAMPAIGN ROSTER ("SAME KIN, DIFFERENT CHOICE")
+// TINY HEARTHS: BRANCHING CAMPAIGN TREE ("SAME KIN, DIFFERENT CHOICE")
 // ============================================================================
-const DEV_SANDBOX_ENTRY = {
+const DEV_SANDBOX_NODE = {
   id: 'dev_base',
   archType: 'BASE',
   packId: '',
@@ -88,6 +88,8 @@ const DEV_SANDBOX_ENTRY = {
   lat: 50.0,
   lon: -97.0,
   status: 'READY',
+  parents: [],
+  children: ['dawn_of_man'],
   pinHex: '#fde047',
   pinNum: 0xfde047,
   accent: '#fde047',
@@ -101,7 +103,7 @@ const DEV_SANDBOX_ENTRY = {
   ]
 };
 
-const CAMPAIGN_ROSTER = [
+const CAMPAIGN_NODES = [
   {
     id: 'dawn_of_man',
     archType: 'CAVE',
@@ -110,6 +112,8 @@ const CAMPAIGN_ROSTER = [
     lat: 4.0,
     lon: 36.0, // East African Rift Valley
     status: 'COMING SOON',
+    parents: [],
+    children: ['fertile_crescent'],
     pinHex: '#fb923c',
     pinNum: 0xfb923c,
     accent: '#fb923c',
@@ -130,6 +134,8 @@ const CAMPAIGN_ROSTER = [
     lat: 30.8,
     lon: 46.2, // Lower Mesopotamian Marshes (Ubaid Period)
     status: 'COMING SOON',
+    parents: ['dawn_of_man'],
+    children: ['antiquity', 'beringia'],
     pinHex: '#38bdf8',
     pinNum: 0x38bdf8,
     accent: '#38bdf8',
@@ -148,8 +154,10 @@ const CAMPAIGN_ROSTER = [
     packId: 'scnpkg2.json',
     title: 'ANTIQUITY',
     lat: 41.9028,
-    lon: 12.4964, // Rome coordinate (spaced cleanly from The Fertile Crescent)
+    lon: 12.4964, // Rome coordinate
     status: 'READY',
+    parents: ['fertile_crescent'],
+    children: ['fjords', 'silk_road'],
     pinHex: '#e6b83a',
     pinNum: 0xe6b83a,
     accent: '#E6B83A',
@@ -170,6 +178,8 @@ const CAMPAIGN_ROSTER = [
     lat: 65.5,
     lon: -168.0, // Bering Strait Land Bridge
     status: 'COMING SOON',
+    parents: ['fertile_crescent'],
+    children: ['silk_road', 'white_horse_plains'],
     pinHex: '#7dd3fc',
     pinNum: 0x7dd3fc,
     accent: '#7dd3fc',
@@ -190,6 +200,8 @@ const CAMPAIGN_ROSTER = [
     lat: 63.4,
     lon: 10.4, // Trondheim Fjord & Scandinavian Tundra
     status: 'COMING SOON',
+    parents: ['antiquity'],
+    children: ['versailles'],
     pinHex: '#38bdf8',
     pinNum: 0x38bdf8,
     accent: '#38bdf8',
@@ -210,6 +222,8 @@ const CAMPAIGN_ROSTER = [
     lat: 39.6,
     lon: 66.9, // Samarkand / Sogdian Oasis
     status: 'COMING SOON',
+    parents: ['antiquity', 'beringia'],
+    children: ['new_france'],
     pinHex: '#2dd4bf',
     pinNum: 0x2dd4bf,
     accent: '#2dd4bf',
@@ -230,6 +244,8 @@ const CAMPAIGN_ROSTER = [
     lat: 50.0,
     lon: -97.8, // St. François Xavier / Assiniboine Plains
     status: 'COMING SOON',
+    parents: ['beringia'],
+    children: ['red_river_settlement'],
     pinHex: '#a3e635',
     pinNum: 0xa3e635,
     accent: '#facc15',
@@ -250,6 +266,8 @@ const CAMPAIGN_ROSTER = [
     lat: 48.8049,
     lon: 2.1204, // Palace of Versailles & Seine River
     status: 'READY',
+    parents: ['fjords'],
+    children: ['new_france'],
     pinHex: '#d4af37',
     pinNum: 0xd4af37,
     accent: '#D4AF37',
@@ -270,6 +288,8 @@ const CAMPAIGN_ROSTER = [
     lat: 46.8139,
     lon: -71.2080, // St. Lawrence Valley / Quebec
     status: 'COMING SOON',
+    parents: ['versailles', 'silk_road'],
+    children: ['red_river_settlement'],
     pinHex: '#38bdf8',
     pinNum: 0x38bdf8,
     accent: '#38bdf8',
@@ -290,6 +310,8 @@ const CAMPAIGN_ROSTER = [
     lat: 49.8951,
     lon: -97.1384, // Red & Assiniboine Forks (Winnipeg)
     status: 'COMING SOON',
+    parents: ['new_france', 'white_horse_plains'],
+    children: [],
     pinHex: '#ef4444',
     pinNum: 0xef4444,
     accent: '#f87171',
@@ -305,7 +327,11 @@ const CAMPAIGN_ROSTER = [
 ];
 
 const devParam = new URLSearchParams(window.location.search).get('dev') === '1';
-const THEME_CAROUSEL = devParam ? [DEV_SANDBOX_ENTRY, ...CAMPAIGN_ROSTER] : [...CAMPAIGN_ROSTER];
+const TREE_NODES = devParam ? [DEV_SANDBOX_NODE, ...CAMPAIGN_NODES] : [...CAMPAIGN_NODES];
+
+function getNodeById(id) {
+  return TREE_NODES.find(n => n.id === id) || TREE_NODES[0];
+}
 
 const SPACE_STARS = Array.from({ length: 72 }, (_, i) => ({
   x: (i * 73 + 19) % W,
@@ -394,7 +420,7 @@ function toggleAmbientAudio() {
 }
 
 // ============================================================================
-// THREE.JS 3D PIXEL SPHERICAL GLOBE (23.4° AXIAL TILT + FLUFFY WHITE FOG)
+// THREE.JS 3D PIXEL SPHERICAL GLOBE (23.4° TILT + ZERO-GAP WHITE CLOUD COVER)
 // ============================================================================
 const GLOBE_RADIUS = 10;
 const PIXEL_DOWNSCALE = 2.6;
@@ -452,50 +478,36 @@ function buildPixelEarthTexture() {
     g.restore();
   };
 
-  // North America + Beringia
   drawLand([
     [-168, 66], [-162, 71], [-140, 70], [-125, 72], [-95, 74], [-78, 72],
     [-64, 60], [-54, 48], [-67, 44], [-75, 36], [-81, 25], [-85, 30],
     [-97, 26], [-96, 19], [-84, 9], [-78, 8], [-88, 15], [-105, 20],
     [-115, 31], [-123, 38], [-125, 49], [-138, 59], [-152, 60], [-164, 55]
   ], '#4e8558', '#376141', '#68a170');
-
-  // Greenland
   drawLand([[-56, 60], [-44, 60], [-20, 70], [-18, 82], [-45, 83], [-62, 76], [-54, 68]], '#cedce8', '#9eb2c4', '#e8f1f7');
-
-  // South America
   drawLand([
     [-78, 10], [-62, 10], [-50, 1], [-35, -6], [-39, -18], [-48, -28],
     [-58, -38], [-67, -54], [-74, -53], [-72, -36], [-71, -18], [-81, -5]
   ], '#4b8255', '#345c3d', '#649e6c');
-
-  // Europe
   drawLand([
     [-9, 37], [-9, 43], [-4, 48], [2, 51], [8, 54], [10, 58], [5, 61],
     [16, 69], [28, 71], [42, 67], [55, 65], [52, 52], [40, 46], [28, 41],
     [24, 37], [16, 38], [13, 44], [6, 43], [0, 38]
   ], '#568c5b', '#3c6642', '#70a873');
-
-  // Africa
   drawLand([
     [-17, 15], [-13, 28], [-5, 35], [10, 37], [25, 32], [34, 30],
     [43, 12], [51, 11], [41, -2], [40, -15], [34, -26], [27, -34],
     [18, -34], [13, -17], [11, -5], [8, 4], [-5, 5], [-16, 11]
   ], '#bf954d', '#946f33', '#d6ad63');
-
-  // Asia
   drawLand([
     [28, 41], [42, 43], [55, 52], [60, 68], [85, 74], [115, 73],
     [145, 70], [175, 66], [162, 55], [142, 52], [132, 42], [122, 39],
     [121, 25], [109, 20], [104, 2], [98, 16], [89, 22], [78, 8],
     [72, 21], [62, 25], [48, 30], [36, 33]
   ], '#548758', '#3b6340', '#6da370');
-
-  // Australia & Japan
   drawLand([[114, -22], [130, -12], [142, -11], [153, -27], [148, -38], [136, -35], [128, -32], [115, -34]], '#bd8446', '#91602c', '#d49b5b');
   drawLand([[130, 31], [136, 34], [141, 36], [142, 41], [139, 40], [135, 35]], '#5e9660', '#406b43', '#78b378');
 
-  // Polar ice caps
   g.fillStyle = '#dcebf5';
   g.fillRect(0, 0, TW, 6);
   g.fillRect(0, TH - 14, TW, 14);
@@ -517,7 +529,6 @@ function latLonToVector3(latDeg, lonDeg, radius = GLOBE_RADIUS) {
   );
 }
 
-// Outer group holds Earth's permanent 23.4° axial tilt; inner group rotates the globe
 const earthTiltGroup = new THREE.Group();
 earthTiltGroup.rotation.z = EARTH_AXIAL_TILT_RAD;
 scene.add(earthTiltGroup);
@@ -536,51 +547,76 @@ const earthMesh = new THREE.Mesh(
 );
 globeGroup.add(earthMesh);
 
-// Subtle Earth polar axis rod visual cue (23.4° tilt)
 const axisRod = new THREE.Mesh(
   new THREE.BoxGeometry(0.08, GLOBE_RADIUS * 2.26, 0.08),
-  new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.26 })
+  new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.24 })
 );
 globeGroup.add(axisRod);
 
-// Soft white atmospheric mist shell
 const hazeRim = new THREE.Mesh(
-  new THREE.SphereGeometry(GLOBE_RADIUS * 1.032, 40, 30),
+  new THREE.SphereGeometry(GLOBE_RADIUS * 1.036, 40, 30),
   new THREE.MeshBasicMaterial({
-    color: 0xe2e8f0,
+    color: 0xf1f5f9,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.16,
     side: THREE.BackSide
   })
 );
 globeGroup.add(hazeRim);
 
 // ============================================================================
-// FLUFFY WHITE HAZE & CLOUD BANKS COVERING UNEXPLORED REGIONS
+// DENSE ZERO-GAP WHITE CLOUD & MIST LAYER + 3D GEODESIC BRANCHING PATHS
 // ============================================================================
 const fogClusters = [];
 const fogGroup = new THREE.Group();
 globeGroup.add(fogGroup);
 
+const pathGroup = new THREE.Group();
+globeGroup.add(pathGroup);
+
 function rebuildFogOfUnknown() {
   while (fogGroup.children.length > 0) fogGroup.remove(fogGroup.children[0]);
   fogClusters.length = 0;
 
-  // Only READY (discovered) levels have clear skies above them
-  const clearPoints = THEME_CAROUSEL
+  const clearPoints = TREE_NODES
     .filter(item => item.status === 'READY')
     .map(item => latLonToVector3(item.lat, item.lon, GLOBE_RADIUS));
 
-  const whiteCloudPalette = [0xffffff, 0xf8fafc, 0xf1f5f9, 0xe2e8f0];
+  // Inner seamless mist veil that seals any seams between 3D cloud puffs
+  const mistCanvas = document.createElement('canvas');
+  mistCanvas.width = 256; mistCanvas.height = 128;
+  const mg = mistCanvas.getContext('2d');
+  mg.fillStyle = 'rgba(241, 245, 249, 0.90)';
+  mg.fillRect(0, 0, 256, 128);
+  mg.globalCompositeOperation = 'destination-out';
+  TREE_NODES.filter(n => n.status === 'READY').forEach(n => {
+    const cx = Math.round(((n.lon + 180) / 360) * 256);
+    const cy = Math.round(((90 - n.lat) / 180) * 128);
+    const grad = mg.createRadialGradient(cx, cy, 4, cx, cy, 24);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(0.65, 'rgba(0,0,0,0.85)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    mg.fillStyle = grad;
+    mg.beginPath(); mg.arc(cx, cy, 24, 0, Math.PI * 2); mg.fill();
+  });
+  const mistTex = new THREE.CanvasTexture(mistCanvas);
+  mistTex.magFilter = THREE.NearestFilter;
+  mistTex.minFilter = THREE.NearestFilter;
+  const innerMistSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(GLOBE_RADIUS * 1.012, 48, 36),
+    new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: 0.94, depthWrite: false })
+  );
+  fogGroup.add(innerMistSphere);
 
-  // Dense distribution of small, billowy, multi-layered white pixel clouds
-  const sampleCount = 340;
+  // Dense, overlapping billowy white 3D cloud clusters (780 Fibonacci samples)
+  const whiteCloudPalette = [0xffffff, 0xf8fafc, 0xf1f5f9, 0xe2e8f0];
+  const sampleCount = 780;
   for (let i = 0; i < sampleCount; i++) {
     const y = 1 - (i / (sampleCount - 1)) * 2;
     const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
-    const theta = i * 2.399963229728653; // Golden angle
+    const theta = i * 2.399963229728653;
     const dir = new THREE.Vector3(Math.cos(theta) * radiusAtY, y, Math.sin(theta) * radiusAtY).normalize();
-    const surfPt = dir.clone().multiplyScalar(GLOBE_RADIUS + 0.14);
+    const surfPt = dir.clone().multiplyScalar(GLOBE_RADIUS + 0.16);
 
     let minArcDist = Infinity;
     for (const cp of clearPoints) {
@@ -588,33 +624,30 @@ function rebuildFogOfUnknown() {
       if (d < minArcDist) minArcDist = d;
     }
 
-    // Leave crisp clearings around discovered nodes; veil unexplored world in fluffy white clouds
-    if (minArcDist < 2.35) continue;
+    if (minArcDist < 2.25) continue;
 
-    const density = Math.min(1, (minArcDist - 2.35) / 2.6);
+    const density = Math.min(1, (minArcDist - 2.25) / 1.8);
     const cluster = new THREE.Group();
     cluster.position.copy(surfPt);
     cluster.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
 
-    // 4 to 6 small, overlapping billowy white puffs per cloud cluster
-    const puffCount = density > 0.55 ? 6 : 4;
+    const puffCount = 5;
     for (let p = 0; p < puffCount; p++) {
-      const ang = (p / puffCount) * Math.PI * 2 + (i % 5) * 0.4;
-      const rad = (p === 0) ? 0 : (0.22 + (p % 3) * 0.14);
-      const w = (p === 0 ? 0.68 : 0.44 + (p % 2) * 0.16) * (0.7 + density * 0.4);
-      const h = (p === 0 ? 0.22 : 0.14 + (p % 2) * 0.06);
-      const d = (p === 0 ? 0.64 : 0.42 + ((p + 1) % 2) * 0.16) * (0.7 + density * 0.4);
+      const ang = (p / puffCount) * Math.PI * 2 + (i % 5) * 0.45;
+      const rad = (p === 0) ? 0 : 0.32;
+      const w = (p === 0 ? 1.05 : 0.72) * (0.75 + density * 0.35);
+      const h = (p === 0 ? 0.28 : 0.18);
+      const d = (p === 0 ? 1.00 : 0.70) * (0.75 + density * 0.35);
 
-      const col = whiteCloudPalette[(i + p) % whiteCloudPalette.length];
       const mat = new THREE.MeshBasicMaterial({
-        color: col,
+        color: whiteCloudPalette[(i + p) % whiteCloudPalette.length],
         transparent: true,
-        opacity: (p === 0 ? 0.48 : 0.34) + density * 0.34
+        opacity: (p === 0 ? 0.76 : 0.58) * (0.55 + density * 0.45)
       });
       const puff = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       puff.position.set(
         Math.cos(ang) * rad,
-        (p === 0 ? 0.10 : 0.04 + (p % 2) * 0.05),
+        (p === 0 ? 0.14 : 0.06 + (p % 2) * 0.05),
         Math.sin(ang) * rad
       );
       cluster.add(puff);
@@ -625,14 +658,52 @@ function rebuildFogOfUnknown() {
       mesh: cluster,
       basePos: surfPt.clone(),
       normal: dir,
-      phase: i * 0.37
+      phase: i * 0.31
     });
   }
 }
 
+function rebuildGeodesicBranchPaths() {
+  while (pathGroup.children.length > 0) pathGroup.remove(pathGroup.children[0]);
+
+  TREE_NODES.forEach(src => {
+    const pStart = latLonToVector3(src.lat, src.lon, 1).normalize();
+    src.children.forEach(dstId => {
+      const dst = getNodeById(dstId);
+      if (!dst) return;
+      const pEnd = latLonToVector3(dst.lat, dst.lon, 1).normalize();
+
+      const bothReady = src.status === 'READY' && dst.status === 'READY';
+      const eitherReady = src.status === 'READY' || dst.status === 'READY';
+      const steps = 18;
+
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        const arcDir = new THREE.Vector3().lerpVectors(pStart, pEnd, t).normalize();
+        const archLift = Math.sin(t * Math.PI) * 0.38;
+        const r = GLOBE_RADIUS + 0.24 + archLift;
+        const pt = arcDir.clone().multiplyScalar(r);
+
+        const col = bothReady ? 0xfde047 : (eitherReady ? 0x38bdf8 : 0x94a3b8);
+        const sz = bothReady ? 0.18 : (eitherReady ? 0.14 : 0.10);
+        const stone = new THREE.Mesh(
+          new THREE.BoxGeometry(sz, sz * 0.7, sz),
+          new THREE.MeshBasicMaterial({
+            color: col,
+            transparent: true,
+            opacity: bothReady ? 0.92 : (eitherReady ? 0.68 : 0.36)
+          })
+        );
+        stone.position.copy(pt);
+        stone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), arcDir);
+        pathGroup.add(stone);
+      }
+    });
+  });
+}
+
 // ============================================================================
 // DISCOVERED NODE POP-UP: RESPECTIVE 3D TOWN HALL + LEADER SPRITE
-// (UNDISCOVERED LEVELS REMAIN HIDDEN UNDER THE HAZE & FOG)
 // ============================================================================
 const nodeAnchors = [];
 const POP_ANIM_SEC = 0.85;
@@ -655,52 +726,46 @@ function buildMiniTownHallAndLeader(loc) {
   };
 
   if (loc.archType === 'ANTIQUITY') {
-    // 1. Antiquity Town Hall: Pantheon / Acropolis (stepped marble stylobate, columns, azure frieze, terracotta roof)
-    mkBox(1.50, 0.16, 1.40, 0.08, 0xeae5d8, -0.15, 0);          // Stylobate base
-    mkBox(1.10, 0.52, 1.00, 0.42, 0x7a7368, -0.15, 0);          // Recessed cella
+    mkBox(1.50, 0.16, 1.40, 0.08, 0xeae5d8, -0.15, 0);
+    mkBox(1.10, 0.52, 1.00, 0.42, 0x7a7368, -0.15, 0);
     [-0.58, -0.28, 0.02, 0.30].forEach(cx => {
-      mkBox(0.11, 0.52, 0.11, 0.42, 0xffffff, cx, 0.52);        // Front white marble columns
+      mkBox(0.11, 0.52, 0.11, 0.42, 0xffffff, cx, 0.52);
     });
-    mkBox(1.38, 0.10, 1.28, 0.73, 0x1a65b8, -0.15, 0);          // Côte d'Azur frieze
-    mkBox(1.44, 0.24, 1.34, 0.90, 0xc85a32, -0.15, 0);          // Terracotta pediment roof
-    mkBox(0.32, 0.16, 0.32, 1.10, 0xe6b83a, -0.15, 0);          // Gilded acroterion
+    mkBox(1.38, 0.10, 1.28, 0.73, 0x1a65b8, -0.15, 0);
+    mkBox(1.44, 0.24, 1.34, 0.90, 0xc85a32, -0.15, 0);
+    mkBox(0.32, 0.16, 0.32, 1.10, 0xe6b83a, -0.15, 0);
 
-    // 2. Leader Sprite: Caesar (white toga, royal purple sash, gold laurel crown, ivory scepter)
     const lx = 0.86, lz = 0.28;
-    mkBox(0.14, 0.22, 0.14, 0.11, 0xd9d4c7, lx, lz);            // Sandals / lower toga
-    mkBox(0.28, 0.36, 0.22, 0.38, 0xf7f4eb, lx, lz);            // Crisp white tunic
-    mkBox(0.30, 0.20, 0.24, 0.40, 0x6a1b78, lx - 0.02, lz);     // Royal purple shawl
-    mkBox(0.22, 0.22, 0.22, 0.67, 0xe0ac8b, lx, lz);            // Head
-    mkBox(0.25, 0.07, 0.25, 0.78, 0xe6b83a, lx, lz);            // Gold laurel crown
-    mkBox(0.05, 0.56, 0.05, 0.34, 0xf7f4eb, lx + 0.20, lz + 0.04); // Ivory scepter
+    mkBox(0.14, 0.22, 0.14, 0.11, 0xd9d4c7, lx, lz);
+    mkBox(0.28, 0.36, 0.22, 0.38, 0xf7f4eb, lx, lz);
+    mkBox(0.30, 0.20, 0.24, 0.40, 0x6a1b78, lx - 0.02, lz);
+    mkBox(0.22, 0.22, 0.22, 0.67, 0xe0ac8b, lx, lz);
+    mkBox(0.25, 0.07, 0.25, 0.78, 0xe6b83a, lx, lz);
+    mkBox(0.05, 0.56, 0.05, 0.34, 0xf7f4eb, lx + 0.20, lz + 0.04);
 
   } else if (loc.archType === 'VERSAILLES') {
-    // 1. Versailles Town Hall: Château de Versailles (courtyard, cream Baroque wings, slate mansard, gold dome)
-    mkBox(1.66, 0.12, 1.35, 0.06, 0xb8b0a0, -0.15, 0);          // Stone courtyard
-    mkBox(1.56, 0.52, 0.62, 0.38, 0xfaf3e6, -0.15, -0.26);      // Corps de Logis
-    mkBox(1.62, 0.24, 0.68, 0.76, 0x4a5568, -0.15, -0.26);      // Slate mansard roof
-    mkBox(0.42, 0.44, 0.54, 0.34, 0xfaf3e6, -0.72, 0.26);       // Left wing
-    mkBox(0.42, 0.44, 0.54, 0.34, 0xfaf3e6,  0.42, 0.26);       // Right wing
-    mkBox(0.42, 0.22, 0.42, 0.98, 0xd4af37, -0.15, -0.26);      // Gilded royal cupola
+    mkBox(1.66, 0.12, 1.35, 0.06, 0xb8b0a0, -0.15, 0);
+    mkBox(1.56, 0.52, 0.62, 0.38, 0xfaf3e6, -0.15, -0.26);
+    mkBox(1.62, 0.24, 0.68, 0.76, 0x4a5568, -0.15, -0.26);
+    mkBox(0.42, 0.44, 0.54, 0.34, 0xfaf3e6, -0.72, 0.26);
+    mkBox(0.42, 0.44, 0.54, 0.34, 0xfaf3e6,  0.42, 0.26);
+    mkBox(0.42, 0.22, 0.42, 0.98, 0xd4af37, -0.15, -0.26);
 
-    // 2. Leader Sprite: King Louis XIV (royal blue velvet coat, gold embroidery, towering curled periwig, cane)
     const lx = 0.88, lz = 0.32;
-    mkBox(0.16, 0.22, 0.14, 0.11, 0xf7f5f0, lx, lz);            // White silk stockings
-    mkBox(0.18, 0.06, 0.18, 0.03, 0xdc2626, lx, lz + 0.02);     // Red-heeled shoes
-    mkBox(0.28, 0.36, 0.22, 0.38, 0x1b3b73, lx, lz);            // Royal blue velvet coat
-    mkBox(0.10, 0.34, 0.24, 0.38, 0xd4af37, lx, lz);            // Gold embroidery trim
-    mkBox(0.32, 0.30, 0.28, 0.69, 0xeae6da, lx, lz - 0.02);     // Towering curled periwig
-    mkBox(0.18, 0.16, 0.16, 0.66, 0xf2c9ac, lx, lz + 0.06);     // Face
-    mkBox(0.05, 0.52, 0.05, 0.28, 0xd4af37, lx + 0.20, lz + 0.05); // Gilded cane
+    mkBox(0.16, 0.22, 0.14, 0.11, 0xf7f5f0, lx, lz);
+    mkBox(0.18, 0.06, 0.18, 0.03, 0xdc2626, lx, lz + 0.02);
+    mkBox(0.28, 0.36, 0.22, 0.38, 0x1b3b73, lx, lz);
+    mkBox(0.10, 0.34, 0.24, 0.38, 0xd4af37, lx, lz);
+    mkBox(0.32, 0.30, 0.28, 0.69, 0xeae6da, lx, lz - 0.02);
+    mkBox(0.18, 0.16, 0.16, 0.66, 0xf2c9ac, lx, lz + 0.06);
+    mkBox(0.05, 0.52, 0.05, 0.28, 0xd4af37, lx + 0.20, lz + 0.05);
 
   } else {
-    // 1. Base Engine Town Hall (for unlisted Dev Sandbox)
     mkBox(1.36, 0.14, 1.36, 0.07, 0x94a3b8, -0.15, 0);
     mkBox(1.18, 0.54, 1.18, 0.41, 0xede8de, -0.15, 0);
     mkBox(1.26, 0.28, 1.26, 0.82, 0xdc2626, -0.15, 0);
     mkBox(0.34, 0.22, 0.34, 1.07, 0xfacc15, -0.15, 0);
 
-    // 2. Leader Sprite (Gold mantle & crown)
     const lx = 0.82, lz = 0.28;
     mkBox(0.26, 0.36, 0.20, 0.26, 0xeab308, lx, lz);
     mkBox(0.20, 0.20, 0.20, 0.54, 0xfef08a, lx, lz);
@@ -714,7 +779,7 @@ function rebuildGlobeNodes() {
   nodeAnchors.forEach(a => globeGroup.remove(a.rootGroup));
   nodeAnchors.length = 0;
 
-  THEME_CAROUSEL.forEach((loc, idx) => {
+  TREE_NODES.forEach((loc, idx) => {
     const isDiscovered = loc.status === 'READY';
     const surfacePos = latLonToVector3(loc.lat, loc.lon, GLOBE_RADIUS);
     const normal = surfacePos.clone().normalize();
@@ -724,7 +789,6 @@ function rebuildGlobeNodes() {
     rootGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
     globeGroup.add(rootGroup);
 
-    // Undiscovered levels remain completely hidden beneath the white haze and fog
     if (!isDiscovered) {
       rootGroup.visible = false;
       nodeAnchors.push({
@@ -740,7 +804,6 @@ function rebuildGlobeNodes() {
       return;
     }
 
-    // Discovered Coordinate Beacon Pin (shown when another node is centered)
     const pinGroup = new THREE.Group();
     rootGroup.add(pinGroup);
 
@@ -772,7 +835,6 @@ function rebuildGlobeNodes() {
     pinHead.position.set(0, 1.28, 0);
     pinGroup.add(pinHead);
 
-    // Town Hall + Leader Pop-Up Model (grows out of the node when centered)
     const monument = buildMiniTownHallAndLeader(loc);
     rootGroup.add(monument);
 
@@ -841,7 +903,7 @@ function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0, colors = DEF
 }
 
 // ============================================================================
-// STATE & GLOBE TARGET ROTATION (PRESERVING 23.4° TILT + SCREEN-CENTER FOCUS)
+// BRANCHING TREE NAVIGATION STATE (PARENT / SIBLING / CHILD BRANCH BUTTONS)
 // ============================================================================
 const state = {
   phase: 'INTRO_LOGO',
@@ -859,43 +921,55 @@ let uiHitBoxes = [];
 const targetGlobeQuat = new THREE.Quaternion();
 
 function computeTargetQuaternionForLocation(loc) {
-  // Node direction in local globe space
   const localPointDir = latLonToVector3(loc.lat, loc.lon, 1).normalize();
-  // Desired screen-center direction in world space, converted into the 23.4° tilted parent's local frame
   const worldFocusDir = new THREE.Vector3(0, 0.04, 1).normalize();
   const invTiltQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -EARTH_AXIAL_TILT_RAD);
   const tiltedFocusDir = worldFocusDir.applyQuaternion(invTiltQuat).normalize();
   return new THREE.Quaternion().setFromUnitVectors(localPointDir, tiltedFocusDir);
 }
 
-function selectCarouselIndex(newIdx, instant = false) {
-  const count = THEME_CAROUSEL.length;
-  state.selectedIdx = ((newIdx % count) + count) % count;
-  const active = THEME_CAROUSEL[state.selectedIdx];
+function selectNodeById(nodeId, instant = false) {
+  const idx = TREE_NODES.findIndex(n => n.id === nodeId);
+  if (idx === -1) return;
+  state.selectedIdx = idx;
+  const active = TREE_NODES[idx];
 
   targetGlobeQuat.copy(computeTargetQuaternionForLocation(active));
   if (instant) globeGroup.quaternion.copy(targetGlobeQuat);
   else if (audioEnabled) playTone(440, 0, 0.06, 'square', 0.08);
 
-  nodeAnchors.forEach((a, idx) => {
-    a.isFocused = a.isDiscovered && (idx === state.selectedIdx);
+  nodeAnchors.forEach((a, i) => {
+    a.isFocused = a.isDiscovered && (i === idx);
     if (instant) a.popProgress = a.isFocused ? 1.0 : 0.0;
   });
+}
+
+function getTreeNavigationOptions(active) {
+  const parentNodes = (active.parents || []).map(getNodeById);
+  const childNodes  = (active.children || []).map(getNodeById);
+
+  // Siblings share a parent with the active node
+  const siblingIds = new Set();
+  parentNodes.forEach(p => (p.children || []).forEach(cid => { if (cid !== active.id) siblingIds.add(cid); }));
+  const siblings = [...siblingIds].map(getNodeById);
+
+  return { parentNodes, childNodes, siblings };
 }
 
 function toggleDevSandboxSlot() {
   if (!state.devUnlocked) {
     state.devUnlocked = true;
-    THEME_CAROUSEL.unshift(DEV_SANDBOX_ENTRY);
+    TREE_NODES.unshift(DEV_SANDBOX_NODE);
     rebuildGlobeNodes();
     rebuildFogOfUnknown();
-    selectCarouselIndex(0, false);
+    rebuildGeodesicBranchPaths();
+    selectNodeById('dev_base', false);
     if (audioEnabled) playTone(587.33, 0, 0.08, 'square', 0.1);
   }
 }
 
 function startThemeLoadSequence() {
-  const item = THEME_CAROUSEL[state.selectedIdx];
+  const item = TREE_NODES[state.selectedIdx];
   if (!item || item.status !== 'READY') {
     if (audioEnabled) playTone(150, 0, 0.14, 'triangle', 0.14);
     return;
@@ -972,7 +1046,7 @@ function drawLegendSwatchSprite(role, x, y, theme) {
 }
 
 function renderScenarioLegendScreen(elapsedSec) {
-  const active = THEME_CAROUSEL[state.selectedIdx];
+  const active = TREE_NODES[state.selectedIdx];
 
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#040712');
@@ -1019,7 +1093,7 @@ function renderScenarioLegendScreen(elapsedSec) {
   ctx.font = `bold 8.5px ${PIXEL_FONT}`;
   ctx.fillText('SCENARIO SPRITE LEGEND', cardX + 16, legTop + 4);
 
-  const items = active.legend.length ? active.legend : DEV_SANDBOX_ENTRY.legend;
+  const items = active.legend.length ? active.legend : DEV_SANDBOX_NODE.legend;
   items.forEach((item, idx) => {
     const iy = legTop + 18 + idx * 42;
     ctx.fillStyle = '#090f1d';
@@ -1113,7 +1187,7 @@ function renderIntroScene(now) {
 }
 
 // ============================================================================
-// MAIN RENDER LOOP (3D TILTED PIXEL GLOBE + WHITE CLOUD FOG + TITLE-ONLY HUD)
+// MAIN RENDER LOOP (3D GLOBE + DENSE CLOUD VEIL + BRANCHING TREE CONTROLS)
 // ============================================================================
 function handleResize() {
   const w = window.innerWidth;
@@ -1129,18 +1203,30 @@ handleResize();
 
 rebuildGlobeNodes();
 rebuildFogOfUnknown();
-selectCarouselIndex(0, true);
+rebuildGeodesicBranchPaths();
+selectNodeById(TREE_NODES[0].id, true);
 
 const clock = new THREE.Clock();
+
+function drawTreeBranchBtn(bx, by, bw, bh, label, accentCol, fn) {
+  ctx.fillStyle = 'rgba(12, 20, 38, 0.84)';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = accentCol;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = `bold 7px ${PIXEL_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(label, bx + bw * 0.5, by + Math.floor(bh * 0.64));
+  uiHitBoxes.push({ x: bx, y: by, w: bw, h: bh, fn });
+}
 
 function loop(now) {
   const dt = Math.min(0.05, clock.getDelta());
   const elapsed = clock.getElapsedTime();
 
-  // Smoothly rotate the 23.4° tilted Earth so the active node sits center-screen
   globeGroup.quaternion.slerp(targetGlobeQuat, 0.085);
 
-  // Pop-up Town Hall & Leader models ONLY on discovered (READY) nodes
   const popDelta = dt / POP_ANIM_SEC;
   nodeAnchors.forEach(a => {
     if (!a.isDiscovered) return;
@@ -1162,11 +1248,10 @@ function loop(now) {
     }
   });
 
-  // Gentle billowy drift for the white cloud & mist banks
   fogClusters.forEach(fc => {
-    const bob = Math.sin(elapsed * 0.65 + fc.phase) * 0.06;
+    const bob = Math.sin(elapsed * 0.65 + fc.phase) * 0.05;
     fc.mesh.position.copy(fc.basePos).addScaledVector(fc.normal, bob);
-    fc.mesh.rotation.y = Math.sin(elapsed * 0.3 + fc.phase) * 0.16;
+    fc.mesh.rotation.y = Math.sin(elapsed * 0.3 + fc.phase) * 0.14;
   });
 
   if (state.isLaunching) {
@@ -1189,17 +1274,15 @@ function loop(now) {
   globeCanvas.style.visibility = 'visible';
   renderer.render(scene, camera);
 
-  // Clear transparent 2D HUD overlay canvas
   ctx.clearRect(0, 0, W, H);
 
   if (state.phase === 'CAROUSEL_REVEAL' || state.phase === 'CAROUSEL_READY') {
     uiHitBoxes = [];
     const el = (now - state.phaseStartTime) / 1000;
-    const titleAlpha = state.phase === 'CAROUSEL_READY' ? 0.90 : Math.max(0, Math.min(0.90, (el - 0.3) / 0.8));
-    const ctrlAlpha  = state.phase === 'CAROUSEL_READY' ? 0.92 : Math.max(0, Math.min(0.92, (el - 0.9) / 0.7));
+    const titleAlpha = state.phase === 'CAROUSEL_READY' ? 0.92 : Math.max(0, Math.min(0.92, (el - 0.3) / 0.8));
+    const ctrlAlpha  = state.phase === 'CAROUSEL_READY' ? 0.94 : Math.max(0, Math.min(0.94, (el - 0.9) / 0.7));
     if (state.phase === 'CAROUSEL_REVEAL' && el >= 1.8) state.phase = 'CAROUSEL_READY';
 
-    // Subtle twinkling stars in outer space
     ctx.save();
     SPACE_STARS.forEach((st, i) => {
       const wave = Math.pow(Math.max(0, Math.sin(now * 0.0011 + st.twinklePhase + i * 0.37)), 4);
@@ -1209,7 +1292,7 @@ function loop(now) {
     });
     ctx.restore();
 
-    const active = THEME_CAROUSEL[state.selectedIdx];
+    const active = TREE_NODES[state.selectedIdx];
 
     // Top-right Audio Toggle
     const audBtn = { x: W - 98, y: 14, w: 84, h: 24 };
@@ -1224,26 +1307,46 @@ function loop(now) {
     ctx.fillText(audioEnabled ? '♪ ON' : '♪ OFF', audBtn.x + audBtn.w * 0.5, audBtn.y + 15);
     uiHitBoxes.push({ ...audBtn, fn: toggleAmbientAudio });
 
-    // Main Title + Level Title ONLY (No Subtext)
+    // Main Title + Level Title ONLY
     if (titleAlpha > 0) {
-      drawTwilightCrystalText('TINY HEARTHS', W * 0.5, 38, 25, titleAlpha, DEFAULT_CRYSTAL_COLORS);
-      drawTwilightCrystalText(active.title, W * 0.5, 76, 16, titleAlpha, active.titleColors);
+      drawTwilightCrystalText('TINY HEARTHS', W * 0.5, 36, 24, titleAlpha, DEFAULT_CRYSTAL_COLORS);
+      drawTwilightCrystalText(active.title, W * 0.5, 74, 15, titleAlpha, active.titleColors);
     }
 
-    // Left/Right Arrows & Start Button
+    // Directional Tree Navigation Controls (Parent / Sibling Branches / Child Branches)
     if (ctrlAlpha > 0) {
-      const leftBox = { x: W * 0.5 - 270, y: 246, w: 48, h: 48 };
-      const rightBox = { x: W * 0.5 + 222, y: 246, w: 48, h: 48 };
-      drawTwilightCrystalText('◄', leftBox.x + 24, leftBox.y + 24, 24, ctrlAlpha, DEFAULT_CRYSTAL_COLORS);
-      drawTwilightCrystalText('►', rightBox.x + 24, rightBox.y + 24, 24, ctrlAlpha, DEFAULT_CRYSTAL_COLORS);
-      uiHitBoxes.push({ ...leftBox, fn: () => selectCarouselIndex(state.selectedIdx - 1) });
-      uiHitBoxes.push({ ...rightBox, fn: () => selectCarouselIndex(state.selectedIdx + 1) });
-
-      const isReady = active.status === 'READY';
-      const startBtn = { x: W * 0.5 - 116, y: 454, w: 232, h: 44 };
       ctx.save();
       ctx.globalAlpha = ctrlAlpha;
-      ctx.fillStyle = isReady ? 'rgba(18, 28, 56, 0.84)' : 'rgba(12, 18, 34, 0.68)';
+
+      const { parentNodes, childNodes, siblings } = getTreeNavigationOptions(active);
+
+      // Top-center: Parent Branch(es)
+      if (parentNodes.length === 1) {
+        drawTreeBranchBtn(Math.floor(W * 0.5 - 115), 98, 230, 24, `▲ ${parentNodes[0].title}`, parentNodes[0].accent, () => selectNodeById(parentNodes[0].id));
+      } else if (parentNodes.length >= 2) {
+        drawTreeBranchBtn(Math.floor(W * 0.5 - 236), 98, 230, 24, `▲ ${parentNodes[0].title}`, parentNodes[0].accent, () => selectNodeById(parentNodes[0].id));
+        drawTreeBranchBtn(Math.floor(W * 0.5 + 6),   98, 230, 24, `▲ ${parentNodes[1].title}`, parentNodes[1].accent, () => selectNodeById(parentNodes[1].id));
+      }
+
+      // Left/Right: Parallel Sibling Branches (when tree forks into parallel eras)
+      if (siblings.length > 0) {
+        const sib = siblings[0];
+        drawTreeBranchBtn(18, 254, 188, 30, `◄ ${sib.title}`, sib.accent, () => selectNodeById(sib.id));
+        drawTreeBranchBtn(W - 206, 254, 188, 30, `${sib.title} ►`, sib.accent, () => selectNodeById(sib.id));
+      }
+
+      // Bottom-above-Start: Child / Outgoing Branches
+      if (childNodes.length === 1) {
+        drawTreeBranchBtn(Math.floor(W * 0.5 - 125), 426, 250, 24, `▼ ${childNodes[0].title}`, childNodes[0].accent, () => selectNodeById(childNodes[0].id));
+      } else if (childNodes.length >= 2) {
+        drawTreeBranchBtn(Math.floor(W * 0.5 - 256), 426, 250, 24, `↙ ${childNodes[0].title}`, childNodes[0].accent, () => selectNodeById(childNodes[0].id));
+        drawTreeBranchBtn(Math.floor(W * 0.5 + 6),   426, 250, 24, `↘ ${childNodes[1].title}`, childNodes[1].accent, () => selectNodeById(childNodes[1].id));
+      }
+
+      // Start / Coming Soon Button
+      const isReady = active.status === 'READY';
+      const startBtn = { x: W * 0.5 - 116, y: 462, w: 232, h: 42 };
+      ctx.fillStyle = isReady ? 'rgba(18, 28, 56, 0.88)' : 'rgba(12, 18, 34, 0.72)';
       ctx.fillRect(startBtn.x, startBtn.y, startBtn.w, startBtn.h);
       ctx.strokeStyle = isReady ? active.accent : '#334155';
       ctx.lineWidth = 2.5;
@@ -1251,7 +1354,7 @@ function loop(now) {
       drawTwilightCrystalText(
         isReady ? 'START' : 'COMING SOON',
         W * 0.5,
-        startBtn.y + 23,
+        startBtn.y + 22,
         isReady ? 15 : 11,
         ctrlAlpha,
         isReady ? active.titleColors : DEFAULT_CRYSTAL_COLORS
@@ -1284,8 +1387,11 @@ function loop(now) {
 }
 
 // ============================================================================
-// INPUT HANDLERS (NO FREE-FLOWING GLOBE DRAG)
+// INPUT HANDLERS (DIRECT NODE CLICKING ON GLOBE + TREE BUTTONS + KEYBOARD)
 // ============================================================================
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+
 function toCanvasCoords(e) {
   const r = uiCanvas.getBoundingClientRect();
   return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
@@ -1312,15 +1418,40 @@ uiCanvas.addEventListener('mousedown', e => {
         return;
       }
     }
+
+    // Direct raycast click on any visible front-hemisphere node on the 3D globe
+    const rect = globeCanvas.getBoundingClientRect();
+    pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNDC, camera);
+
+    for (const anchor of nodeAnchors) {
+      if (!anchor.isDiscovered || !anchor.rootGroup.visible) continue;
+      const hits = raycaster.intersectObjects(anchor.rootGroup.children, true);
+      if (hits.length > 0) {
+        if (TREE_NODES[state.selectedIdx]?.id === anchor.loc.id) startThemeLoadSequence();
+        else selectNodeById(anchor.loc.id);
+        return;
+      }
+    }
   }
 });
 
 window.addEventListener('keydown', e => {
   if (state.phase === 'CAROUSEL_READY') {
     if (e.shiftKey && e.key.toLowerCase() === 'd') { toggleDevSandboxSlot(); return; }
-    if (e.key === 'ArrowLeft') selectCarouselIndex(state.selectedIdx - 1);
-    else if (e.key === 'ArrowRight') selectCarouselIndex(state.selectedIdx + 1);
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startThemeLoadSequence(); }
+    const active = TREE_NODES[state.selectedIdx];
+    const { parentNodes, childNodes, siblings } = getTreeNavigationOptions(active);
+    if (e.key === 'ArrowUp' && parentNodes[0]) selectNodeById(parentNodes[0].id);
+    else if (e.key === 'ArrowDown' && childNodes[0]) selectNodeById(childNodes[0].id);
+    else if (e.key === 'ArrowLeft' && siblings[0]) selectNodeById(siblings[0].id);
+    else if (e.key === 'ArrowRight') {
+      if (siblings[0]) selectNodeById(siblings[0].id);
+      else if (childNodes[1]) selectNodeById(childNodes[1].id);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startThemeLoadSequence();
+    }
   }
 });
 
