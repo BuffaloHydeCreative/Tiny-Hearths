@@ -50,6 +50,17 @@ const THEME_CONFIG = {
     themeName: 'Tiny Hearths',
     eraSubtitle: '2.5D Isometric Sandbox',
   },
+  card: {
+    title: 'BASE ENGINE',
+    accent: '#fde047',
+    description: 'Baseline nomad-to-settler resource and building loop. Guide Peg Men from pitched tents into a self-governing town with balanced wages, taxes, bridges, and roads.',
+    legend: [
+      { role: 'WANDERER', label: 'Wanderer', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
+      { role: 'LEADER',   label: 'Leader',   desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
+      { role: 'HERD',     label: 'Herd Ox',  desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' },
+      { role: 'HALL',     label: 'Town Hall',desc: 'Unlocks jobs, workshops, markets & civic pot.', col: '#dc2626' }
+    ]
+  },
   titles: {
     wanderers: 'Wanderers',
     wandererSingular: 'Wanderer',
@@ -306,6 +317,35 @@ async function applyScenarioPack(pack) {
     }
   }
 
+  // Populate Scenario Card metadata (from pack.card or built-in scenario profiles)
+  if (pack.card) {
+    THEME_CONFIG.card = { ...THEME_CONFIG.card, ...pack.card };
+  } else if (pack.id === 'versailles_1684') {
+    THEME_CONFIG.card = {
+      title: 'VERSAILLES 1684',
+      accent: '#D4AF37',
+      description: 'High Tax / Free Feasts: Centralized royal rule enforces heavy taxes (every 2 pts) while offering zero-cost court feasts at the Grand Cathedral; ruined peasants and artisans slip off the parish ledger into the lawless road.',
+      legend: [
+        { role: 'WANDERER', label: 'Gens Sans Aveu',    desc: 'Gathers up to 5 Raw; recruited by R.C. Priests.', col: '#7A5634' },
+        { role: 'LEADER',   label: 'King Louis XIV',    desc: 'Absolutist taxes; rides Bargeman across Seine.', col: '#1B3B73' },
+        { role: 'HERD',     label: 'Rooster & Hens',    desc: 'Escorted by Priests to Cathedral Cloister Coop.', col: '#DC2626' },
+        { role: 'HALL',     label: 'Versailles & Port', desc: 'Port snaps to riverbank; Cathedral costs 0 Raw.', col: '#D4AF37' }
+      ]
+    };
+  } else if (pack.id === 'antiquity') {
+    THEME_CONFIG.card = {
+      title: 'ANTIQUITY',
+      accent: '#E6B83A',
+      description: 'Temple Economy & Decadence: Led by Caesar from the Pantheon/Acropolis; herds process strictly at the Ziggurat (Scribe), trade flows at the riverbank Forum (Mercator), and the Bathhouse (Cult Leader) triggers civic decadence that drives disillusioned citizens outside the walls to become Barbarians.',
+      legend: [
+        { role: 'WANDERER', label: 'Barbaroi',          desc: 'Forages dense flora along the river banks.', col: '#B89262' },
+        { role: 'LEADER',   label: 'Caesar',            desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#6A1B78' },
+        { role: 'HERD',     label: 'Sacred Ox',         desc: 'Processed strictly through the Ziggurat altar.', col: '#F7F4EB' },
+        { role: 'HALL',     label: 'Pantheon & Temple', desc: 'Sacred Temple fire halts hunger during harvest.', col: '#1A65B8' }
+      ]
+    };
+  }
+
   BUILDINGS[0].name = THEME_CONFIG.titles.buildings.tent.name;
   BUILDINGS[1].name = THEME_CONFIG.titles.buildings.hall.name;
   BUILDINGS[2].name = THEME_CONFIG.titles.buildings.workshop.name;
@@ -357,7 +397,8 @@ const camera = {
 };
 const ZOOM_STEPS = [0.75, 1.0, 1.25, 1.5];
 
-const PAUSE_BTN = { x: 8, y: 6, w: 98, h: 24 };
+const PAUSE_BTN = { x: 8, y: 6, w: 92, h: 24 };
+const CARD_BTN  = { x: 106, y: 6, w: 86, h: 24 };
 const DOCK_W = 212;
 const TAB_W = 20;
 const DOCK_TOP_Y = 36;
@@ -817,6 +858,7 @@ const state = {
   lastTime: performance.now(),
   tick: 0,
   paused: false,
+  showScenarioCard: false,
   mouse: { x: 480, y: 270, gx: -1, gy: -1 },
 
   hallRaw: 0,
@@ -899,7 +941,7 @@ function isTempleAltarActive() {
 }
 
 // ============================================================================
-// TERRAIN PRESETS (MEADOW, RIVER, HIGHLAND, SEINE ARC & EUPHRATES GRADIENT)
+// TERRAIN PRESETS
 // ============================================================================
 const TERRAIN_PRESETS = ['MEADOW', 'RIVER', 'HIGHLAND', 'SEINE_ARC_3WIDE', 'EUPHRATES_GRADIENT'];
 
@@ -1507,7 +1549,7 @@ function stepActor(actor, customOffroadSpeed = null) {
 }
 
 // ============================================================================
-// HERD ANIMAL AI (COMPANION, DINING SHELTER, TEMPLE ALTAR & ZIGGURAT ALTAR)
+// HERD ANIMAL AI
 // ============================================================================
 function findUnupgradedDiningForEscort(sq) {
   const unupgraded = state.buildings.filter(b => b.key === 'DINING' && !b.hasShelter);
@@ -3454,7 +3496,7 @@ function drawIsoCharacter(sx, sy, opts) {
 }
 
 // ============================================================================
-// HUD ICONS, TOP CAMERA / TERRAIN / PACK BAR & DOCKS
+// HUD ICONS, TOP CAMERA / SCENARIO CARD TOGGLE & OVERLAYS
 // ============================================================================
 function drawHudIcon(type, x, y) {
   const IC = THEME_CONFIG.hudIcons;
@@ -3501,10 +3543,16 @@ function drawInlineRichText(parts, startX, baselineY, font = '7.5px monospace', 
 
 let uiCameraRects = [];
 let uiPauseMenuRects = [];
+let uiCardOverlayRects = [];
+
+function toggleScenarioCardPopup() {
+  state.showScenarioCard = !state.showScenarioCard;
+}
 
 function drawTopControls() {
   uiCameraRects = [];
 
+  // 1. PAUSE Button
   const b = PAUSE_BTN;
   ctx.fillStyle = state.paused ? '#7f1d1d' : 'rgba(14, 20, 32, 0.96)';
   ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -3514,17 +3562,29 @@ function drawTopControls() {
 
   if (state.paused) {
     ctx.fillStyle = '#fde047';
-    ctx.fillRect(b.x + 10, b.y + 7, 2, 10); ctx.fillRect(b.x + 12, b.y + 8, 2, 8);
-    ctx.fillRect(b.x + 14, b.y + 9, 2, 6);  ctx.fillRect(b.x + 16, b.y + 11, 2, 2);
+    ctx.fillRect(b.x + 9, b.y + 7, 2, 10); ctx.fillRect(b.x + 11, b.y + 8, 2, 8);
+    ctx.fillRect(b.x + 13, b.y + 9, 2, 6); ctx.fillRect(b.x + 15, b.y + 11, 2, 2);
     ctx.fillStyle = '#fef08a'; ctx.font = 'bold 9.5px monospace';
-    ctx.fillText('RESUME', b.x + 26, b.y + 15);
+    ctx.fillText('RESUME', b.x + 23, b.y + 15);
   } else {
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(b.x + 10, b.y + 7, 3, 10); ctx.fillRect(b.x + 15, b.y + 7, 3, 10);
+    ctx.fillRect(b.x + 9, b.y + 7, 3, 10); ctx.fillRect(b.x + 14, b.y + 7, 3, 10);
     ctx.font = 'bold 9.5px monospace';
-    ctx.fillText('PAUSE', b.x + 26, b.y + 15);
+    ctx.fillText('PAUSE', b.x + 23, b.y + 15);
   }
 
+  // 2. Toggleable Scenario Card HUD Button (📜 CARD)
+  const cb = CARD_BTN;
+  ctx.fillStyle = state.showScenarioCard ? '#1e3a8a' : 'rgba(14, 20, 32, 0.96)';
+  ctx.fillRect(cb.x, cb.y, cb.w, cb.h);
+  ctx.strokeStyle = state.showScenarioCard ? '#fde047' : '#3b4b63';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cb.x + 1, cb.y + 1, cb.w - 2, cb.h - 2);
+  ctx.fillStyle = state.showScenarioCard ? '#fef08a' : '#e2e8f0';
+  ctx.font = 'bold 9.5px monospace';
+  ctx.fillText('📜 CARD', cb.x + 10, cb.y + 15);
+
+  // 3. Center Camera Controls
   const showBaseDevTools = isBaseSandboxMode();
   const barW = showBaseDevTools ? 368 : 224;
   const barH = 22;
@@ -3564,6 +3624,101 @@ function drawTopControls() {
   }
 }
 
+function drawScenarioCardOverlay() {
+  uiCardOverlayRects = [];
+  if (!state.showScenarioCard) return;
+
+  const card = THEME_CONFIG.card;
+  const accent = card.accent || '#fde047';
+  const cw = 520, ch = 360;
+  const cx = Math.floor((W - cw) * 0.5);
+  const cy = Math.floor((H - ch) * 0.5);
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(4, 7, 15, 0.72)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#0c1426';
+  ctx.fillRect(cx, cy, cw, ch);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cx + 1, cy + 1, cw - 2, ch - 2);
+
+  // Header & Close Button
+  ctx.fillStyle = accent;
+  ctx.font = 'bold 14px monospace';
+  ctx.fillText(card.title || THEME_CONFIG.meta.themeName, cx + 16, cy + 25);
+
+  const closeBtn = { x: cx + cw - 34, y: cy + 8, w: 24, h: 22 };
+  ctx.fillStyle = '#7f1d1d';
+  ctx.fillRect(closeBtn.x, closeBtn.y, closeBtn.w, closeBtn.h);
+  ctx.strokeStyle = '#f87171';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(closeBtn.x + 0.5, closeBtn.y + 0.5, closeBtn.w - 1, closeBtn.h - 1);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('✕', closeBtn.x + 7, closeBtn.y + 15);
+  uiCardOverlayRects.push({ ...closeBtn, fn: () => { state.showScenarioCard = false; } });
+
+  // Paragraph description
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '10px monospace';
+  const words = (card.description || '').split(' ');
+  let line = '', ly = cy + 48;
+  words.forEach(w => {
+    const test = line + w + ' ';
+    if (ctx.measureText(test).width > cw - 32) {
+      ctx.fillText(line.trim(), cx + 16, ly);
+      line = w + ' ';
+      ly += 14;
+    } else {
+      line = test;
+    }
+  });
+  if (line.trim()) ctx.fillText(line.trim(), cx + 16, ly);
+
+  // Sprite Legend Breakdown
+  const legTop = ly + 18;
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(cx + 16, legTop - 8, cw - 32, 1);
+  ctx.fillStyle = accent;
+  ctx.font = 'bold 10px monospace';
+  ctx.fillText('SCENARIO SPRITE LEGEND', cx + 16, legTop + 6);
+
+  (card.legend || []).forEach((item, idx) => {
+    const iy = legTop + 16 + idx * 42;
+    ctx.fillStyle = '#090f1d';
+    ctx.fillRect(cx + 16, iy, 32, 32);
+    ctx.strokeStyle = item.col || accent;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(cx + 16.5, iy + 0.5, 31, 31);
+
+    // Live procedural isometric mini-swatch matching the current theme
+    if (item.role === 'WANDERER') {
+      drawIsoCharacter(cx + 32, iy + 27, { base: THEME_CONFIG.characters.wanderer.outfit, hi: '#e2e8f0', shade: THEME_CONFIG.characters.wanderer.accent, canonicalFacing: 2, isWanderer: true });
+    } else if (item.role === 'LEADER') {
+      drawIsoCharacter(cx + 32, iy + 27, { base: THEME_CONFIG.characters.leader.mantle, hi: THEME_CONFIG.characters.leader.goldTrim, shade: '#1e293b', canonicalFacing: 2, isLeader: true });
+    } else if (item.role === 'HERD') {
+      drawIsoHerdSprite(cx + 32, iy + 25, 1, 0, false, false, null);
+    } else {
+      ctx.fillStyle = THEME_CONFIG.buildings.hall.facade;
+      ctx.fillRect(cx + 22, iy + 13, 20, 13);
+      ctx.fillStyle = THEME_CONFIG.buildings.hall.mansardRoof;
+      ctx.fillRect(cx + 20, iy + 8, 24, 5);
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(item.label, cx + 56, iy + 13);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '9px monospace';
+    ctx.fillText(item.desc, cx + 56, iy + 27);
+  });
+
+  ctx.restore();
+}
+
 function drawPauseMenuOverlay() {
   uiPauseMenuRects = [];
   if (!state.paused) return;
@@ -3572,7 +3727,7 @@ function drawPauseMenuOverlay() {
   ctx.fillStyle = 'rgba(4, 7, 15, 0.72)';
   ctx.fillRect(0, 0, W, H);
 
-  const mw = 260, mh = 152;
+  const mw = 260, mh = 192;
   const mx = Math.floor((W - mw) * 0.5), my = Math.floor((H - mh) * 0.5);
 
   ctx.fillStyle = '#0e1420';
@@ -3584,13 +3739,13 @@ function drawPauseMenuOverlay() {
   ctx.fillStyle = '#fde047';
   ctx.font = 'bold 13px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('GAME PAUSED', mx + mw * 0.5, my + 28);
+  ctx.fillText('GAME PAUSED', mx + mw * 0.5, my + 26);
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '9px monospace';
-  ctx.fillText('ESC or Space to Resume', mx + mw * 0.5, my + 45);
+  ctx.fillText('ESC or Space to Resume', mx + mw * 0.5, my + 42);
 
-  const resBtn = { x: mx + 24, y: my + 60, w: mw - 48, h: 32 };
+  const resBtn = { x: mx + 24, y: my + 56, w: mw - 48, h: 32 };
   ctx.fillStyle = '#1e3a8a';
   ctx.fillRect(resBtn.x, resBtn.y, resBtn.w, resBtn.h);
   ctx.strokeStyle = '#60a5fa';
@@ -3601,7 +3756,18 @@ function drawPauseMenuOverlay() {
   ctx.fillText('▶ RESUME GAME', mx + mw * 0.5, resBtn.y + 20);
   uiPauseMenuRects.push({ ...resBtn, fn: () => { state.paused = false; } });
 
-  const menuBtn = { x: mx + 24, y: my + 102, w: mw - 48, h: 32 };
+  const cardBtn = { x: mx + 24, y: my + 98, w: mw - 48, h: 32 };
+  ctx.fillStyle = '#065f46';
+  ctx.fillRect(cardBtn.x, cardBtn.y, cardBtn.w, cardBtn.h);
+  ctx.strokeStyle = '#34d399';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(cardBtn.x + 0.5, cardBtn.y + 0.5, cardBtn.w - 1, cardBtn.h - 1);
+  ctx.fillStyle = '#ecfdf5';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('📜 SCENARIO CARD', mx + mw * 0.5, cardBtn.y + 20);
+  uiPauseMenuRects.push({ ...cardBtn, fn: () => { state.showScenarioCard = true; } });
+
+  const menuBtn = { x: mx + 24, y: my + 140, w: mw - 48, h: 32 };
   ctx.fillStyle = '#7f1d1d';
   ctx.fillRect(menuBtn.x, menuBtn.y, menuBtn.w, menuBtn.h);
   ctx.strokeStyle = '#f87171';
@@ -3735,7 +3901,6 @@ function drawLeftProductionDock() {
 
       ctx.save(); if (!unlocked) ctx.globalAlpha = 0.28; drawMiniDockBuildingIcon(b.key, bx + 5, by + 6); ctx.restore();
 
-      // Row 1: Building Title + Cost + Mirror Toggle
       ctx.fillStyle = unlocked ? '#f8fafc' : '#475569'; ctx.font = 'bold 9px monospace';
       ctx.fillText(b.name, bx + 36, by + 13);
 
@@ -3754,7 +3919,6 @@ function drawLeftProductionDock() {
         else { drawHudIcon(state.payMode === 'RAW' ? 'RAW' : 'PT', bx + 36, by + 17); ctx.fillStyle = afford ? '#fde047' : '#f87171'; ctx.fillText(state.payMode === 'RAW' ? `x${rawCost}` : 'x20', bx + 50, by + 26); }
       }
 
-      // Unlocks "[Job]" tag on Row 2 right side
       const unlockJob = getBuildingUnlockJobLabel(b.key);
       if (unlockJob) {
         ctx.fillStyle = unlocked ? '#60a5fa' : '#475569';
@@ -3762,7 +3926,6 @@ function drawLeftProductionDock() {
         ctx.fillText(`Unlocks "${unlockJob}"`, bx + 74, by + 26);
       }
 
-      // Row 3: 1-sentence benefit subtext utilizing iconsets
       const benefitParts = getBuildingBenefitParts(b.key);
       drawInlineRichText(benefitParts, bx + 6, by + 44, '7.5px monospace', unlocked ? '#cbd5e1' : '#475569');
 
@@ -3863,7 +4026,6 @@ function drawLeftProductionDock() {
     ctx.strokeStyle = canGivePt ? '#eab308' : '#334155'; ctx.strokeRect(cx + cw - 65.5, cy + 24.5, 61, 19);
     ctx.fillStyle = canGivePt ? '#fef08a' : '#475569'; ctx.font = 'bold 8.5px monospace'; ctx.fillText('+1 Pool', cx + cw - 59, cy + 37);
 
-    // Current Status line
     ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 8px monospace';
     ctx.fillText(`Status: ${getSquadStatusText(sq)}`, cx + 8, cy + 56);
 
@@ -3958,7 +4120,6 @@ function drawRightCensusDock() {
       drawHudIcon('SUP', cx + 28, cy + 31);
       for (let k = 0; k < 5; k++) { ctx.fillStyle = k < u.supplyUses ? '#38bdf8' : '#1e293b'; ctx.fillRect(cx + 44 + k * 9, cy + 34, 7, 4); }
 
-      // Active Current Status line for Wanderer
       ctx.fillStyle = '#fdba74'; ctx.font = 'bold 8px monospace';
       ctx.fillText(`Status: ${getWandererStatusText(u)}`, cx + 8, cy + 51);
 
@@ -4334,6 +4495,7 @@ function loop(now) {
   drawLeftProductionDock();
   drawRightCensusDock();
   drawPauseMenuOverlay();
+  drawScenarioCardOverlay();
 
   if (state.drag.active && state.drag.squadId) {
     ctx.fillStyle = 'rgba(30, 41, 59, 0.94)'; ctx.fillRect(state.drag.x - 46, state.drag.y - 15, 92, 30);
@@ -4377,6 +4539,14 @@ canvas.addEventListener('mousedown', e => {
     camera.isPanning = true; camera.panStartX = pt.x; camera.panStartY = pt.y;
     camera.panOrigX = camera.offsetX; camera.panOrigY = camera.offsetY; return;
   }
+
+  if (state.showScenarioCard) {
+    for (const r of uiCardOverlayRects) if (hit(pt, r)) { r.fn(); return; }
+    if (hit(pt, CARD_BTN)) { state.showScenarioCard = false; return; }
+    return;
+  }
+
+  if (hit(pt, CARD_BTN)) { toggleScenarioCardPopup(); return; }
 
   if (state.paused) {
     for (const r of uiPauseMenuRects) if (hit(pt, r)) { r.fn(); return; }
@@ -4439,8 +4609,18 @@ window.addEventListener('mouseup', e => {
 
 window.addEventListener('keydown', e => {
   keysHeld[e.code] = true;
-  if (e.code === 'Space' || e.key === 'Escape') { e.preventDefault(); state.paused = !state.paused; return; }
-  if (state.paused) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (state.showScenarioCard) { state.showScenarioCard = false; return; }
+    state.paused = !state.paused;
+    return;
+  }
+  if (e.key.toLowerCase() === 'i' || e.key.toLowerCase() === 'c') {
+    toggleScenarioCardPopup();
+    return;
+  }
+  if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; return; }
+  if (state.paused || state.showScenarioCard) return;
   if (e.key.toLowerCase() === 'q') { rotateCamera(-1); return; }
   if (e.key.toLowerCase() === 'e') { rotateCamera(1); return; }
   if (e.key.toLowerCase() === 'm' || e.key.toLowerCase() === 'r') {
