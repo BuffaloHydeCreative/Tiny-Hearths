@@ -94,12 +94,19 @@ const DEV_SANDBOX_NODE = {
   pinNum: 0xfde047,
   accent: '#fde047',
   titleColors: { top: '#fef9c3', mid: '#fde047', low: '#ca8a04', bevel: '#422006' },
-  description: 'Developer sandbox template for testing core engine systems, terrain presets (Meadow, River, Highland, Seine, Euphrates), and JSON scenario pack imports.',
-  legend: [
-    { role: 'WANDERER', label: 'Wanderer', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
-    { role: 'LEADER',   label: 'Leader',   desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
-    { role: 'HERD',     label: 'Herd Ox',  desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' },
-    { role: 'HALL',     label: 'Town Hall',desc: 'Unlocks jobs, workshops, markets & civic pot.', col: '#dc2626' }
+  mechanicTitle: 'BALANCED CIVIC PROGRESSION',
+  mechanicDesc: 'Pitch 4 Wanderer Tents to unlock Town Hall, elect a Leader, and balance wages, taxes, bridges, and roads.',
+  roles: [
+    { role: 'WANDERER', label: 'Wanderer',    bldg: 'Wanderer Tent', desc: 'Gathers up to 5 Raw; packs tent at full stock.', col: '#d97706' },
+    { role: 'LEADER',   label: 'Leader',      bldg: 'Town Hall',     desc: 'Governs via Strict, Kind, Recruit, or Off modes.', col: '#eab308' },
+    { role: 'HERD',     label: 'Herd Ox',     bldg: 'Animal Shelter',desc: '+75% off-road speed; builds Dining Shelter.', col: '#8a5a36' }
+  ],
+  jobs: [
+    { role: 'UNASSIGNED', label: 'Unassigned',  bldg: 'Citizen Home', desc: 'Forages selfishly for home.', col: '#64748b' },
+    { role: 'HARVESTER',  label: 'Harvester',   bldg: 'Town Hall',    desc: 'Delivers Raw logs to Hall.', col: '#10b981' },
+    { role: 'CRAFTER',    label: 'Crafter',     bldg: 'Workshop',     desc: 'Crafts Supplies & builds Roads.', col: '#a855f7' },
+    { role: 'SHOPKEEPER', label: 'Shop Keeper', bldg: 'Marketplace',  desc: 'Stocks Supplies at Market.', col: '#22c55e' },
+    { role: 'COOK',       label: 'Cook',        bldg: 'Dining Hall',  desc: 'Serves Food & pens Herd.', col: '#f97316' }
   ]
 };
 
@@ -107,23 +114,30 @@ const CAMPAIGN_NODES = [
   {
     id: 'dawn_of_man',
     archType: 'CAVE',
-    packId: 'scnpkg_cave.json',
+    packId: 'scnpkg3.json',
     title: 'DAWN OF MAN',
     lat: 4.0,
     lon: 36.0, // East African Rift Valley
-    status: 'COMING SOON',
+    status: 'READY',
     parents: [],
     children: ['fertile_crescent'],
     pinHex: '#fb923c',
     pinNum: 0xfb923c,
     accent: '#fb923c',
     titleColors: { top: '#fed7aa', mid: '#fb923c', low: '#9a3412', bevel: '#292524' },
-    description: 'Reverse Progression: Starts inside a cozy, fire-lit cliff cavern harvesting sparse moss and roots while the outside world is blinded by glare. The Leader must abandon the cave first to collapse the settlement, revealing the herd-assisted cliff descent down to a lush meadow and final river crossing.',
-    legend: [
-      { role: 'WANDERER', label: 'Meadow Wanderer', desc: 'Steps out of blinding glare into the lush valley.', col: '#fb923c' },
-      { role: 'LEADER',   label: 'Fire-Keeper',     desc: 'Must step down first to collapse cave & reveal world.', col: '#facc15' },
-      { role: 'HERD',     label: 'Steppe Aurochs',  desc: 'Links with kin to descend steep cliff elevations.', col: '#a8a29e' },
-      { role: 'HALL',     label: 'Cliff Cavern',    desc: 'Starting fire-lit shelter; abandon to evolve.', col: '#ea580c' }
+    mechanicTitle: 'REVERSE PROGRESSION & BLINDING THRESHOLD',
+    mechanicDesc: 'Start settled inside the dark Great Cavern while the valley is blinded by glare. Move the Chief across the threshold first to collapse the cave, link with Aurochs to descend cliffs, and ford the bottom river.',
+    roles: [
+      { role: 'WANDERER', label: 'Wanderer', bldg: 'Hide Lean-To', desc: 'Emerges into sunlit meadow; links with Aurochs on cliffs.', col: '#b45309' },
+      { role: 'LEADER',   label: 'Chief',    bldg: 'Great Cavern', desc: 'Must exit Great Cavern first to lift blinding glare.', col: '#facc15' },
+      { role: 'HERD',     label: 'Aurochs',  bldg: 'Cliff Ledges', desc: 'Grazes cliff ledges; required to descend elevations.', col: '#8a5a36' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Cave Kin',    bldg: 'Cliff Alcove',  desc: 'Reverts to Wanderers once Chief exits.', col: '#92400e' },
+      { role: 'HARVESTER',  label: 'Forager',     bldg: 'Moss Cache',    desc: 'Gathers sparse moss & roots in cavern.', col: '#4d7c0f' },
+      { role: 'CRAFTER',    label: 'Toolmaker',   bldg: 'Flint Pile',    desc: 'Knaps stone tools at the Flint Pile.', col: '#78716c' },
+      { role: 'SHOPKEEPER', label: 'Moss Keeper', bldg: 'Moss Cache',    desc: 'Tends the woven Moss & Root Cache.', col: '#65a30d' },
+      { role: 'COOK',       label: 'Firekeeper',  bldg: 'Roasting Spit', desc: 'Tends Roasting Spit & fords bottom river.', col: '#ea580c' }
     ]
   },
   {
@@ -132,7 +146,7 @@ const CAMPAIGN_NODES = [
     packId: 'scnpkg_ubaid.json',
     title: 'THE FERTILE CRESCENT',
     lat: 30.8,
-    lon: 46.2, // Lower Mesopotamian Marshes (Ubaid Period)
+    lon: 46.2,
     status: 'COMING SOON',
     parents: ['dawn_of_man'],
     children: ['antiquity', 'beringia'],
@@ -140,12 +154,19 @@ const CAMPAIGN_NODES = [
     pinNum: 0x38bdf8,
     accent: '#38bdf8',
     titleColors: { top: '#fef3c7', mid: '#38bdf8', low: '#0369a1', bevel: '#451a03' },
-    description: 'Natufian Pockets to River Delta: Kin emerge into arid sands dotted with dense wild-harvest oasis pockets that tempt temporary camps before depleting, pushing players toward the river marshes to raise the first mudbrick shrines.',
-    legend: [
-      { role: 'WANDERER', label: 'Oasis Forager',   desc: 'Camps at dense desert pockets until soils deplete.', col: '#d97706' },
-      { role: 'LEADER',   label: 'Marsh Elder',     desc: 'Guides kin from arid sands to delta mudbrick shrines.', col: '#facc15' },
-      { role: 'HERD',     label: 'Water Buffalo',   desc: 'Navigates reed marshes & carries mudbrick loads.', col: '#78350f' },
-      { role: 'HALL',     label: 'Mudbrick Shrine', desc: 'First settled hearth anchoring the river delta.', col: '#0284c7' }
+    mechanicTitle: 'OASIS DEPLETION TO DELTA SHRINES',
+    mechanicDesc: 'Kin emerge into arid sands dotted with dense wild-harvest oasis pockets that deplete rapidly, pushing players toward the river marshes to raise mudbrick shrines.',
+    roles: [
+      { role: 'WANDERER', label: 'Oasis Forager', bldg: 'Reed Tent',       desc: 'Camps at oasis pockets until soils deplete.', col: '#d97706' },
+      { role: 'LEADER',   label: 'Marsh Elder',   bldg: 'Mudbrick Shrine', desc: 'Guides kin from sands to delta shrines.', col: '#facc15' },
+      { role: 'HERD',     label: 'Water Buffalo', bldg: 'Reed Pen',        desc: 'Navigates river marshes & hauls mudbrick.', col: '#78350f' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Villager',   bldg: 'Mud Hut',         desc: 'Forages delta reeds & dates.', col: '#64748b' },
+      { role: 'HARVESTER',  label: 'Reaper',     bldg: 'Mudbrick Shrine', desc: 'Harvests delta grain & reeds.', col: '#10b981' },
+      { role: 'CRAFTER',    label: 'Brickmaker', bldg: 'Kiln',            desc: 'Shapes mudbricks & canal bridges.', col: '#a855f7' },
+      { role: 'SHOPKEEPER', label: 'Barterer',   bldg: 'River Landing',   desc: 'Exchanges clay tools & grain.', col: '#22c55e' },
+      { role: 'COOK',       label: 'Brewer',     bldg: 'Communal Hearth', desc: 'Bakes flatbread & date rations.', col: '#f97316' }
     ]
   },
   {
@@ -162,12 +183,19 @@ const CAMPAIGN_NODES = [
     pinNum: 0xe6b83a,
     accent: '#E6B83A',
     titleColors: { top: '#FAF8F2', mid: '#E6B83A', low: '#C95B3B', bevel: '#5c2314' },
-    description: 'Temple Economy & Decadence: Led by Caesar from the Pantheon/Acropolis; herds process strictly at the Ziggurat (Scribe), trade flows at the riverbank Forum (Mercator), and the Bathhouse (Cult Leader) triggers civic decadence that drives disillusioned citizens outside the walls to become Barbarians.',
-    legend: [
-      { role: 'WANDERER', label: 'Barbaroi',          desc: 'Forages dense flora along the river banks.', col: '#B89262' },
-      { role: 'LEADER',   label: 'Caesar',            desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#6A1B78' },
-      { role: 'HERD',     label: 'Sacred Ox',         desc: 'Processed strictly through the Ziggurat altar.', col: '#F7F4EB' },
-      { role: 'HALL',     label: 'Pantheon & Temple', desc: 'Sacred Temple fire halts hunger during harvest.', col: '#1A65B8' }
+    mechanicTitle: 'EUPHRATES GRADIENT & THERMAE DECADENCE',
+    mechanicDesc: 'Flora thrives near the river and turns to desert inland. Scribes process Oxen at the Ziggurat altar, while over-using the Thermae Baths triggers unrest that turns citizens into Barbarians.',
+    roles: [
+      { role: 'WANDERER', label: 'Barbaroi',  bldg: 'Hide Canopy', desc: 'Forages dense flora along the river banks.', col: '#B89262' },
+      { role: 'LEADER',   label: 'Caesar',    bldg: 'Pantheon',    desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#6A1B78' },
+      { role: 'HERD',     label: 'Sacred Ox', bldg: 'Ziggurat',    desc: 'Processed at Ziggurat altar for Sacred Fire & Food.', col: '#F7F4EB' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Plebeian',    bldg: 'Domus',    desc: 'Citizen awaiting civic assignment.', col: '#64748b' },
+      { role: 'HARVESTER',  label: 'Coloni',      bldg: 'Pantheon', desc: 'Harvests riverside crops & marble quarries.', col: '#10b981' },
+      { role: 'CRAFTER',    label: 'Scribe',      bldg: 'Ziggurat', desc: 'Processes Sacred Oxen & crafts Scrolls.', col: '#4FA3E3' },
+      { role: 'SHOPKEEPER', label: 'Mercator',    bldg: 'Forum',    desc: 'Trades Scrolls & tools at riverbank Forum.', col: '#C83E3B' },
+      { role: 'COOK',       label: 'Cult Leader', bldg: 'Thermae',  desc: 'Runs Thermae Baths; luxury risks unrest.', col: '#6A1B78' }
     ]
   },
   {
@@ -176,7 +204,7 @@ const CAMPAIGN_NODES = [
     packId: 'scnpkg_beringia.json',
     title: 'BERINGIA',
     lat: 65.5,
-    lon: -168.0, // Bering Strait Land Bridge
+    lon: -168.0,
     status: 'COMING SOON',
     parents: ['fertile_crescent'],
     children: ['silk_road', 'white_horse_plains'],
@@ -184,12 +212,19 @@ const CAMPAIGN_NODES = [
     pinNum: 0x7dd3fc,
     accent: '#7dd3fc',
     titleColors: { top: '#ffffff', mid: '#7dd3fc', low: '#0284c7', bevel: '#0c4a6e' },
-    description: 'Shrinking Land Bridge: Parallel to early Antiquity; depleting coastal camps force Eurasian steppe kin to link with herd animals and cross icy elevation passes into North America before rising seas close the land bridge.',
-    legend: [
-      { role: 'WANDERER', label: 'Steppe Tracker',  desc: 'Follows herds across icy passes into new lands.', col: '#7dd3fc' },
-      { role: 'LEADER',   label: 'Pathfinder',      desc: 'Guides kin before rising waters submerge the bridge.', col: '#fde047' },
-      { role: 'HERD',     label: 'Steppe Mammoth',  desc: 'Required to traverse high glacial ridge passes.', col: '#cbd5e1' },
-      { role: 'HALL',     label: 'Whalebone Lodge', desc: 'Coastal camp anchor before the eastward crossing.', col: '#0284c7' }
+    mechanicTitle: 'SHRINKING ICE AGE LAND BRIDGE',
+    mechanicDesc: 'Depleting coastal camps force Eurasian steppe kin to link with herd animals and cross icy elevation passes into North America before rising seas close the bridge.',
+    roles: [
+      { role: 'WANDERER', label: 'Steppe Tracker', bldg: 'Skin Tent',       desc: 'Follows herds across icy passes.', col: '#7dd3fc' },
+      { role: 'LEADER',   label: 'Pathfinder',     bldg: 'Whalebone Lodge', desc: 'Guides kin before seas close bridge.', col: '#fde047' },
+      { role: 'HERD',     label: 'Steppe Mammoth', bldg: 'Glacial Ridge',   desc: 'Required to cross high ridge passes.', col: '#cbd5e1' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Kin',        bldg: 'Ice Shelter',     desc: 'Gathers driftwood & bone.', col: '#64748b' },
+      { role: 'HARVESTER',  label: 'Hunter',     bldg: 'Whalebone Lodge', desc: 'Collects ivory & tundra moss.', col: '#10b981' },
+      { role: 'CRAFTER',    label: 'Carver',     bldg: 'Bone Workshop',   desc: 'Crafts harpoons & snowshoes.', col: '#a855f7' },
+      { role: 'SHOPKEEPER', label: 'Outfitter',  bldg: 'Supply Cache',    desc: 'Distributes cold-weather gear.', col: '#22c55e' },
+      { role: 'COOK',       label: 'Hearth-Tender',bldg: 'Blubber Pit',   desc: 'Cooks smoked meat rations.', col: '#f97316' }
     ]
   },
   {
@@ -198,7 +233,7 @@ const CAMPAIGN_NODES = [
     packId: 'scnpkg4.json',
     title: 'FJORDS',
     lat: 63.4,
-    lon: 10.4, // Trondheim Fjord & Scandinavian Tundra
+    lon: 10.4,
     status: 'COMING SOON',
     parents: ['antiquity'],
     children: ['versailles'],
@@ -206,12 +241,19 @@ const CAMPAIGN_NODES = [
     pinNum: 0x38bdf8,
     accent: '#38bdf8',
     titleColors: { top: '#f0f9ff', mid: '#7dd3fc', low: '#0369a1', bevel: '#0c4a6e' },
-    description: 'Dual-Biome Split: Following Rome’s fall, northern kin split by terrain—coastal Norse farm fjords and sail longships, while Sámi cousins herd reindeer across inland snowfields without settling.',
-    legend: [
-      { role: 'WANDERER', label: 'Sámi Herder',     desc: 'Guides reindeer inland without building permanent halls.', col: '#38bdf8' },
-      { role: 'LEADER',   label: 'Jarl',            desc: 'Governs coastal fjord farms & longship trade.', col: '#eab308' },
-      { role: 'HERD',     label: 'Reindeer',        desc: 'Traverses deep tundra snowfields at high speed.', col: '#e2e8f0' },
-      { role: 'HALL',     label: 'Timber Longhouse',desc: 'Turf-roofed Norse hall anchored by the fjord.', col: '#15803d' }
+    mechanicTitle: 'COASTAL NORSE VS. INLAND SÁMI SPLIT',
+    mechanicDesc: 'Coastal Norse farm fjords and sail longships, while Sámi cousins herd reindeer across inland snowfields without settling.',
+    roles: [
+      { role: 'WANDERER', label: 'Sámi Herder', bldg: 'Lavvu Tent',       desc: 'Guides reindeer inland without settling.', col: '#38bdf8' },
+      { role: 'LEADER',   label: 'Jarl',        bldg: 'Timber Longhouse', desc: 'Governs fjord farms & longship trade.', col: '#eab308' },
+      { role: 'HERD',     label: 'Reindeer',    bldg: 'Tundra Herds',     desc: 'Traverses deep snowfields at high speed.', col: '#e2e8f0' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Karl',       bldg: 'Turf House',       desc: 'Tends small fjord homestead.', col: '#64748b' },
+      { role: 'HARVESTER',  label: 'Woodcutter', bldg: 'Timber Longhouse', desc: 'Fells pine & quarries fjord stone.', col: '#10b981' },
+      { role: 'CRAFTER',    label: 'Shipwright', bldg: 'Boathouse',        desc: 'Builds iron tools & fjord bridges.', col: '#a855f7' },
+      { role: 'SHOPKEEPER', label: 'Skipper',    bldg: 'Fjord Pier',       desc: 'Trades furs & iron along coast.', col: '#22c55e' },
+      { role: 'COOK',       label: 'Skald-Cook', bldg: 'Mead Hall',        desc: 'Serves salted fish & hearth stew.', col: '#f97316' }
     ]
   },
   {
@@ -220,7 +262,7 @@ const CAMPAIGN_NODES = [
     packId: 'scnpkg5.json',
     title: 'SILK ROAD',
     lat: 39.6,
-    lon: 66.9, // Samarkand / Sogdian Oasis
+    lon: 66.9,
     status: 'COMING SOON',
     parents: ['antiquity', 'beringia'],
     children: ['new_france'],
@@ -228,12 +270,19 @@ const CAMPAIGN_NODES = [
     pinNum: 0x2dd4bf,
     accent: '#2dd4bf',
     titleColors: { top: '#fef3c7', mid: '#f59e0b', low: '#0d9488', bevel: '#451a03' },
-    description: 'East-West Bridge: Connects the Western and Eastern branches across harsh desert; scarce oasis harvests force reliance on caravan routes between fixed merchant walls and open steppe herders.',
-    legend: [
-      { role: 'WANDERER', label: 'Steppe Nomad',    desc: 'Bridges distant oases across the open desert.', col: '#d97706' },
-      { role: 'LEADER',   label: 'Caravan Satrap',  desc: 'Maintains East-West trade & paved desert roads.', col: '#facc15' },
-      { role: 'HERD',     label: 'Bactrian Camel',  desc: 'Essential pack speed between distant oasis groves.', col: '#fde68a' },
-      { role: 'HALL',     label: 'Caravanserai',    desc: 'Walled Silk Road hub opposite raw material groves.', col: '#0d9488' }
+    mechanicTitle: 'EAST-WEST BRIDGE & SCARCE OASES',
+    mechanicDesc: 'Connects Western and Eastern branches across desert; scarce oasis harvests force reliance on caravan routes between merchant walls and steppe herders.',
+    roles: [
+      { role: 'WANDERER', label: 'Steppe Nomad',   bldg: 'Felt Yurt',     desc: 'Bridges distant oases across desert.', col: '#d97706' },
+      { role: 'LEADER',   label: 'Caravan Satrap', bldg: 'Caravanserai',  desc: 'Maintains East-West desert roads.', col: '#facc15' },
+      { role: 'HERD',     label: 'Bactrian Camel', bldg: 'Oasis Stable',  desc: 'Essential speed across wide sands.', col: '#fde68a' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Townsfolk',   bldg: 'Mudbrick House', desc: 'Tends walled courtyard.', col: '#64748b' },
+      { role: 'HARVESTER',  label: 'Oasis Hand',  bldg: 'Caravanserai',   desc: 'Harvests scarce oasis groves.', col: '#10b981' },
+      { role: 'CRAFTER',    label: 'Silk Weaver', bldg: 'Loom House',     desc: 'Crafts silk bales & desert roads.', col: '#a855f7' },
+      { role: 'SHOPKEEPER', label: 'Sogdian',     bldg: 'Bazaar',         desc: 'Trades silk & tools across branches.', col: '#22c55e' },
+      { role: 'COOK',       label: 'Tea Master',  bldg: 'Chai-Khana',     desc: 'Serves pilaf & tea to caravans.', col: '#f97316' }
     ]
   },
   {
@@ -242,7 +291,7 @@ const CAMPAIGN_NODES = [
     packId: 'scnpkg_plains.json',
     title: 'WHITE HORSE PLAINS',
     lat: 50.0,
-    lon: -97.8, // St. François Xavier / Assiniboine Plains
+    lon: -97.8,
     status: 'COMING SOON',
     parents: ['beringia'],
     children: ['red_river_settlement'],
@@ -250,12 +299,19 @@ const CAMPAIGN_NODES = [
     pinNum: 0xa3e635,
     accent: '#facc15',
     titleColors: { top: '#fef9c3', mid: '#a3e635', low: '#4d7c0f', bevel: '#1a2e05' },
-    description: 'Kin Breakaway: Dakota kin break away from woodland villages onto the northern plains, uniting with the Plains Cree and linking with herds to form the mobile Iron Confederacy—setting the exact geographic stage for Red River.',
-    legend: [
-      { role: 'WANDERER', label: 'Nakota / Cree',   desc: 'Breaks away onto open plains to follow bison.', col: '#eab308' },
-      { role: 'LEADER',   label: 'Council Chief',   desc: 'Unites woodland & plains kin in the Confederacy.', col: '#fde047' },
-      { role: 'HERD',     label: 'Plains Bison',    desc: 'Powers mobile prairie camps & pemmican trade.', col: '#78350f' },
-      { role: 'HALL',     label: 'Council Lodge',   desc: 'Woodland-edge gathering ground on the Assiniboine.', col: '#b45309' }
+    mechanicTitle: 'KIN BREAKAWAY & IRON CONFEDERACY',
+    mechanicDesc: 'Dakota kin break away onto the northern plains, uniting with Plains Cree and linking with bison herds to form the mobile Iron Confederacy.',
+    roles: [
+      { role: 'WANDERER', label: 'Nakota / Cree', bldg: 'Hide Tipi',     desc: 'Breaks away onto plains to follow bison.', col: '#eab308' },
+      { role: 'LEADER',   label: 'Council Chief', bldg: 'Council Lodge', desc: 'Unites woodland & plains Confederacy.', col: '#fde047' },
+      { role: 'HERD',     label: 'Plains Bison',  bldg: 'Prairie Run',   desc: 'Powers mobile prairie camps & trade.', col: '#78350f' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Villager',     bldg: 'Bark Lodge',    desc: 'Tends woodland-edge camp.', col: '#64748b' },
+      { role: 'HARVESTER',  label: 'Woodland Kin', bldg: 'Council Lodge', desc: 'Gathers timber & prairie turnips.', col: '#10b981' },
+      { role: 'CRAFTER',    label: 'Bowyer',       bldg: 'Craft Lodge',   desc: 'Crafts travois, bows & river crossings.', col: '#a855f7' },
+      { role: 'SHOPKEEPER', label: 'Trader',       bldg: 'Rendezvous',    desc: 'Exchanges pemmican & hides.', col: '#22c55e' },
+      { role: 'COOK',       label: 'Pemmican Maker',bldg: 'Drying Rack',  desc: 'Prepares pemmican for long hunts.', col: '#f97316' }
     ]
   },
   {
@@ -272,12 +328,19 @@ const CAMPAIGN_NODES = [
     pinNum: 0xd4af37,
     accent: '#D4AF37',
     titleColors: { top: '#fef3c7', mid: '#D4AF37', low: '#1e3a8a', bevel: '#172554' },
-    description: 'High Tax / Free Feasts: Centralized royal rule enforces heavy taxes (every 2 pts) while offering zero-cost court feasts at the Grand Cathedral; ruined peasants and artisans slip off the parish ledger into the lawless road.',
-    legend: [
-      { role: 'WANDERER', label: 'Gens Sans Aveu',    desc: 'Gathers up to 5 Raw; recruited by R.C. Priests.', col: '#7A5634' },
-      { role: 'LEADER',   label: 'King Louis XIV',    desc: 'Absolutist taxes; rides Bargeman across Seine.', col: '#1B3B73' },
-      { role: 'HERD',     label: 'Rooster & Hens',    desc: 'Escorted by Priests to Cathedral Cloister Coop.', col: '#DC2626' },
-      { role: 'HALL',     label: 'Versailles & Port', desc: 'Port snaps to riverbank; Cathedral costs 0 Raw.', col: '#D4AF37' }
+    mechanicTitle: 'ROYAL SEINE FERRY & 0-RAW CATHEDRAL',
+    mechanicDesc: 'King Louis taxes every 2 pts and cannot cross the 3-tile Seine alone—staff a riverbank Royal Port with a Bourgeois Bargeman to ferry him, while the Grand Cathedral costs 0 Raw.',
+    roles: [
+      { role: 'WANDERER', label: 'Gens Sans Aveu', bldg: 'Peasant Hut',     desc: 'Gathers up to 5 Raw; recruited by R.C. Priests.', col: '#7A5634' },
+      { role: 'LEADER',   label: 'King Louis XIV', bldg: 'Versailles',      desc: 'Absolutist taxes; rides Bargeman across Seine.', col: '#1B3B73' },
+      { role: 'HERD',     label: 'Rooster & Hens', bldg: 'Cloister Coop',   desc: 'Escorted by Priests to Cathedral Cloister Coop.', col: '#DC2626' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Peasant',     bldg: 'Chaumière',       desc: 'Forages for cottage; taxed by King Louis.', col: '#64748b' },
+      { role: 'HARVESTER',  label: 'Serf',        bldg: 'Versailles',      desc: 'Delivers timber & stone to Versailles.', col: '#10b981' },
+      { role: 'CRAFTER',    label: 'Artisan',     bldg: 'Atelier',         desc: 'Crafts tools & builds stone bridges over Seine.', col: '#a855f7' },
+      { role: 'SHOPKEEPER', label: 'Bourgeois',   bldg: 'Royal Port',      desc: 'Poles river barge across Seine & ferries Louis.', col: '#22c55e' },
+      { role: 'COOK',       label: 'R.C. Priest', bldg: 'Grand Cathedral', desc: 'Serves 0-Raw feasts, recruits & pens hens.', col: '#f97316' }
     ]
   },
   {
@@ -286,7 +349,7 @@ const CAMPAIGN_NODES = [
     packId: 'scnpkg_frontier.json',
     title: 'NEW FRANCE',
     lat: 46.8139,
-    lon: -71.2080, // St. Lawrence Valley / Quebec
+    lon: -71.2080,
     status: 'COMING SOON',
     parents: ['versailles', 'silk_road'],
     children: ['red_river_settlement'],
@@ -294,12 +357,19 @@ const CAMPAIGN_NODES = [
     pinNum: 0x38bdf8,
     accent: '#38bdf8',
     titleColors: { top: '#e0f2fe', mid: '#38bdf8', low: '#1e3a8a', bevel: '#0f172a' },
-    description: 'Search for the Silk Road: Fueled by European desire to find a western passage to China and by Versailles’s rigid controls, unlicensed French "woods-runners" abandon river-lot farms to paddle deep into Indigenous river networks.',
-    legend: [
-      { role: 'WANDERER', label: 'Coureur de Bois', desc: 'Abandons seigneurial lots to paddle river networks.', col: '#38bdf8' },
-      { role: 'LEADER',   label: 'Intendant',       desc: 'Enforces crown licenses along St. Lawrence strips.', col: '#facc15' },
-      { role: 'HERD',     label: 'Birch Canoe',     desc: 'Speeds river crossings into the western interior.', col: '#fde68a' },
-      { role: 'HALL',     label: 'Trading Post',    desc: 'Stockaded river fort linking habitants & runners.', col: '#1e3a8a' }
+    mechanicTitle: 'SEARCH FOR THE SILK ROAD',
+    mechanicDesc: 'Unlicensed French "woods-runners" abandon St. Lawrence river-lot farms to paddle deep into Indigenous river networks in search of a western passage to China.',
+    roles: [
+      { role: 'WANDERER', label: 'Coureur de Bois', bldg: 'Birch Lean-To', desc: 'Abandons river lots to paddle interior.', col: '#38bdf8' },
+      { role: 'LEADER',   label: 'Intendant',       bldg: 'Trading Post',  desc: 'Enforces crown licenses on river lots.', col: '#facc15' },
+      { role: 'HERD',     label: 'Birch Canoe',     bldg: 'River Landing', desc: 'Speeds river crossings into the interior.', col: '#fde68a' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Habitant',    bldg: 'River-Lot Cabin', desc: 'Clears narrow seigneurial strip.', col: '#64748b' },
+      { role: 'HARVESTER',  label: 'Voyageur',    bldg: 'Trading Post',    desc: 'Gathers timber & beaver pelts.', col: '#10b981' },
+      { role: 'CRAFTER',    label: 'Canoe Wright',bldg: 'Cooperage',       desc: 'Crafts traps, axes & river bridges.', col: '#a855f7' },
+      { role: 'SHOPKEEPER', label: 'Factor',      bldg: 'Fur Depot',       desc: 'Trades pelts & ironware.', col: '#22c55e' },
+      { role: 'COOK',       label: 'Missionary',  bldg: 'Mission Chapel',  desc: 'Serves rations & recruits runners.', col: '#f97316' }
     ]
   },
   {
@@ -308,7 +378,7 @@ const CAMPAIGN_NODES = [
     packId: 'scnpkg6.json',
     title: 'RED RIVER SETTLEMENT',
     lat: 49.8951,
-    lon: -97.1384, // Red & Assiniboine Forks (Winnipeg)
+    lon: -97.1384,
     status: 'COMING SOON',
     parents: ['new_france', 'white_horse_plains'],
     children: [],
@@ -316,12 +386,19 @@ const CAMPAIGN_NODES = [
     pinNum: 0xef4444,
     accent: '#f87171',
     titleColors: { top: '#fee2e2', mid: '#ef4444', low: '#991b1b', bevel: '#3b0712' },
-    description: 'Grand Convergence: Where the European fur-trade branch and the Plains Iron Confederacy converge; Michif families balance staking narrow riverfront strip farms against wintering on the open prairie following bison herds.',
-    legend: [
-      { role: 'WANDERER', label: 'Bois-Brûlé',      desc: 'Winters on the open prairie following bison herds.', col: '#dc2626' },
-      { role: 'LEADER',   label: 'Hunt Captain',    desc: 'Governs buffalo hunt brigades & river-lot claims.', col: '#facc15' },
-      { role: 'HERD',     label: 'Bison & Red Cart',desc: 'Unites prairie hunts with Red River strip farms.', col: '#78350f' },
-      { role: 'HALL',     label: 'Upper Fort Garry',desc: 'Convergence hub at the Red & Assiniboine forks.', col: '#991b1b' }
+    mechanicTitle: 'GRAND CONVERGENCE: RIVER LOTS & BISON HUNTS',
+    mechanicDesc: 'European fur-trade kin and the Plains Iron Confederacy converge; Michif families balance staking narrow riverfront strip farms against wintering on the prairie following bison herds.',
+    roles: [
+      { role: 'WANDERER', label: 'Bois-Brûlé',       bldg: 'Wintering Camp',   desc: 'Winters on prairie following bison.', col: '#dc2626' },
+      { role: 'LEADER',   label: 'Hunt Captain',     bldg: 'Upper Fort Garry', desc: 'Governs buffalo brigades & river lots.', col: '#facc15' },
+      { role: 'HERD',     label: 'Bison & Red Cart', bldg: 'Cart Corral',      desc: 'Unites prairie hunts with river farms.', col: '#78350f' }
+    ],
+    jobs: [
+      { role: 'UNASSIGNED', label: 'Lot Settler', bldg: 'Oak Log Cabin',    desc: 'Farms narrow Red River strip lot.', col: '#64748b' },
+      { role: 'HARVESTER',  label: 'Hunter',      bldg: 'Upper Fort Garry', desc: 'Harvests oak timber & prairie game.', col: '#10b981' },
+      { role: 'CRAFTER',    label: 'Cartwright',  bldg: 'Smithy',           desc: 'Builds Red River carts & bridges.', col: '#a855f7' },
+      { role: 'SHOPKEEPER', label: 'Free Trader', bldg: 'Trading Store',    desc: 'Breaks monopoly to trade furs & goods.', col: '#22c55e' },
+      { role: 'COOK',       label: 'Bannock Cook',bldg: 'Parish Hall',      desc: 'Serves bannock & pemmican stew.', col: '#f97316' }
     ]
   }
 ];
@@ -582,7 +659,6 @@ function rebuildFogOfUnknown() {
     .filter(item => item.status === 'READY')
     .map(item => latLonToVector3(item.lat, item.lon, GLOBE_RADIUS));
 
-  // Inner seamless mist veil that seals any seams between 3D cloud puffs
   const mistCanvas = document.createElement('canvas');
   mistCanvas.width = 256; mistCanvas.height = 128;
   const mg = mistCanvas.getContext('2d');
@@ -608,7 +684,6 @@ function rebuildFogOfUnknown() {
   );
   fogGroup.add(innerMistSphere);
 
-  // Dense, overlapping billowy white 3D cloud clusters (780 Fibonacci samples)
   const whiteCloudPalette = [0xffffff, 0xf8fafc, 0xf1f5f9, 0xe2e8f0];
   const sampleCount = 780;
   for (let i = 0; i < sampleCount; i++) {
@@ -725,7 +800,19 @@ function buildMiniTownHallAndLeader(loc) {
     return m;
   };
 
-  if (loc.archType === 'ANTIQUITY') {
+  if (loc.archType === 'CAVE') {
+    // Great Cavern + Chief
+    mkBox(1.55, 0.20, 1.40, 0.10, 0x292524, -0.15, 0);
+    mkBox(1.36, 0.68, 1.15, 0.54, 0x57534e, -0.15, 0);
+    mkBox(1.10, 0.22, 0.90, 0.99, 0x78716c, -0.15, 0);
+    mkBox(0.32, 0.22, 0.32, 0.26, 0xea580c, -0.15, 0.42); // Hearth fire
+
+    const lx = 0.86, lz = 0.28;
+    mkBox(0.28, 0.38, 0.22, 0.28, 0xb45309, lx, lz);
+    mkBox(0.22, 0.22, 0.22, 0.58, 0xd99b72, lx, lz);
+    mkBox(0.26, 0.12, 0.26, 0.72, 0x78350f, lx, lz);
+
+  } else if (loc.archType === 'ANTIQUITY') {
     mkBox(1.50, 0.16, 1.40, 0.08, 0xeae5d8, -0.15, 0);
     mkBox(1.10, 0.52, 1.00, 0.42, 0x7a7368, -0.15, 0);
     [-0.58, -0.28, 0.02, 0.30].forEach(cx => {
@@ -903,7 +990,7 @@ function drawTwilightCrystalText(text, cx, cy, fontPx, alpha = 1.0, colors = DEF
 }
 
 // ============================================================================
-// BRANCHING TREE NAVIGATION STATE (PARENT / SIBLING / CHILD BRANCH BUTTONS)
+// BRANCHING TREE NAVIGATION STATE
 // ============================================================================
 const state = {
   phase: 'INTRO_LOGO',
@@ -948,7 +1035,6 @@ function getTreeNavigationOptions(active) {
   const parentNodes = (active.parents || []).map(getNodeById);
   const childNodes  = (active.children || []).map(getNodeById);
 
-  // Siblings share a parent with the active node
   const siblingIds = new Set();
   parentNodes.forEach(p => (p.children || []).forEach(cid => { if (cid !== active.id) siblingIds.add(cid); }));
   const siblings = [...siblingIds].map(getNodeById);
@@ -1002,40 +1088,21 @@ window.addEventListener('message', ev => {
 });
 
 // ============================================================================
-// SCENARIO LOADING SCREEN (LEGEND GRAPHIC + PARAGRAPH DESCRIPTION)
+// SCENARIO LOADING SCREEN (JOBS + BUILDINGS, HERD, LEADER, WANDERER & TWIST)
 // ============================================================================
 function drawLegendSwatchSprite(role, x, y, theme) {
-  if (theme.archType === 'VERSAILLES') {
-    if (role === 'WANDERER') {
-      ctx.fillStyle = '#7A5634'; ctx.fillRect(x + 11, y + 13, 10, 12);
-      ctx.fillStyle = '#4A3321'; ctx.fillRect(x + 8, y + 8, 16, 3);
-      ctx.fillStyle = '#E8BC9C'; ctx.fillRect(x + 12, y + 9, 8, 5);
-    } else if (role === 'LEADER') {
-      ctx.fillStyle = '#1B3B73'; ctx.fillRect(x + 10, y + 14, 12, 12);
-      ctx.fillStyle = '#D4AF37'; ctx.fillRect(x + 15, y + 14, 2, 12);
-      ctx.fillStyle = '#EAE6DA'; ctx.fillRect(x + 9, y + 5, 14, 10);
-      ctx.fillStyle = '#F2C9AC'; ctx.fillRect(x + 13, y + 9, 6, 5);
-    } else if (role === 'HERD') {
-      ctx.fillStyle = '#265330'; ctx.fillRect(x + 6, y + 13, 5, 7);
-      ctx.fillStyle = '#B85A3A'; ctx.fillRect(x + 10, y + 14, 11, 8);
-      ctx.fillStyle = '#D4AF37'; ctx.fillRect(x + 16, y + 11, 6, 5);
-      ctx.fillStyle = '#DC2626'; ctx.fillRect(x + 18, y + 7, 4, 4);
-      ctx.fillStyle = '#EFE6D5'; ctx.fillRect(x + 21, y + 18, 6, 5);
-    } else {
-      ctx.fillStyle = '#FAF3E6'; ctx.fillRect(x + 5, y + 13, 22, 13);
-      ctx.fillStyle = '#4A5568'; ctx.fillRect(x + 4, y + 8, 24, 5);
-      ctx.fillStyle = '#D4AF37'; ctx.fillRect(x + 12, y + 4, 8, 4);
-      ctx.fillStyle = '#C9BA9B'; ctx.fillRect(x + 11, y + 17, 10, 9);
-    }
-    return;
-  }
-
-  ctx.fillStyle = theme.legend.find(l => l.role === role)?.col || '#fde047';
-  if (role === 'HALL') {
-    ctx.fillRect(x + 6, y + 12, 20, 14);
-    ctx.fillStyle = theme.accent;
-    ctx.fillRect(x + 4, y + 7, 24, 5);
-  } else if (role === 'HERD') {
+  const roleColors = {
+    WANDERER: '#d97706',
+    LEADER:   '#eab308',
+    HERD:     '#8a5a36',
+    UNASSIGNED: '#64748b',
+    HARVESTER:  '#10b981',
+    CRAFTER:    '#a855f7',
+    SHOPKEEPER: '#22c55e',
+    COOK:       '#f97316'
+  };
+  ctx.fillStyle = roleColors[role] || theme.accent;
+  if (role === 'HERD') {
     ctx.fillRect(x + 5, y + 14, 18, 10);
     ctx.fillRect(x + 19, y + 10, 6, 7);
   } else {
@@ -1060,57 +1127,113 @@ function renderScenarioLegendScreen(elapsedSec) {
     ctx.fillRect(st.x, st.y, st.s, st.s);
   });
 
-  drawTwilightCrystalText(active.title, W * 0.5, 44, 22, 1, active.titleColors);
+  drawTwilightCrystalText(active.title, W * 0.5, 34, 20, 1, active.titleColors);
 
-  const cardX = Math.floor((W - 560) * 0.5), cardY = 86, cardW = 560, cardH = 360;
+  const cardX = 80, cardY = 62, cardW = 800, cardH = 398;
   ctx.fillStyle = 'rgba(12, 20, 38, 0.94)';
   ctx.fillRect(cardX, cardY, cardW, cardH);
   ctx.strokeStyle = active.accent;
   ctx.lineWidth = 2;
   ctx.strokeRect(cardX + 0.5, cardY + 0.5, cardW - 1, cardH - 1);
 
+  // Specific In-Game Mechanic Banner
+  const mechY = cardY + 10;
+  ctx.fillStyle = '#162238';
+  ctx.fillRect(cardX + 14, mechY, cardW - 28, 48);
+  ctx.strokeStyle = active.accent;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cardX + 14.5, mechY + 0.5, cardW - 29, 47);
+
   ctx.textAlign = 'left';
-  ctx.font = `8px ${PIXEL_FONT}`;
+  ctx.fillStyle = active.accent;
+  ctx.font = `bold 8px ${PIXEL_FONT}`;
+  ctx.fillText(`★ ${active.mechanicTitle || 'SCENARIO MECHANIC'}`, cardX + 22, mechY + 14);
+
   ctx.fillStyle = '#e2e8f0';
-  const words = active.description.split(' ');
-  let line = '', ly = cardY + 22;
-  words.forEach(w => {
-    const test = line + w + ' ';
-    if (ctx.measureText(test).width > cardW - 32) {
-      ctx.fillText(line.trim(), cardX + 16, ly);
-      line = w + ' ';
-      ly += 14;
+  ctx.font = `6.5px ${PIXEL_FONT}`;
+  const mWords = (active.mechanicDesc || '').split(' ');
+  let mLine = '', mLy = mechY + 28;
+  mWords.forEach(w => {
+    const test = mLine + w + ' ';
+    if (ctx.measureText(test).width > cardW - 44) {
+      ctx.fillText(mLine.trim(), cardX + 22, mLy);
+      mLine = w + ' ';
+      mLy += 11;
     } else {
-      line = test;
+      mLine = test;
     }
   });
-  if (line.trim()) ctx.fillText(line.trim(), cardX + 16, ly);
+  if (mLine.trim()) ctx.fillText(mLine.trim(), cardX + 22, mLy);
 
-  const legTop = ly + 18;
-  ctx.fillStyle = '#334155';
-  ctx.fillRect(cardX + 16, legTop - 9, cardW - 32, 1);
+  // Left Column: Core Roles (Wanderer, Leader, Herd Animal) + Associated Buildings
+  const colTop = mechY + 60;
+  const leftX = cardX + 14, leftW = 376;
   ctx.fillStyle = active.accent;
-  ctx.font = `bold 8.5px ${PIXEL_FONT}`;
-  ctx.fillText('SCENARIO SPRITE LEGEND', cardX + 16, legTop + 4);
+  ctx.font = `bold 7.5px ${PIXEL_FONT}`;
+  ctx.fillText('ROLES & ASSOCIATED BUILDINGS', leftX, colTop + 8);
 
-  const items = active.legend.length ? active.legend : DEV_SANDBOX_NODE.legend;
-  items.forEach((item, idx) => {
-    const iy = legTop + 18 + idx * 42;
+  (active.roles || []).forEach((r, idx) => {
+    const ry = colTop + 16 + idx * 102;
     ctx.fillStyle = '#090f1d';
-    ctx.fillRect(cardX + 16, iy, 32, 32);
-    ctx.strokeStyle = item.col;
+    ctx.fillRect(leftX, ry, leftW, 94);
+    ctx.strokeStyle = r.col;
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(cardX + 16.5, iy + 0.5, 31, 31);
+    ctx.strokeRect(leftX + 0.5, ry + 0.5, leftW - 1, 93);
 
-    drawLegendSwatchSprite(item.role, cardX + 16, iy, active);
+    drawLegendSwatchSprite(r.role, leftX + 8, ry + 10, active);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = `bold 8.5px ${PIXEL_FONT}`;
-    ctx.fillText(item.label, cardX + 58, iy + 12);
+    ctx.font = `bold 8px ${PIXEL_FONT}`;
+    ctx.fillText(r.label, leftX + 46, ry + 18);
+
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = `bold 6.5px ${PIXEL_FONT}`;
+    ctx.fillText(`Building: ${r.bldg}`, leftX + 46, ry + 32);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = `6.5px ${PIXEL_FONT}`;
+    const dWords = (r.desc || '').split(' ');
+    let dLine = '', dLy = ry + 48;
+    dWords.forEach(w => {
+      const test = dLine + w + ' ';
+      if (ctx.measureText(test).width > leftW - 54) {
+        ctx.fillText(dLine.trim(), leftX + 46, dLy);
+        dLine = w + ' ';
+        dLy += 11;
+      } else {
+        dLine = test;
+      }
+    });
+    if (dLine.trim()) ctx.fillText(dLine.trim(), leftX + 46, dLy);
+  });
+
+  // Right Column: All 5 Jobs + Associated Buildings
+  const rightX = cardX + 404, rightW = 382;
+  ctx.fillStyle = active.accent;
+  ctx.font = `bold 7.5px ${PIXEL_FONT}`;
+  ctx.fillText('JOBS & UNLOCKING BUILDINGS', rightX, colTop + 8);
+
+  (active.jobs || []).forEach((jb, idx) => {
+    const jy = colTop + 16 + idx * 61;
+    ctx.fillStyle = '#090f1d';
+    ctx.fillRect(rightX, jy, rightW, 56);
+    ctx.strokeStyle = jb.col;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(rightX + 0.5, jy + 0.5, rightW - 1, 55);
+
+    drawLegendSwatchSprite(jb.role, rightX + 6, jy + 10, active);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold 7.5px ${PIXEL_FONT}`;
+    ctx.fillText(jb.label, rightX + 44, jy + 16);
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = `bold 6.5px ${PIXEL_FONT}`;
+    ctx.fillText(`+ ${jb.bldg}`, rightX + 44, jy + 29);
 
     ctx.fillStyle = '#94a3b8';
-    ctx.font = `7px ${PIXEL_FONT}`;
-    ctx.fillText(item.desc, cardX + 58, iy + 26);
+    ctx.font = `6px ${PIXEL_FONT}`;
+    ctx.fillText((jb.desc || '').slice(0, 46), rightX + 44, jy + 43);
   });
 
   const prog = Math.min(1, elapsedSec / 3.0);
@@ -1187,7 +1310,7 @@ function renderIntroScene(now) {
 }
 
 // ============================================================================
-// MAIN RENDER LOOP (3D GLOBE + DENSE CLOUD VEIL + BRANCHING TREE CONTROLS)
+// MAIN RENDER LOOP
 // ============================================================================
 function handleResize() {
   const w = window.innerWidth;
@@ -1294,7 +1417,6 @@ function loop(now) {
 
     const active = TREE_NODES[state.selectedIdx];
 
-    // Top-right Audio Toggle
     const audBtn = { x: W - 98, y: 14, w: 84, h: 24 };
     ctx.fillStyle = 'rgba(10, 16, 30, 0.84)';
     ctx.fillRect(audBtn.x, audBtn.y, audBtn.w, audBtn.h);
@@ -1307,20 +1429,17 @@ function loop(now) {
     ctx.fillText(audioEnabled ? '♪ ON' : '♪ OFF', audBtn.x + audBtn.w * 0.5, audBtn.y + 15);
     uiHitBoxes.push({ ...audBtn, fn: toggleAmbientAudio });
 
-    // Main Title + Level Title ONLY
     if (titleAlpha > 0) {
       drawTwilightCrystalText('TINY HEARTHS', W * 0.5, 36, 24, titleAlpha, DEFAULT_CRYSTAL_COLORS);
       drawTwilightCrystalText(active.title, W * 0.5, 74, 15, titleAlpha, active.titleColors);
     }
 
-    // Directional Tree Navigation Controls (Parent / Sibling Branches / Child Branches)
     if (ctrlAlpha > 0) {
       ctx.save();
       ctx.globalAlpha = ctrlAlpha;
 
       const { parentNodes, childNodes, siblings } = getTreeNavigationOptions(active);
 
-      // Top-center: Parent Branch(es)
       if (parentNodes.length === 1) {
         drawTreeBranchBtn(Math.floor(W * 0.5 - 115), 98, 230, 24, `▲ ${parentNodes[0].title}`, parentNodes[0].accent, () => selectNodeById(parentNodes[0].id));
       } else if (parentNodes.length >= 2) {
@@ -1328,14 +1447,12 @@ function loop(now) {
         drawTreeBranchBtn(Math.floor(W * 0.5 + 6),   98, 230, 24, `▲ ${parentNodes[1].title}`, parentNodes[1].accent, () => selectNodeById(parentNodes[1].id));
       }
 
-      // Left/Right: Parallel Sibling Branches (when tree forks into parallel eras)
       if (siblings.length > 0) {
         const sib = siblings[0];
         drawTreeBranchBtn(18, 254, 188, 30, `◄ ${sib.title}`, sib.accent, () => selectNodeById(sib.id));
         drawTreeBranchBtn(W - 206, 254, 188, 30, `${sib.title} ►`, sib.accent, () => selectNodeById(sib.id));
       }
 
-      // Bottom-above-Start: Child / Outgoing Branches
       if (childNodes.length === 1) {
         drawTreeBranchBtn(Math.floor(W * 0.5 - 125), 426, 250, 24, `▼ ${childNodes[0].title}`, childNodes[0].accent, () => selectNodeById(childNodes[0].id));
       } else if (childNodes.length >= 2) {
@@ -1343,7 +1460,6 @@ function loop(now) {
         drawTreeBranchBtn(Math.floor(W * 0.5 + 6),   426, 250, 24, `↘ ${childNodes[1].title}`, childNodes[1].accent, () => selectNodeById(childNodes[1].id));
       }
 
-      // Start / Coming Soon Button
       const isReady = active.status === 'READY';
       const startBtn = { x: W * 0.5 - 116, y: 462, w: 232, h: 42 };
       ctx.fillStyle = isReady ? 'rgba(18, 28, 56, 0.88)' : 'rgba(12, 18, 34, 0.72)';
@@ -1387,7 +1503,7 @@ function loop(now) {
 }
 
 // ============================================================================
-// INPUT HANDLERS (DIRECT NODE CLICKING ON GLOBE + TREE BUTTONS + KEYBOARD)
+// INPUT HANDLERS
 // ============================================================================
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
@@ -1419,7 +1535,6 @@ uiCanvas.addEventListener('mousedown', e => {
       }
     }
 
-    // Direct raycast click on any visible front-hemisphere node on the 3D globe
     const rect = globeCanvas.getBoundingClientRect();
     pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
