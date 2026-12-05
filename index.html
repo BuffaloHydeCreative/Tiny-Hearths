@@ -45,25 +45,6 @@
       background: #05080f;
       z-index: 15;
     }
-    #back-to-menu-btn {
-      position: fixed;
-      top: 8px;
-      right: 10px;
-      z-index: 30;
-      display: none;
-      padding: 6px 10px;
-      background: rgba(15, 23, 42, 0.88);
-      color: #fde047;
-      border: 2px solid #475569;
-      font-family: 'Press Start 2P', 'Courier New', monospace;
-      font-size: 9px;
-      cursor: pointer;
-      image-rendering: pixelated;
-    }
-    #back-to-menu-btn:hover {
-      border-color: #fde047;
-      background: #1e293b;
-    }
   </style>
 </head>
 <body>
@@ -71,7 +52,6 @@
     <canvas id="menu-canvas" width="960" height="540"></canvas>
   </div>
 
-  <button id="back-to-menu-btn" onclick="returnToCarousel()">◄ THEMES</button>
   <iframe id="game-frame" title="Tiny Hearths Engine"></iframe>
 
 <script>
@@ -125,7 +105,7 @@ const THEME_CAROUSEL = [
     underworldParticle: '#F7E396',
     description: 'High Tax & Royal Transit: The 3-tile Seine River arcs across the domain. King Louis enforces heavy taxes (every 2 pts) and cannot cross water alone—staff a riverbank Royal Port with a Bourgeois Bargeman to ferry him, while the Grand Cathedral costs 0 Raw.',
     legend: [
-      { role: 'WANDERER', label: 'Vagabond',  desc: 'Gathers up to 5 Raw; recruited by Priests.', col: '#7A5634' },
+      { role: 'WANDERER', label: 'Vagabond / Serf',  desc: 'Gathers up to 5 Raw; recruited by Priests.', col: '#7A5634' },
       { role: 'LEADER',   label: 'King Louis XIV',   desc: 'Absolutist taxes; rides Bargeman across Seine.', col: '#1B3B73' },
       { role: 'HERD',     label: 'Rooster & Hens',   desc: 'Escorted by Priests to Cathedral Cloister Coop.', col: '#DC2626' },
       { role: 'HALL',     label: 'Versailles & Port',desc: 'Port snaps to riverbank; Cathedral costs 0 Raw.', col: '#D4AF37' }
@@ -147,10 +127,10 @@ const THEME_CAROUSEL = [
     underworldParticle: '#FFE89E',
     description: 'Temple Herd Economy & River Decay: Herds process strictly through the Ziggurat/Temple; harvestable plants spawn densely near the fertile Euphrates and thin out into arid sand with distance.',
     legend: [
-      { role: 'WANDERER', label: 'Nomad',    desc: 'Forages dense flora along the Euphrates banks.', col: '#B89262' },
-      { role: 'LEADER',   label: 'Archon',   desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#781D4E' },
-      { role: 'HERD',     label: 'Herd',     desc: 'Processed strictly through the Temple altar.', col: '#E8DEC8' },
-      { role: 'HALL',     label: 'Ziggurat', desc: 'Mudbrick & marble citadel anchoring river trade.', col: '#2B7BBA' }
+      { role: 'WANDERER', label: 'Barbarian',       desc: 'Forages dense flora along the Euphrates banks.', col: '#B89262' },
+      { role: 'LEADER',   label: 'Caesar',          desc: 'Commands Imperial, Civic, Consul & Stoic edicts.', col: '#6A1B78' },
+      { role: 'HERD',     label: 'Sacred Ox',       desc: 'Processed strictly through the Ziggurat altar.', col: '#F7F4EB' },
+      { role: 'HALL',     label: 'Pantheon & Temple',desc: 'Sacred Temple fire halts hunger during harvest.', col: '#1A65B8' }
     ]
   },
   {
@@ -460,18 +440,18 @@ function startThemeLoadSequence() {
   frame.src = item.packId ? `game.html?pack=${encodeURIComponent(item.packId)}` : 'game.html';
 }
 
-window.addEventListener('message', ev => {
-  if (ev.data === 'TINY_HEARTHS_PACK_READY') state.iframeReady = true;
-});
-
 function returnToCarousel() {
   const frame = document.getElementById('game-frame');
   frame.style.display = 'none';
   frame.src = '';
-  document.getElementById('back-to-menu-btn').style.display = 'none';
   document.getElementById('menu-canvas').style.display = 'block';
   state.phase = 'CAROUSEL_READY';
 }
+
+window.addEventListener('message', ev => {
+  if (ev.data === 'TINY_HEARTHS_PACK_READY') state.iframeReady = true;
+  if (ev.data === 'TINY_HEARTHS_RETURN_MENU') returnToCarousel();
+});
 
 // ============================================================================
 // 2.5D ISOMETRIC FLOATING SQUARE ISLAND DIORAMA (ALL 10 STARTING THEMES)
@@ -493,7 +473,6 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
   const pEast  = isoPt(cols, 0);
   const pNorth = isoPt(0, 0);
 
-  // Void drop shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
   ctx.beginPath();
   ctx.moveTo(pSouth.x, pSouth.y + 30);
@@ -503,7 +482,6 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
   ctx.closePath();
   ctx.fill();
 
-  // Extruded 3D Cliff Crust (Turf Lip + Soil + Bedrock)
   const drawCliff = (a, b, turf, soil, rock) => {
     ctx.fillStyle = turf;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(b.x, b.y + 3); ctx.lineTo(a.x, a.y + 3); ctx.closePath(); ctx.fill();
@@ -515,7 +493,6 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
   drawCliff(pSouth, pTip, theme.turfHi, theme.crustSoilL, theme.crustRockL);
   drawCliff(pTip, pEast, theme.turfA, theme.crustSoilR, theme.crustRockR);
 
-  // Slow, hypnotic dithered Underworld Particles falling into the void
   UNDERWORLD_PARTICLES.forEach(p => {
     p.fallDist = (p.fallDist + p.spd) % 72;
     const edgeA = p.edge === 0 ? pSouth : pTip;
@@ -530,7 +507,6 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
   });
   ctx.globalAlpha = alpha;
 
-  // 15x15 Isometric Terrain Tiles
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const tN = isoPt(x, y), tE = isoPt(x + 1, y), tS = isoPt(x + 1, y + 1), tW = isoPt(x, y + 1);
@@ -542,7 +518,7 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
 
       if (theme.archType === 'VERSAILLES') {
         const arcCenter = Math.round(4.5 + Math.sin((y / (rows - 1)) * Math.PI) * 3.2);
-        if (Math.abs(x - arcCenter) <= 1) tileCol = theme.waterCol; // 3-tile wide arcing Seine River
+        if (Math.abs(x - arcCenter) <= 1) tileCol = theme.waterCol;
       } else if (theme.archType === 'ANTIQUITY') {
         if (x === 2 || x === 3) tileCol = theme.waterCol;
         else if (x <= 6) tileCol = ((x + y) & 1) === 0 ? theme.turfA : '#3d8247';
@@ -577,15 +553,12 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
   };
 
   if (theme.archType === 'VERSAILLES') {
-    // U-Shaped Cour d'Honneur Palace of Versailles + Riverbank Royal Port + Tiered Topiaries
     drawMiniIsoBox(9.2, 5.2, 4.2, 1.4, 0, 11, '#FAF3E6', '#EFE6D5', '#C9C0AF');
     drawMiniIsoBox(9.1, 5.1, 4.4, 1.6, 11, 5, '#64748B', '#4A5568', '#2B323E');
     drawMiniIsoBox(9.2, 6.6, 1.1, 1.6, 0, 9, '#FAF3E6', '#EFE6D5', '#C9C0AF');
     drawMiniIsoBox(12.3, 6.6, 1.1, 1.6, 0, 9, '#FAF3E6', '#EFE6D5', '#C9C0AF');
     drawMiniIsoBox(10.8, 5.4, 1.0, 1.0, 16, 5, '#FFF099', '#D4AF37', '#9E7E1E');
-    // Riverbank Royal Port (Quai) along the East bank of the Seine
     drawMiniIsoBox(8.4, 9.2, 1.6, 1.6, 0, 5, '#244B8A', '#F4F1EA', '#6E4E32');
-    // Vagabond Lean-To on West bank
     drawMiniIsoBox(1.4, 6.8, 1.2, 1.2, 0, 6, '#D6AE68', '#B8A68E', '#8F6F38');
   } else if (theme.archType === 'ANTIQUITY') {
     drawMiniIsoBox(5.8, 5.8, 3.4, 3.4, 0, 5, '#E6B83A', '#C95B3B', '#963E25');
@@ -614,25 +587,21 @@ function drawIsoDioramaPreview(theme, centerX, centerY, tileW, tileH, alpha = 1.
 function drawLegendSwatchSprite(role, x, y, theme) {
   if (theme.archType === 'VERSAILLES') {
     if (role === 'WANDERER') {
-      // Vagabond slouch hat + tattered brown wool tunic
       ctx.fillStyle = '#7A5634'; ctx.fillRect(x + 11, y + 13, 10, 12);
       ctx.fillStyle = '#4A3321'; ctx.fillRect(x + 8, y + 8, 16, 3);
       ctx.fillStyle = '#E8BC9C'; ctx.fillRect(x + 12, y + 9, 8, 5);
     } else if (role === 'LEADER') {
-      // King Louis XIV towering periwig + royal blue & gold coat
       ctx.fillStyle = '#1B3B73'; ctx.fillRect(x + 10, y + 14, 12, 12);
       ctx.fillStyle = '#D4AF37'; ctx.fillRect(x + 15, y + 14, 2, 12);
       ctx.fillStyle = '#EAE6DA'; ctx.fillRect(x + 9, y + 5, 14, 10);
       ctx.fillStyle = '#F2C9AC'; ctx.fillRect(x + 13, y + 9, 6, 5);
     } else if (role === 'HERD') {
-      // Gallic Rooster (red comb + bronze-green tail + golden hackles) & hen
       ctx.fillStyle = '#265330'; ctx.fillRect(x + 6, y + 13, 5, 7);
       ctx.fillStyle = '#B85A3A'; ctx.fillRect(x + 10, y + 14, 11, 8);
       ctx.fillStyle = '#D4AF37'; ctx.fillRect(x + 16, y + 11, 6, 5);
       ctx.fillStyle = '#DC2626'; ctx.fillRect(x + 18, y + 7, 4, 4);
       ctx.fillStyle = '#EFE6D5'; ctx.fillRect(x + 21, y + 18, 6, 5);
     } else {
-      // U-Shaped Palace of Versailles + Gold Mansard Crown
       ctx.fillStyle = '#FAF3E6'; ctx.fillRect(x + 5, y + 13, 22, 13);
       ctx.fillStyle = '#4A5568'; ctx.fillRect(x + 4, y + 8, 24, 5);
       ctx.fillStyle = '#D4AF37'; ctx.fillRect(x + 12, y + 4, 8, 4);
@@ -641,7 +610,6 @@ function drawLegendSwatchSprite(role, x, y, theme) {
     return;
   }
 
-  // Default Legend Swatch Icons
   ctx.fillStyle = theme.legend.find(l => l.role === role)?.col || '#fde047';
   if (role === 'HALL') {
     ctx.fillRect(x + 6, y + 12, 20, 14);
@@ -895,7 +863,6 @@ function loop(now) {
       state.phase = 'PLAYING';
       document.getElementById('menu-canvas').style.display = 'none';
       document.getElementById('game-frame').style.display = 'block';
-      document.getElementById('back-to-menu-btn').style.display = 'block';
     }
   }
 
@@ -934,7 +901,6 @@ canvas.addEventListener('mousedown', e => {
 });
 
 window.addEventListener('keydown', e => {
-  if (state.phase === 'PLAYING' && e.key === 'Escape') { returnToCarousel(); return; }
   if (state.phase === 'CAROUSEL_READY') {
     if (e.key === 'ArrowLeft') selectCarouselIndex(state.selectedIdx - 1);
     else if (e.key === 'ArrowRight') selectCarouselIndex(state.selectedIdx + 1);
